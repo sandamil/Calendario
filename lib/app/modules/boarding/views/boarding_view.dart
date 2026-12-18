@@ -180,6 +180,9 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
 
   @override
   Widget build(BuildContext context) {
+    // El botón OK va en la barra inferior del IntroductionScreen; sin este
+    // margen queda bajo la barra de navegación virtual en Android.
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     return IntroductionScreen(
       dotsDecorator: const DotsDecorator(
         size: Size(10, 10),
@@ -198,7 +201,7 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
       curve: Curves.fastLinearToSlowEaseIn,
       skipOrBackFlex: 0,
       nextFlex: 0,
-      controlsPadding: const EdgeInsets.all(10.0),
+      controlsPadding: EdgeInsets.fromLTRB(10, 10, 10, 10 + bottomInset),
       pages: listPagesViewModel,
       done: const Text("OK", style: TextStyle(fontWeight: FontWeight.w600)),
       onDone: () {
