@@ -5,9 +5,10 @@ allprojects {
     }
 }
 
-rootProject.buildDir = '../build'
+def rootBuildDir = file('../build')
+rootProject.layout.buildDirectory.set(rootBuildDir)
 subprojects {
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
+    project.layout.buildDirectory.set(new File(rootBuildDir, project.name))
 }
 subprojects {
     project.evaluationDependsOn(':app')
@@ -25,7 +26,7 @@ subprojects {
 }
 
 tasks.register("clean", Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory.get()
 }
 
 // Ajuste JVM para flutter_timezone 1.0.6
