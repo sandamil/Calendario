@@ -1,6 +1,6 @@
 import 'package:calendario2/app/modules/ajustes/views/pages/util/cloud_messaging_utils.dart';
-import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../../config/util/list_view_animator.dart';
 import '../../../../../debug/log/log.dart';
@@ -38,7 +38,7 @@ class DevPage extends StatelessWidget {
               ? "No se pudo obtener el identificador"
               : "Identificador copiado",
         );
-        FlutterClipboard.copy(token ?? '');
+        await Clipboard.setData(ClipboardData(text: token ?? ''));
         break;
       case OnListViewPress.appLog:
         context.push('/log-console');

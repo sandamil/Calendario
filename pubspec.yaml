@@ -70,7 +70,6 @@ dependencies:
 
 
   open_filex: ^5.0.0
-  clipboard: ^3.0.14
   logger: ^2.5.0
   path: ^1.9.1
   intl: ^0.20.2
