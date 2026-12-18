@@ -78,10 +78,10 @@ class CustomTextStyle {
         fontSize: 30.sp, color: PRIMARY_COLOR, fontWeight: FontWeight.w800);
   }
 
-  static TextStyle numberCalendar = GoogleFonts.lato(
-    fontWeight: FontWeight.w600,
-    fontSize: 14.w,
-  );
+  static TextStyle get numberCalendar => GoogleFonts.lato(
+        fontWeight: FontWeight.w600,
+        fontSize: 14.sp,
+      );
   static TextStyle textMenu = GoogleFonts.firaSans(
     fontWeight: FontWeight.w900,
     fontSize: 50.w,

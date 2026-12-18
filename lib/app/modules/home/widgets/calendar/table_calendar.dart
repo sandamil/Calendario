@@ -231,6 +231,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                     outsideTextStyle: TextStyle(
                       color: Theme.of(context).colorScheme.onSurface
                           .withValues(alpha: .20),
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w400,
                     ),
                     cellMargin: EdgeInsets.symmetric(
