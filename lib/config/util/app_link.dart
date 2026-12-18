@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class AppLink {
   static const String androidAppPackageName = "ajat.calendario.turnos";
@@ -28,4 +29,26 @@ class AppLink {
       );
 
   static String get storeUrlString => ((!kIsWeb && defaultTargetPlatform == TargetPlatform.android)) ? _playStoreUrl : _appleStoreUrl;
+
+  /// Abre la ficha de la tienda para valorar la app: en Android intenta
+  /// primero el intent `market://` (abre la app de Play Store) y cae a la
+  /// URL https si no hay quien lo resuelva. En iOS aún no hay ID de App
+  /// Store configurado (ver [_appleStoreUrl]), así que no hace nada.
+  static Future<void> openStoreReview() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      final marketUri = Uri.parse('market://details?id=$androidAppPackageName');
+      if (await canLaunchUrl(marketUri)) {
+        await launchUrl(marketUri, mode: LaunchMode.externalApplication);
+        return;
+      }
+      await launchUrl(Uri.parse(_playStoreUrl), mode: LaunchMode.externalApplication);
+      return;
+    }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      if (_appleStoreUrl.contains('*')) return;
+      await launchUrl(Uri.parse(_appleStoreUrl), mode: LaunchMode.externalApplication);
+      return;
+    }
+    await launchUrl(Uri.parse(_playStoreUrl), mode: LaunchMode.externalApplication);
+  }
 }

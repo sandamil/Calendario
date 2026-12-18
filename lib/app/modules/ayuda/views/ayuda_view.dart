@@ -1,3 +1,4 @@
+import 'package:calendario2/config/util/app_link.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
@@ -10,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 
@@ -38,28 +38,7 @@ void _giveFeedbackClicked(BuildContext context) {
   );
 }
 
-Future<void> _onRateThisAppPress() async {
-  if ((!kIsWeb && defaultTargetPlatform == TargetPlatform.android) || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)) {
-    const androidPackageName = 'ajat.calendario.turnos';
-    final appId = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ? androidPackageName : 'YOUR_IOS_APP_ID';
-
-    final url = Uri.parse(
-      (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-          ? 'market://details?id=$androidPackageName'
-          : 'https://apps.apple.com/app/id$appId',
-    );
-
-    final canLaunchIntent = await canLaunchUrl(url);
-    if (canLaunchIntent) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      await launchUrlString(
-        'https://play.google.com/store/apps/details?id=$androidPackageName',
-        mode: LaunchMode.externalApplication,
-      );
-    }
-  }
-}
+Future<void> _onRateThisAppPress() => AppLink.openStoreReview();
 
 class AyudaView extends StatelessWidget {
   const AyudaView({Key? key}) : super(key: key);

@@ -69,7 +69,9 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/sincronizacion',
-      builder: (context, state) => const SyncView(),
+      builder: (context, state) => SyncView(
+        initialRegisterMode: state.uri.queryParameters['mode'] == 'register',
+      ),
     ),
     GoRoute(
       path: '/recompensas',

@@ -6,6 +6,7 @@ import 'package:calendario2/app/modules/ajustes/providers/ajustes_provider.dart'
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/theme_provider.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
+import 'package:calendario2/config/util/app_link.dart';
 import 'package:calendario2/config/util/assets.dart';
 import 'package:calendario2/widgets/setting_title.dart';
 import 'package:calendario2/widgets/setting_title_tile.dart';
@@ -92,6 +93,11 @@ class AjustesView extends ConsumerWidget {
                     context.push('/backup');
                   },
                 ),
+                SettingTile(
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+                  btnText: LocalizationService.translate('Exportar Pdf', Localizations.localeOf(context)),
+                  onPressed: () => context.push('/informes'),
+                ),
                 SizedBox(height: 10.h),
                 SettingTitleTile(LocalizationService.translate('Sobre Nosotros', Localizations.localeOf(context))),
                 SettingTile(
@@ -99,15 +105,13 @@ class AjustesView extends ConsumerWidget {
                   btnText: LocalizationService.translate('Información App', Localizations.localeOf(context)),
                   onPressed: () => context.push('/about'),
                 ),
+                SettingTile(
+                  icon: const Icon(Icons.star_rate_outlined, size: 20),
+                  btnText: LocalizationService.translate('Valora esta app', Localizations.localeOf(context)),
+                  onPressed: () => AppLink.openStoreReview(),
+                ),
                 Divider(indent: 15.w, endIndent: 15.w),
                 const SettingTitleTile('Proximamente...'),
-                SettingTile(
-                  btnText: 'rate_this_app',
-                  trailing: const Padding(
-                    padding: EdgeInsets.all(8),
-                  ),
-                  onPressed: () {},
-                ),
                 SettingTile(
                   icon: const ImageIcon(AssetImage(MyIcon.languageIcon)),
                   btnText: LocalizationService.translate('Idioma', Localizations.localeOf(context)),
@@ -128,23 +132,17 @@ class AjustesView extends ConsumerWidget {
                     );
                   },
                 ),
+                SizedBox(height: 10.h),
+                SettingTitleTile(LocalizationService.translate('Cuenta', Localizations.localeOf(context))),
                 SettingTile(
-                  icon: const ImageIcon(AssetImage(MyIcon.candadoIcon)),
+                  icon: const Icon(Icons.login, size: 20),
                   btnText: LocalizationService.translate('Login', Localizations.localeOf(context)),
-                  trailing: const Text(''),
-                  onPressed: () => context.push('/boarding'),
+                  onPressed: () => context.push('/sincronizacion'),
                 ),
                 SettingTile(
-                  icon: const ImageIcon(AssetImage(MyIcon.candadoIcon)),
+                  icon: const Icon(Icons.person_add_alt_1, size: 20),
                   btnText: LocalizationService.translate('Registro', Localizations.localeOf(context)),
-                  trailing: const Text(''),
-                  onPressed: () {},
-                ),
-                SettingTile(
-                  icon: const ImageIcon(AssetImage(MyIcon.candadoIcon)),
-                  btnText: LocalizationService.translate('Exportar Pdf', Localizations.localeOf(context)),
-                  trailing: const Text(''),
-                  onPressed: () {},
+                  onPressed: () => context.push('/sincronizacion?mode=register'),
                 ),
                 SizedBox(height: 20.h),
                 Divider(indent: 15.w, endIndent: 15.w),

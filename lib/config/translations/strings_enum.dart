@@ -30,9 +30,11 @@ class Strings {
   static const String ajustesAlarma = 'Ajustes alarma';
   static const String pro = 'Version Pro';
   static const String getPro = 'Obtener version pro';
+  static const String account = 'Cuenta';
   static const String login = 'Login';
   static const String register = 'Registro';
   static const String pdf = 'Exportar Pdf';
+  static const String rateApp = 'Valora esta app';
   static const String backup = 'Backup';
   static const String online = 'Online';
   static const String nosotros = 'Sobre Nosotros';

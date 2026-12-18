@@ -13,7 +13,10 @@ import '../services/supabase_sync_service.dart';
 import '../services/sync_merge_engine.dart';
 
 class SyncView extends StatefulWidget {
-  const SyncView({super.key});
+  const SyncView({super.key, this.initialRegisterMode = false});
+
+  /// Si es true, la pantalla se abre directamente en «Crear cuenta».
+  final bool initialRegisterMode;
   @override
   State<SyncView> createState() => _SyncViewState();
 }
@@ -35,6 +38,7 @@ class _SyncViewState extends State<SyncView> {
   @override
   void initState() {
     super.initState();
+    _registerMode = widget.initialRegisterMode;
     if (supabaseInitialized) {
       _service = SupabaseSyncService.instance;
       _authSubscription = _service!.authStateChanges.listen((user) {
