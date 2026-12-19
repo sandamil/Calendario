@@ -18,6 +18,31 @@ void main() {
       );
     }
 
+    Future<void> setWalletEntries(
+      int balance,
+      List<DateTime> entryDates,
+    ) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'calendario_reward_wallet_v1',
+        jsonEncode({
+          'balance': balance,
+          'history': [
+            for (final date in entryDates)
+              {'points': 10, 'date': date.toIso8601String()},
+          ],
+        }),
+      );
+    }
+
+    Future<void> setPeriodStart(DateTime start) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(
+        'account_access_period_start_v1',
+        start.millisecondsSinceEpoch,
+      );
+    }
+
     test('el código ganado es estable para una instalación', () async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
@@ -53,6 +78,54 @@ void main() {
       await setBalance(999);
       expect(await AccountAccessGate.unlock('NOPE-0000'), isFalse);
       expect(await AccountAccessGate.unlock(''), isFalse);
+    });
+
+    test('el acceso por recompensas caduca a los 30 días sin ganar puntos en el periodo', () async {
+      final now = DateTime.now();
+      await setWalletEntries(
+        50,
+        List.filled(5, now.subtract(const Duration(days: 40))),
+      );
+      final code = await AccountAccessGate.earnedCode();
+      expect(await AccountAccessGate.unlock(code), isTrue);
+
+      await setPeriodStart(now.subtract(const Duration(days: 31)));
+      expect(await AccountAccessGate.isUnlocked(), isFalse);
+    });
+
+    test('se renueva si en el periodo caducado se ganaron los puntos', () async {
+      final now = DateTime.now();
+      await setWalletEntries(100, [
+        for (var i = 0; i < 5; i++) now.subtract(const Duration(days: 40)),
+        for (var i = 0; i < 5; i++) now.subtract(const Duration(days: 15)),
+      ]);
+      final code = await AccountAccessGate.earnedCode();
+      expect(await AccountAccessGate.unlock(code), isTrue);
+
+      await setPeriodStart(now.subtract(const Duration(days: 31)));
+      expect(await AccountAccessGate.isUnlocked(), isTrue);
+    });
+
+    test('tras caducar, reintroducir el código exige ganar los puntos del periodo actual', () async {
+      final now = DateTime.now();
+      await setWalletEntries(
+        50,
+        List.filled(5, now.subtract(const Duration(days: 40))),
+      );
+      final code = await AccountAccessGate.earnedCode();
+      expect(await AccountAccessGate.unlock(code), isTrue);
+
+      await setPeriodStart(now.subtract(const Duration(days: 31)));
+      expect(await AccountAccessGate.isUnlocked(), isFalse);
+      // El saldo histórico ya no basta: no hay puntos en el periodo actual.
+      expect(await AccountAccessGate.unlock(code), isFalse);
+
+      await setWalletEntries(100, [
+        for (var i = 0; i < 5; i++) now.subtract(const Duration(days: 40)),
+        for (var i = 0; i < 5; i++) now,
+      ]);
+      expect(await AccountAccessGate.unlock(code), isTrue);
+      expect(await AccountAccessGate.isUnlocked(), isTrue);
     });
 
     test('normaliza guiones y espacios del código', () async {

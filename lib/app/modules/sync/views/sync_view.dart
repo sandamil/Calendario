@@ -112,7 +112,9 @@ class _SyncViewState extends State<SyncView> {
       Text(
         'Para iniciar sesión o crear una cuenta necesitas un código de acceso. '
         'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
-        'o pide un código al administrador de la app.',
+        'o pide un código al administrador de la app. '
+        'El acceso ganado con recompensas dura 1 mes y se renueva ganando otros '
+        '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.',
         textAlign: TextAlign.center,
       ),
       const SizedBox(height: 20),

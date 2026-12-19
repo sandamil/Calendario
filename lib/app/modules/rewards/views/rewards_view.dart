@@ -231,53 +231,98 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                               style: TextStyle(fontWeight: FontWeight.w800),
                             ),
                             SizedBox(height: 8.h),
-                            if (data.balance >=
-                                AccountAccessGate.requiredRewardPoints)
-                              FutureBuilder<String>(
-                                future: AccountAccessGate.earnedCode(),
-                                builder: (context, snapshot) {
-                                  if (!snapshot.hasData) {
-                                    return const LinearProgressIndicator();
-                                  }
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Tu código de acceso:',
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                      SizedBox(height: 4.h),
-                                      SelectableText(
-                                        snapshot.data!,
+                            FutureBuilder<RewardAccessStatus>(
+                              future: AccountAccessGate.rewardStatus(),
+                              builder: (context, statusSnapshot) {
+                                if (!statusSnapshot.hasData) {
+                                  return const LinearProgressIndicator();
+                                }
+                                final status = statusSnapshot.data!;
+                                final progress = status.earnedInCurrentPeriod;
+                                final remainingPoints =
+                                    AccountAccessGate.requiredRewardPoints -
+                                    progress;
+                                final remainingVideos = remainingPoints <= 0
+                                    ? 0
+                                    : (remainingPoints /
+                                          AccountAccessGate
+                                              .rewardPointsPerVideo)
+                                          .ceil();
+                                final end = status.periodEnd;
+                                final endLabel = end == null
+                                    ? ''
+                                    : '${end.day.toString().padLeft(2, '0')}/'
+                                          '${end.month.toString().padLeft(2, '0')}/'
+                                          '${end.year}';
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (progress >=
+                                        AccountAccessGate.requiredRewardPoints)
+                                      FutureBuilder<String>(
+                                        future:
+                                            AccountAccessGate.earnedCode(),
+                                        builder: (context, codeSnapshot) {
+                                          if (!codeSnapshot.hasData) {
+                                            return const LinearProgressIndicator();
+                                          }
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              const Text(
+                                                'Tu código de acceso:',
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                              SizedBox(height: 4.h),
+                                              SelectableText(
+                                                codeSnapshot.data!,
+                                                style: TextStyle(
+                                                  fontSize: 22.sp,
+                                                  fontWeight: FontWeight.w900,
+                                                  letterSpacing: 2,
+                                                ),
+                                              ),
+                                              SizedBox(height: 6.h),
+                                              const Text(
+                                                'Introdúcelo en Ajustes → Login o Registro para activar o renovar el acceso en este dispositivo.',
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                            ],
+                                          );
+                                        },
+                                      )
+                                    else
+                                      Text(
+                                        'Consigue ${AccountAccessGate.requiredRewardPoints} puntos '
+                                        '(${AccountAccessGate.requiredRewardPoints} ÷ '
+                                        '${AccountAccessGate.rewardPointsPerVideo} vídeos recompensados) '
+                                        'en el periodo para activar o renovar el acceso. Te faltan '
+                                        '$remainingPoints puntos '
+                                        '($remainingVideos vídeos).',
                                         style: TextStyle(
-                                          fontSize: 22.sp,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 2,
+                                          fontSize: 12.sp,
+                                          color:
+                                              theme.colorScheme.onSurfaceVariant,
                                         ),
                                       ),
-                                      SizedBox(height: 6.h),
-                                      const Text(
-                                        'Introdúcelo en Ajustes → Login o Registro para activar el acceso en este dispositivo.',
-                                        style: TextStyle(fontSize: 12),
+                                    if (end != null) ...[
+                                      SizedBox(height: 8.h),
+                                      Text(
+                                        'Periodo hasta $endLabel · '
+                                        '${status.isActive ? 'Acceso activo' : 'Acceso caducado'} · '
+                                        '$progress/${AccountAccessGate.requiredRewardPoints} puntos en este periodo.',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color:
+                                              theme.colorScheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ],
-                                  );
-                                },
-                              )
-                            else
-                              Text(
-                                'Consigue ${AccountAccessGate.requiredRewardPoints} puntos '
-                                '(${AccountAccessGate.requiredRewardPoints} ÷ '
-                                '${AccountAccessGate.rewardPointsPerVideo} vídeos recompensados) '
-                                'para obtener tu código. Te faltan '
-                                '${AccountAccessGate.requiredRewardPoints - data.balance} puntos '
-                                '(${((AccountAccessGate.requiredRewardPoints - data.balance) / AccountAccessGate.rewardPointsPerVideo).ceil()} vídeos).',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
+                                  ],
+                                );
+                              },
+                            ),
                           ],
                         ),
                       ),
