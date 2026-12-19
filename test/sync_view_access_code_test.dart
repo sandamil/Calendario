@@ -1,0 +1,48 @@
+import 'package:calendario2/app/modules/sync/views/sync_view.dart';
+import 'package:calendario2/config/supabase_config.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    supabaseInitialized = true;
+    await Supabase.initialize(
+      url: 'https://example.supabase.co',
+      anonKey: 'test-anon-key',
+    );
+  });
+
+  testWidgets(
+    'al abrir el teclado el campo de código conserva el foco',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      supabaseInitialized = true;
+
+      await tester.pumpWidget(const MaterialApp(home: SyncView()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Acceso con cuenta no activado'), findsOneWidget);
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      final editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(editable.focusNode.hasFocus, isTrue);
+
+      // Simula la apertura del teclado (cambia el padding del MediaQuery).
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+
+      final editableAfter = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(editableAfter.focusNode.hasFocus, isTrue);
+      expect(find.text('Desbloquear acceso'), findsOneWidget);
+    },
+  );
+}

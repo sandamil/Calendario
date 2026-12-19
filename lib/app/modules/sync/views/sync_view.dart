@@ -24,6 +24,7 @@ class SyncView extends StatefulWidget {
 
 class _SyncViewState extends State<SyncView> {
   SupabaseSyncService? _service;
+  Stream<User?>? _authStream;
   StreamSubscription<User?>? _authSubscription;
   Future<SharedCalendarInfo?>? _groupFuture;
   final _email = TextEditingController();
@@ -46,7 +47,11 @@ class _SyncViewState extends State<SyncView> {
     unawaited(_loadAccessGate());
     if (supabaseInitialized) {
       _service = SupabaseSyncService.instance;
-      _authSubscription = _service!.authStateChanges.listen((user) {
+      // Cachear el stream: authStateChanges crea uno nuevo en cada acceso y
+      // el StreamBuilder se reiniciaría (y desmontaría el campo con foco)
+      // en cada rebuild, p. ej. al abrir el teclado.
+      _authStream = _service!.authStateChanges;
+      _authSubscription = _authStream!.listen((user) {
         if (!mounted) return;
         setState(() {
           _groupFuture = user == null
@@ -369,7 +374,7 @@ class _SyncViewState extends State<SyncView> {
       body: !_supabaseReady
           ? _supabaseUnavailable()
           : StreamBuilder<User?>(
-              stream: _service!.authStateChanges,
+              stream: _authStream,
               builder: (context, snapshot) {
                 final user = snapshot.data ?? _service!.currentUser;
                 if (snapshot.connectionState == ConnectionState.waiting &&
