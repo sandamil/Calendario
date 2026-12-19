@@ -4,18 +4,20 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Identificadores oficiales de prueba de Google. Sustituir al publicar.
+/// Unidades reales de Android creadas para la versión 3.1.0 (las antiguas
+/// quedan para las versiones ya publicadas). iOS sigue con los IDs
+/// oficiales de prueba de Google hasta crear sus unidades reales.
 class CalendarioAdUnits {
   // Banner de la pantalla principal (home).
-  static const androidHomeBanner = 'ca-app-pub-3940256099942544/6300978111';
+  static const androidHomeBanner = 'ca-app-pub-5849370961147264/3032379364';
   static const iosHomeBanner = 'ca-app-pub-3940256099942544/2934735716';
 
   // Banner de diálogos/hojas (AdBannerSlot).
-  static const androidBanner = 'ca-app-pub-3940256099942544/6300978111';
+  static const androidBanner = 'ca-app-pub-5849370961147264/3623406300';
   static const iosBanner = 'ca-app-pub-3940256099942544/2934735716';
-  static const androidInterstitial = 'ca-app-pub-3940256099942544/1033173712';
+  static const androidInterstitial = 'ca-app-pub-5849370961147264/6127472681';
   static const iosInterstitial = 'ca-app-pub-3940256099942544/4411468910';
-  static const androidRewarded = 'ca-app-pub-3940256099942544/5224354917';
+  static const androidRewarded = 'ca-app-pub-5849370961147264/2889422481';
   static const iosRewarded = 'ca-app-pub-3940256099942544/1712485313';
 
   static String? get homeBanner =>
