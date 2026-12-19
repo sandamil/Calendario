@@ -6,10 +6,6 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ads_service.dart';
 
-// Unidades oficiales de prueba de Google. No generan ingresos reales.
-const String _androidHomeBannerId = 'ca-app-pub-3940256099942544/6300978111';
-const String _iosHomeBannerId = 'ca-app-pub-3940256099942544/2934735716';
-
 class AdsState {
   const AdsState({
     this.homeBanner,
@@ -65,9 +61,11 @@ class AdsNotifier extends Notifier<AdsState> {
         state = AdsState(attempts: nextAttempt);
         return;
       }
-      final bannerUnitId = defaultTargetPlatform == TargetPlatform.iOS
-          ? _iosHomeBannerId
-          : _androidHomeBannerId;
+      final bannerUnitId = CalendarioAdUnits.homeBanner;
+      if (bannerUnitId == null) {
+        state = AdsState(attempts: nextAttempt);
+        return;
+      }
       debugPrint('[ADS] SDK inicializado. Unidad=$bannerUnitId');
 
       final ad = BannerAd(

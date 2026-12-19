@@ -6,12 +6,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Identificadores oficiales de prueba de Google. Sustituir al publicar.
 class CalendarioAdUnits {
+  // Banner de la pantalla principal (home).
+  static const androidHomeBanner = 'ca-app-pub-3940256099942544/6300978111';
+  static const iosHomeBanner = 'ca-app-pub-3940256099942544/2934735716';
+
+  // Banner de diálogos/hojas (AdBannerSlot).
   static const androidBanner = 'ca-app-pub-3940256099942544/6300978111';
   static const iosBanner = 'ca-app-pub-3940256099942544/2934735716';
   static const androidInterstitial = 'ca-app-pub-3940256099942544/1033173712';
   static const iosInterstitial = 'ca-app-pub-3940256099942544/4411468910';
   static const androidRewarded = 'ca-app-pub-3940256099942544/5224354917';
   static const iosRewarded = 'ca-app-pub-3940256099942544/1712485313';
+
+  static String? get homeBanner =>
+      _platform(androidHomeBanner, iosHomeBanner);
 
   static String? get banner => _platform(androidBanner, iosBanner);
   static String? get interstitial =>
