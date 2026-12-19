@@ -3,6 +3,7 @@ import 'package:calendario2/app/controllers/ads_provider.dart';
 
 import 'package:calendario2/app/components/custom_dialog.dart';
 import 'package:calendario2/app/modules/ajustes/providers/ajustes_provider.dart';
+import 'package:calendario2/app/modules/sync/providers/auth_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/theme_provider.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
@@ -28,6 +29,7 @@ class AjustesView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(ajustesProvider);
+    final currentUser = ref.watch(authUserProvider).asData?.value;
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final notifier = ref.read(ajustesProvider.notifier);
 
@@ -134,16 +136,26 @@ class AjustesView extends ConsumerWidget {
                 ),
                 SizedBox(height: 10.h),
                 SettingTitleTile(LocalizationService.translate('Cuenta', Localizations.localeOf(context))),
-                SettingTile(
-                  icon: const Icon(Icons.login, size: 20),
-                  btnText: LocalizationService.translate('Login', Localizations.localeOf(context)),
-                  onPressed: () => context.push('/sincronizacion'),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.person_add_alt_1, size: 20),
-                  btnText: LocalizationService.translate('Registro', Localizations.localeOf(context)),
-                  onPressed: () => context.push('/sincronizacion?mode=register'),
-                ),
+                if (currentUser != null)
+                  SettingTile(
+                    icon: const Icon(Icons.account_circle_outlined, size: 20),
+                    btnText: (currentUser.email?.isNotEmpty ?? false)
+                        ? currentUser.email!
+                        : LocalizationService.translate('Cuenta', Localizations.localeOf(context)),
+                    onPressed: () => context.push('/cuenta'),
+                  )
+                else ...[
+                  SettingTile(
+                    icon: const Icon(Icons.login, size: 20),
+                    btnText: LocalizationService.translate('Login', Localizations.localeOf(context)),
+                    onPressed: () => context.push('/sincronizacion'),
+                  ),
+                  SettingTile(
+                    icon: const Icon(Icons.person_add_alt_1, size: 20),
+                    btnText: LocalizationService.translate('Registro', Localizations.localeOf(context)),
+                    onPressed: () => context.push('/sincronizacion?mode=register'),
+                  ),
+                ],
                 SizedBox(height: 20.h),
                 Divider(indent: 15.w, endIndent: 15.w),
               ],

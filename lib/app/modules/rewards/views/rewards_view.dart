@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../components/ad_banner_slot.dart';
 import '../../../controllers/ads_service.dart';
+import '../../sync/services/account_access_gate.dart';
 import '../providers/reward_wallet_provider.dart';
 
 class RewardsView extends ConsumerStatefulWidget {
@@ -201,6 +202,84 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                       style: TextStyle(
                         fontSize: 12.sp,
                         color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    SizedBox(height: 24.h),
+                    Text(
+                      'Acceso a cuenta',
+                      style: TextStyle(
+                        fontSize: 19.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 10.h),
+                    Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18.r),
+                        side: BorderSide(
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(16.w),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Activa el login y el registro de la app con un código de acceso.',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            SizedBox(height: 8.h),
+                            if (data.balance >=
+                                AccountAccessGate.requiredRewardPoints)
+                              FutureBuilder<String>(
+                                future: AccountAccessGate.earnedCode(),
+                                builder: (context, snapshot) {
+                                  if (!snapshot.hasData) {
+                                    return const LinearProgressIndicator();
+                                  }
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Tu código de acceso:',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      SelectableText(
+                                        snapshot.data!,
+                                        style: TextStyle(
+                                          fontSize: 22.sp,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 2,
+                                        ),
+                                      ),
+                                      SizedBox(height: 6.h),
+                                      const Text(
+                                        'Introdúcelo en Ajustes → Login o Registro para activar el acceso en este dispositivo.',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              )
+                            else
+                              Text(
+                                'Consigue ${AccountAccessGate.requiredRewardPoints} puntos '
+                                '(${AccountAccessGate.requiredRewardPoints} ÷ '
+                                '${AccountAccessGate.rewardPointsPerVideo} vídeos recompensados) '
+                                'para obtener tu código. Te faltan '
+                                '${AccountAccessGate.requiredRewardPoints - data.balance} puntos '
+                                '(${((AccountAccessGate.requiredRewardPoints - data.balance) / AccountAccessGate.rewardPointsPerVideo).ceil()} vídeos).',
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     SizedBox(height: 24.h),

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/local/calendarDatabase.dart';
+import '../services/account_access_gate.dart';
 import '../services/supabase_sync_service.dart';
 import '../services/sync_merge_engine.dart';
 
@@ -28,6 +29,9 @@ class _SyncViewState extends State<SyncView> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _inviteCode = TextEditingController();
+  final _accessCode = TextEditingController();
+  bool _accessUnlocked = false;
+  bool _checkingAccess = true;
   List<String> _calendarNames = [];
   String? _selectedCalendar;
   String? _inviteCodeToShare;
@@ -39,6 +43,7 @@ class _SyncViewState extends State<SyncView> {
   void initState() {
     super.initState();
     _registerMode = widget.initialRegisterMode;
+    unawaited(_loadAccessGate());
     if (supabaseInitialized) {
       _service = SupabaseSyncService.instance;
       _authSubscription = _service!.authStateChanges.listen((user) {
@@ -64,8 +69,77 @@ class _SyncViewState extends State<SyncView> {
     _email.dispose();
     _password.dispose();
     _inviteCode.dispose();
+    _accessCode.dispose();
     super.dispose();
   }
+
+  Future<void> _loadAccessGate() async {
+    final unlocked = await AccountAccessGate.isUnlocked();
+    if (!mounted) return;
+    setState(() {
+      _accessUnlocked = unlocked;
+      _checkingAccess = false;
+    });
+  }
+
+  Future<void> _unlockAccess() async {
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final unlocked = await AccountAccessGate.unlock(_accessCode.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _accessUnlocked = unlocked;
+      _message = unlocked
+          ? 'Acceso activado en este dispositivo.'
+          : 'Código no válido. Comprueba que lo has copiado completo o consigue uno nuevo con recompensas.';
+    });
+  }
+
+  Widget _lockedAccessPanel(ThemeData theme) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      const Icon(Icons.lock_outline, size: 48),
+      const SizedBox(height: 12),
+      Text(
+        'Acceso con cuenta no activado',
+        style: theme.textTheme.headlineSmall,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Para iniciar sesión o crear una cuenta necesitas un código de acceso. '
+        'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
+        'o pide un código al administrador de la app.',
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 20),
+      TextField(
+        controller: _accessCode,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        decoration: const InputDecoration(
+          labelText: 'Código de acceso',
+          prefixIcon: Icon(Icons.vpn_key_outlined),
+          border: OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: _busy ? null : _unlockAccess,
+        icon: const Icon(Icons.lock_open_outlined),
+        label: const Text('Desbloquear acceso'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : () => context.push('/recompensas'),
+        icon: const Icon(Icons.stars_rounded),
+        label: const Text('Ganar puntos en Recompensas'),
+      ),
+      _messagePanel(theme),
+    ],
+  );
 
   Future<void> _loadCalendarNames() async {
     try {
@@ -300,9 +374,13 @@ class _SyncViewState extends State<SyncView> {
                     user == null) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                return user == null
+                if (user != null) return _sharedPanel(theme, user);
+                if (_checkingAccess) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return _accessUnlocked
                     ? _authenticationPanel(theme)
-                    : _sharedPanel(theme, user);
+                    : _lockedAccessPanel(theme);
               },
             ),
     );

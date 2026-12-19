@@ -1,5 +1,6 @@
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:calendario2/app/modules/ajustes/views/ajustes_view.dart';
+import 'package:calendario2/app/modules/sync/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   setUp(() async {
@@ -14,7 +16,15 @@ void main() {
     await MySharedPref.init();
   });
 
-  Widget buildApp() {
+  Widget buildApp({bool loggedIn = false}) {
+    const fakeUser = User(
+      id: '00000000-0000-0000-0000-000000000001',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      email: 'test@example.com',
+      createdAt: '2026-01-15T10:00:00Z',
+    );
     final router = GoRouter(
       routes: [
         GoRoute(path: '/', builder: (_, _) => AjustesView()),
@@ -23,6 +33,13 @@ void main() {
           builder: (_, state) => Scaffold(
             appBar: AppBar(),
             body: Text('SYNC mode=${state.uri.queryParameters['mode']}'),
+          ),
+        ),
+        GoRoute(
+          path: '/cuenta',
+          builder: (_, _) => Scaffold(
+            appBar: AppBar(),
+            body: const Text('CUENTA_VIEW'),
           ),
         ),
         GoRoute(
@@ -35,6 +52,13 @@ void main() {
       ],
     );
     return ProviderScope(
+      overrides: loggedIn
+          ? [
+              authUserProvider.overrideWith(
+                (ref) => Stream<User?>.value(fakeUser),
+              ),
+            ]
+          : const [],
       child: ScreenUtilInit(
         designSize: const Size(390, 844),
         builder: (_, _) => MaterialApp.router(
@@ -87,5 +111,26 @@ void main() {
     await tester.tap(find.text('Exportar Pdf'));
     await tester.pumpAndSettle();
     expect(find.text('INFORMES'), findsOneWidget);
+  });
+
+  testWidgets('con sesión iniciada Ajustes muestra Cuenta en vez de Login/Registro', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(buildApp(loggedIn: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('test@example.com'), findsOneWidget);
+    expect(find.text('Login'), findsNothing);
+    expect(find.text('Registro'), findsNothing);
+
+    await tester.ensureVisible(find.text('test@example.com'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('test@example.com'));
+    await tester.pumpAndSettle();
+    expect(find.text('CUENTA_VIEW'), findsOneWidget);
   });
 }
