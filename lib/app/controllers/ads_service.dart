@@ -37,7 +37,15 @@ class CalendarioAds {
   static Completer<RewardedAd?>? _rewardedLoadCompleter;
   static const _menuVisitsPreferenceKey =
       'ads_menu_visits_since_interstitial_policy_v1';
-  static const _freeMenuVisits = 5;
+  static const _freeMenuVisits = 6;
+  static const _menuVisitsBetweenInterstitials = 4;
+
+  /// Primeras [_freeMenuVisits] entradas gratis; después, un intersticial
+  /// cada [_menuVisitsBetweenInterstitials] entradas (7ª, 11ª, 15ª…).
+  @visibleForTesting
+  static bool shouldShowMenuInterstitialForVisit(int menuVisits) =>
+      menuVisits > _freeMenuVisits &&
+      (menuVisits - _freeMenuVisits - 1) % _menuVisitsBetweenInterstitials == 0;
 
   static Future<InitializationStatus>? _sdkInitialization;
   static Future<bool>? _consentPreparation;
@@ -183,10 +191,7 @@ class CalendarioAds {
       return;
     }
 
-    // Primeras cinco entradas gratuitas; después, una impresión cada dos.
-    // La sexta entrada también queda libre y se muestra en la séptima.
-    final shouldShowAd =
-        menuVisits > _freeMenuVisits && (menuVisits - _freeMenuVisits).isEven;
+    final shouldShowAd = shouldShowMenuInterstitialForVisit(menuVisits);
     debugPrint(
       '[ADS] Entrada al menú #$menuVisits; interstitial=$shouldShowAd',
     );
