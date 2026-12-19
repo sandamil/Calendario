@@ -9,7 +9,7 @@ const _info = "Pantalla Notas";
 const _info2 =
     "En esta pantalla aparecerán todas las notas que tienes guardadas en el calendario. "
     "\n Si pulsas en cada una de las notas te llevara a una pantalla con todo su contenido."
-    "\n Deslizando hacia la izquierda, aparecerán varias funciones rápidas"
+    "\n Deslizando una nota hacia la izquierda, aparecerán Compartir y Eliminar"
     "\nAdemás de añadir notas desde la pantalla de inicio, también las podras añadir desde aquí, pulsando en el botón de la parte inferior derecha";
 const _info3 = "Filtro para notas Importantes";
 const _info4 =

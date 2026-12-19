@@ -12,17 +12,15 @@ const _info2 = "Aquí añades el título de la nota que quieras guardar. "
 const _info3 = "Hora de Inicio y de Fin";
 const _info4 = "Marca la fecha y hora en la que quieres que se guarde la nota";
 const _info5 = "La hora de inicio también será la predeterminada "
-    "si decides poner alarma en el siguiente paso, lo podrás modificar despues.";
+    "si decides poner un recordatorio en el siguiente paso, lo podrás modificar después.";
 const _info6 = "Recordatorio";
 const _info7 =
-    "Aqui puedes elegir cuando quieres que te avise la aplicación de tu nota, o si quieres que no te avise."
-    "\nSi activas recordatorio te mostrara debajo la hora y pulsando en ella puedes editar las opciones y hora";
+    "Pulsa Recordatorio para elegir si quieres que te avise la aplicación de tu nota, o si prefieres que no te avise."
+    "\nSe abre una ventana donde eliges Sin recordatorio, Notificación o Alarma, la hora del aviso y cuántos minutos antes quieres recibirlo.";
 const _info8 = "Recuerda:";
 const _info9 =
-    "Esta opción, no es una alarma en sí, te llegará una notificación al movil "
-    "y al abrirla sonará si tienes activado el sonido"
-    "\n para que esta opción funcione, "
-    "no cierres la aplicación desde el gestor de aplicaciones de tu movil, déjala en segundo plano";
+    "Hay dos tipos de aviso: Notificación (un aviso normal en el móvil) y Alarma."
+    "\nLas notificaciones y alarmas se programan en el dispositivo y llegan aunque cierres la app; en Android, para el modo Alarma puede ser necesario permitir las alarmas exactas en los ajustes del sistema.";
 const _info10 = "Marcar como importante";
 const _info11 =
     "Marca como importante la nota deseada, esta opción además de marcar como importante una nota, sirve para filtrar en el listado de notas solo las importantes";

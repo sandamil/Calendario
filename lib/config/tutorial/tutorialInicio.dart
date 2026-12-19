@@ -5,19 +5,19 @@ import 'package:calendario2/widgets/customText.dart';
 
 const _info = "Botón menú:";
 const _info2 =
-    "Desde este botón accedes al menú de la aplicación donde podrás acceder al menú, "
-    "desde donde podrás ir a las diferentes utilidades de la app y ajustes";
+    "Desde este botón accedes al menú, donde encontrarás Cuadrantes, Tipos de turno, Notas, Informes, Sincronización, Recompensas, Ayuda y Ajustes";
 const _info5 = "Calendario";
 const _info6 =
     "En el calendario aparecen los turnos de tu cuadrante creado y las notas guardadas."
-    "\nPulsando en cada dia veras debajo las notas para ese dia"
-    "\nSi mantienes pulsado encima de algun dia podrás aladir de forma rapida un turno o una nota";
-const _info7 = "Resumen de dia";
+    "\nPuedes cambiar entre las vistas Mes, Semana y Agenda con el selector superior."
+    "\nAl pulsar cada día verás debajo su agenda con los turnos y las notas de ese día"
+    "\nSi mantienes pulsado encima de algún día podrás añadir de forma rápida un turno o una nota";
+const _info7 = "Agenda del día";
 const _info8 =
-    "Aqui aparecerean las notas guardadas, cuando selecciones algun dia del calendario, si has añadido alguna.";
+    "Aquí aparecerán los turnos y las notas guardados del día que selecciones en el calendario.";
 const _info9 =
-    "Pulsando en cada nota te llevara a una pantalla con toda la informacion de esta y donde la podrás editar."
-    "\n\nSi deslizas la nota hacia la derecha aparecerán varias funciones rápidas.";
+    "Pulsando en cada nota te llevará a una pantalla con toda la información de esta y donde la podrás editar."
+    "\n\nSi deslizas la nota hacia la izquierda aparecerán Compartir y Eliminar.";
 
 
 class InicioListTarget {

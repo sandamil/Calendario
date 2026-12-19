@@ -21,11 +21,11 @@ const _info5 =
 const _info6 =
     'Este es un ejemplo de un Cuadrante para una persona que trabaje: \n 2 mañanas,\n 2 tardes,\n 2 noches y\n 6 dias libres.\nRecuerda que es necesario añadir los dias libres.';
 const _info7 =
-    'Pulsa en este botón para crear tu propio cuadrante con los dias o turnos, que tienes creados, en la pantalla Turnos.\nEste ejemplo se repetira en todo el calendario hasta la fecha que ponga en la casilla de fin. \nPuedes crear un cuadrante con los dias que quieras no hay minimo ni máximo \nVolverá a empezar por el primer día de forma automatica, el dia siguiente al ultimo de la serie que aqui se cree.\n\n CONSEJO: Puedes añadir, por ejemplo, una semana de vacaciones añadiendo aqui un solo dia de vacaciones y marcara todos los dias entre la fecha de inicio y fin que indiques.';
+    'Pulsa este botón (+) para añadir los días de tu secuencia, uno a uno, eligiendo un tipo de turno ya creado en Tipos de turno.\nAl llegar al último día, el ciclo vuelve automáticamente al primero y se repite. El ciclo puede tener como máximo 366 días (y al menos 1 para poder guardar).\n\nCONSEJO: Para unas vacaciones, añade aquí un solo día de vacaciones y elige las fechas de inicio y fin: se marcará todos los días entre ambas fechas.';
 const _info8 =
     'Pulsa este botón para enviar el cuadrante creado al calendario y que se marquen los dias de la forma asignada.';
 const _info9 =
-    'Con el ejemplo dado en este tutorial, asi se vería nuestro calendario, si empezásemos, el dia 1 del mes, la primera mañana:';
+    'Cuando la secuencia esté lista, pulsa este botón para guardar el cuadrante: se marcará en el calendario desde la fecha de inicio hasta la de fin, repitiéndose automáticamente.';
 
 
 class ListTargetCuadrantes {

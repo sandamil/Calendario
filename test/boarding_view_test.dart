@@ -38,8 +38,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 8 páginas: avanzar hasta la de configuración/tema.
-      for (var i = 0; i < 7; i++) {
+      // 9 páginas: avanzar hasta la de configuración/tema.
+      for (var i = 0; i < 8; i++) {
         await tester.tap(find.byIcon(Icons.arrow_forward));
         await tester.pumpAndSettle();
       }

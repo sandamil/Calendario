@@ -146,8 +146,7 @@ class VideotutorialesView extends StatelessWidget {
                   VideotutorialesRowWidget(
                       title: "Añadir alarma",
                       subtitle:
-                          "Video mostrando como añadir alarma y notificacion a las notas creadas, "
-                          "solo funciona si no se cierra app.",
+                          "Video mostrando como añadir alarma y notificacion a las notas creadas.",
                       onTap: () =>
                           context.push('/videotutoriales/${_urlAddAlarma}'),
                       id: _urlAddAlarma),
