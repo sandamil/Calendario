@@ -28,6 +28,8 @@ class AdsState {
 final adsProvider = NotifierProvider<AdsNotifier, AdsState>(AdsNotifier.new);
 
 class AdsNotifier extends Notifier<AdsState> {
+  DateTime? _lastHomeBannerAttemptAt;
+
   @override
   AdsState build() {
     ref.onDispose(() {
@@ -51,8 +53,18 @@ class AdsNotifier extends Notifier<AdsState> {
 
     if (state.isLoading || state.isLoaded) return;
 
+    // Enfriamiento entre intentos: reintentar tras cada navegación con
+    // «No fill» provoca el error 1 (demasiadas solicitudes recientes).
+    final now = DateTime.now();
+    final lastAttempt = _lastHomeBannerAttemptAt;
+    if (lastAttempt != null &&
+        now.difference(lastAttempt) < const Duration(seconds: 30)) {
+      return;
+    }
+    _lastHomeBannerAttemptAt = now;
+
     final nextAttempt = state.attempts + 1;
-    final startedAt = DateTime.now();
+    final startedAt = now;
 
     state = AdsState(isLoading: true, attempts: nextAttempt);
 

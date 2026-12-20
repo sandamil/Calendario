@@ -16,6 +16,10 @@ class AdBannerSlot extends StatefulWidget {
 }
 
 class _AdBannerSlotState extends State<AdBannerSlot> {
+  // Enfriamiento compartido entre instancias: evita reintentar en cada
+  // diálogo tras un «No fill» (el SDK limita con el error 1).
+  static DateTime? _lastSlotLoadAt;
+
   BannerAd? _ad;
   bool _loaded = false;
 
@@ -35,6 +39,13 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     if (unit == null || kIsWeb || !CalendarioAds.canRequestAds || _ad != null) {
       return;
     }
+    final now = DateTime.now();
+    final lastLoad = _lastSlotLoadAt;
+    if (lastLoad != null &&
+        now.difference(lastLoad) < const Duration(seconds: 30)) {
+      return;
+    }
+    _lastSlotLoadAt = now;
     final adaptiveSize =
         await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
           ScreenUtil().screenWidth.round(),
@@ -57,6 +68,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
         },
         onAdFailedToLoad: (failedAd, error) {
           debugPrint('[ADS] Banner de popup no disponible: $error');
+          if (_ad == failedAd) _ad = null;
           failedAd.dispose();
         },
       ),
