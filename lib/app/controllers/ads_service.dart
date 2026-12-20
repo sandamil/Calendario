@@ -115,7 +115,7 @@ class CalendarioAds {
       ConsentRequestParameters(),
       () async {
         try {
-          await ConsentForm.showPrivacyOptionsFormIfRequired((error) {
+          await ConsentForm.showPrivacyOptionsForm((error) {
             if (error != null) {
               debugPrint('[ADS][UMP] Opciones de privacidad: $error');
             }
