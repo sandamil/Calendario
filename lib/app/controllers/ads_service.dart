@@ -104,9 +104,9 @@ class CalendarioAds {
 
   static Future<bool> refreshPersonalizedAdsConsent() async {
     try {
-      final tcString = await _consentChannel.invokeMethod<String>(
-        'getTCString',
-      );
+      final tcString = await _consentChannel
+          .invokeMethod<String>('getTCString')
+          .timeout(const Duration(seconds: 2), onTimeout: () => null);
       final granted = tcStringGrantsPurpose1(tcString);
       final segments = tcString?.split('.') ?? const [];
       String firstByte(int index) {
@@ -121,8 +121,6 @@ class CalendarioAds {
         }
       }
 
-      final consentStatus = await ConsentInformation.instance
-          .getConsentStatus();
       String segmentHex(int index, int maxBytes) {
         if (index >= segments.length) return '-';
         try {
@@ -140,8 +138,7 @@ class CalendarioAds {
         '[ADS][UMP] TCString presente=${tcString != null && tcString.isNotEmpty} '
         'segments=${segments.map((s) => s.length).join(",")} '
         'seg1byte0=${firstByte(0)} seg2byte0=${firstByte(1)} '
-        'seg1hex=${segmentHex(0, 25)} '
-        'status=$consentStatus personalized=$granted',
+        'seg1hex=${segmentHex(0, 25)} personalized=$granted',
       );
       _personalizedAdsConsent.value = granted;
       return granted;

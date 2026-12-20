@@ -1,6 +1,7 @@
 import 'package:calendario2/app/modules/sync/views/sync_view.dart';
 import 'package:calendario2/config/supabase_config.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,6 +19,17 @@ void main() {
   testWidgets(
     'al abrir el teclado el campo de código conserva el foco',
     (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('calendario/consent'),
+        (call) async => null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('calendario/consent'),
+              null,
+            ),
+      );
       tester.view.physicalSize = const Size(800, 1280);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
