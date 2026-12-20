@@ -18,6 +18,9 @@ void main() {
   testWidgets(
     'al abrir el teclado el campo de código conserva el foco',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 1280);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
       supabaseInitialized = true;
 
