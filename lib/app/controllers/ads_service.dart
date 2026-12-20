@@ -100,6 +100,10 @@ class CalendarioAds {
         'getTCString',
       );
       final granted = tcStringGrantsPurpose1(tcString);
+      debugPrint(
+        '[ADS][UMP] TCString presente=${tcString != null && tcString.isNotEmpty} '
+        'personalized=$granted',
+      );
       _personalizedAdsConsent.value = granted;
       return granted;
     } catch (error) {
