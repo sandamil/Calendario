@@ -64,13 +64,13 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             minWidth < 180 -> {
                 // 2x2 aprox.: solo los turnos de hoy.
                 val maxRows = ((minHeight - 84) / 30).coerceIn(1, 3)
-                addShiftRows(views, todayShifts, maxRows)
+                addShiftRows(context, views, todayShifts, maxRows)
             }
             minHeight < 180 -> {
                 // 4x2 aprox.: cabecera de semana, semana actual y 1 turno.
                 addWeekHeaderRow(context, views)
                 addWeekRow(context, views, mondayOf(today), today, shiftsByDate, noteDates)
-                addShiftRows(views, todayShifts, 1)
+                addShiftRows(context, views, todayShifts, 1)
             }
             else -> {
                 // Completo: cabecera, meses (según alto) y turnos de hoy si cabe.
@@ -86,7 +86,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                     noteDates,
                 )
                 if (minHeight >= 300) {
-                    addShiftRows(views, todayShifts, 2)
+                    addShiftRows(context, views, todayShifts, 2)
                 }
             }
         }
@@ -233,18 +233,19 @@ class CalendarWidgetProvider : AppWidgetProvider() {
     }
 
     private fun addShiftRows(
+        context: Context,
         container: RemoteViews,
         shifts: List<CalendarioWidgetData.Shift>,
         maxRows: Int,
     ) {
         if (shifts.isEmpty()) {
-            val empty = RemoteViews(container.packageName, R.layout.widget_empty_row)
+            val empty = RemoteViews(context.packageName, R.layout.widget_empty_row)
             empty.setTextViewText(R.id.empty_text, "Sin turnos para hoy")
             container.addView(R.id.widget_rows, empty)
             return
         }
         shifts.take(maxRows).forEach { shift ->
-            val row = RemoteViews(container.packageName, R.layout.widget_shift_row)
+            val row = RemoteViews(context.packageName, R.layout.widget_shift_row)
             row.setInt(R.id.shift_dot, "setTextColor", shiftColor(shift.color))
             row.setTextViewText(R.id.shift_title, shift.title?.takeIf { it.isNotBlank() } ?: "Turno")
             val hours = listOfNotNull(shift.startHour, shift.endHour)
