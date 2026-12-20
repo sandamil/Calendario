@@ -1,0 +1,282 @@
+package ajat.calendario.turnos
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.widget.RemoteViews
+import java.util.Calendar
+
+class CalendarWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        appWidgetIds.forEach { updateWidget(context, appWidgetManager, it) }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        updateWidget(context, appWidgetManager, appWidgetId, newOptions)
+    }
+
+    private fun updateWidget(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        options: Bundle? = null,
+    ) {
+        val opts = options ?: manager.getAppWidgetOptions(appWidgetId)
+        val minWidth = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
+        val minHeight = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
+
+        val views = RemoteViews(context.packageName, R.layout.widget_calendario)
+        val today = Calendar.getInstance()
+        val monthStart = today.clone() as Calendar
+        monthStart.set(Calendar.DAY_OF_MONTH, 1)
+
+        val shiftsByDate = CalendarioWidgetData.shiftDatesInMonth(
+            context,
+            today.get(Calendar.YEAR),
+            today.get(Calendar.MONTH) + 1,
+        )
+        val noteDates = CalendarioWidgetData.noteDatesInMonth(
+            context,
+            today.get(Calendar.YEAR),
+            today.get(Calendar.MONTH) + 1,
+        )
+        val todayShifts = CalendarioWidgetData.shiftsOn(context, CalendarioWidgetData.isoDay(today))
+
+        views.setTextViewText(R.id.widget_header, CalendarioWidgetData.monthYearLabel(monthStart))
+        views.setTextViewText(R.id.widget_subheader, CalendarioWidgetData.todayLabel(today))
+        views.removeAllViews(R.id.widget_rows)
+
+        when {
+            minWidth < 180 -> {
+                // 2x2 aprox.: solo los turnos de hoy.
+                val maxRows = ((minHeight - 84) / 30).coerceIn(1, 3)
+                addShiftRows(views, todayShifts, maxRows)
+            }
+            minHeight < 180 -> {
+                // 4x2 aprox.: cabecera de semana, semana actual y 1 turno.
+                addWeekHeaderRow(context, views)
+                addWeekRow(context, views, mondayOf(today), today, shiftsByDate, noteDates)
+                addShiftRows(views, todayShifts, 1)
+            }
+            else -> {
+                // Completo: cabecera, meses (según alto) y turnos de hoy si cabe.
+                addWeekHeaderRow(context, views)
+                val maxMonthRows = ((minHeight - 96) / 30).coerceIn(1, 6)
+                addMonthRows(
+                    context,
+                    views,
+                    monthStart,
+                    today,
+                    maxMonthRows,
+                    shiftsByDate,
+                    noteDates,
+                )
+                if (minHeight >= 300) {
+                    addShiftRows(views, todayShifts, 2)
+                }
+            }
+        }
+
+        val footerText = if (todayShifts.isEmpty()) {
+            "Sin turnos hoy · Toca para abrir Calendario"
+        } else {
+            "Hoy: " + todayShifts.mapNotNull { it.title }.joinToString(" · ")
+        }
+        views.setTextViewText(R.id.widget_footer, footerText)
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            appWidgetId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+
+        manager.updateAppWidget(appWidgetId, views)
+    }
+
+    private fun mondayOf(date: Calendar): Calendar {
+        val result = date.clone() as Calendar
+        val offset = (result.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + 7) % 7
+        result.add(Calendar.DAY_OF_YEAR, -offset)
+        return result
+    }
+
+    private fun addWeekHeaderRow(context: Context, container: RemoteViews) {
+        val row = RemoteViews(context.packageName, R.layout.widget_week_row)
+        val letters = listOf("L", "M", "X", "J", "V", "S", "D")
+        letters.forEachIndexed { index, letter ->
+            val cell = RemoteViews(context.packageName, R.layout.widget_day_cell)
+            cell.setTextViewText(R.id.day_number, letter)
+            cell.setTextViewText(R.id.day_dot, "")
+            cell.setInt(
+                R.id.day_number,
+                "setTextColor",
+                if (index == 6) Color.parseColor("#D32F2F") else Color.parseColor("#757575"),
+            )
+            row.addView(R.id.week_row, cell)
+        }
+        container.addView(R.id.widget_rows, row)
+    }
+
+    private fun dayCell(
+        context: Context,
+        date: Calendar?,
+        today: Calendar,
+        displayedMonthCalendar: Calendar,
+        shiftsByDate: Map<String, List<CalendarioWidgetData.Shift>>,
+        noteDates: Set<String>,
+    ): RemoteViews {
+        val cell = RemoteViews(context.packageName, R.layout.widget_day_cell)
+        if (date == null) {
+            cell.setTextViewText(R.id.day_number, "")
+            cell.setTextViewText(R.id.day_dot, "")
+            return cell
+        }
+        val iso = CalendarioWidgetData.isoDay(date)
+        cell.setTextViewText(R.id.day_number, date.get(Calendar.DAY_OF_MONTH).toString())
+        val isToday = CalendarioWidgetData.sameDay(date, today)
+        val inMonth = date.get(Calendar.MONTH) == displayedMonthCalendar.get(Calendar.MONTH) &&
+            date.get(Calendar.YEAR) == displayedMonthCalendar.get(Calendar.YEAR)
+        val isSunday = date.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY
+        val color = when {
+            isToday -> Color.WHITE
+            !inMonth -> Color.parseColor("#BDBDBD")
+            isSunday -> Color.parseColor("#D32F2F")
+            else -> Color.parseColor("#212121")
+        }
+        cell.setInt(R.id.day_number, "setTextColor", color)
+        if (isToday) {
+            cell.setInt(R.id.day_number, "setBackgroundResource", R.drawable.widget_cell_today)
+        }
+        val dayShifts = shiftsByDate[iso]
+        when {
+            !dayShifts.isNullOrEmpty() -> {
+                cell.setTextViewText(R.id.day_dot, "●")
+                cell.setInt(R.id.day_dot, "setTextColor", shiftColor(dayShifts.first().color))
+            }
+            noteDates.contains(iso) -> {
+                cell.setTextViewText(R.id.day_dot, "●")
+                cell.setInt(R.id.day_dot, "setTextColor", Color.parseColor("#607D8B"))
+            }
+            else -> cell.setTextViewText(R.id.day_dot, "")
+        }
+        return cell
+    }
+
+    private fun addWeekRow(
+        context: Context,
+        container: RemoteViews,
+        monday: Calendar,
+        today: Calendar,
+        shiftsByDate: Map<String, List<CalendarioWidgetData.Shift>>,
+        noteDates: Set<String>,
+    ) {
+        val row = RemoteViews(context.packageName, R.layout.widget_week_row)
+        for (index in 0..6) {
+            val date = monday.clone() as Calendar
+            date.add(Calendar.DAY_OF_YEAR, index)
+            row.addView(
+                R.id.week_row,
+                dayCell(context, date, today, today, shiftsByDate, noteDates),
+            )
+        }
+        container.addView(R.id.widget_rows, row)
+    }
+
+    private fun addMonthRows(
+        context: Context,
+        container: RemoteViews,
+        monthStart: Calendar,
+        today: Calendar,
+        maxRows: Int,
+        shiftsByDate: Map<String, List<CalendarioWidgetData.Shift>>,
+        noteDates: Set<String>,
+    ) {
+        val leadingBlanks = (monthStart.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + 7) % 7
+        val daysInMonth = monthStart.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val totalRows = (leadingBlanks + daysInMonth + 6) / 7
+        val rowsToShow = minOf(totalRows, maxRows)
+        for (rowIndex in 0 until rowsToShow) {
+            val row = RemoteViews(context.packageName, R.layout.widget_week_row)
+            for (col in 0..6) {
+                val day = rowIndex * 7 + col - leadingBlanks + 1
+                val date = if (day in 1..daysInMonth) {
+                    (monthStart.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
+                } else {
+                    null
+                }
+                row.addView(
+                    R.id.week_row,
+                    dayCell(context, date, today, monthStart, shiftsByDate, noteDates),
+                )
+            }
+            container.addView(R.id.widget_rows, row)
+        }
+    }
+
+    private fun addShiftRows(
+        container: RemoteViews,
+        shifts: List<CalendarioWidgetData.Shift>,
+        maxRows: Int,
+    ) {
+        if (shifts.isEmpty()) {
+            val empty = RemoteViews(container.packageName, R.layout.widget_empty_row)
+            empty.setTextViewText(R.id.empty_text, "Sin turnos para hoy")
+            container.addView(R.id.widget_rows, empty)
+            return
+        }
+        shifts.take(maxRows).forEach { shift ->
+            val row = RemoteViews(container.packageName, R.layout.widget_shift_row)
+            row.setInt(R.id.shift_dot, "setTextColor", shiftColor(shift.color))
+            row.setTextViewText(R.id.shift_title, shift.title?.takeIf { it.isNotBlank() } ?: "Turno")
+            val hours = listOfNotNull(shift.startHour, shift.endHour)
+                .filter { it.isNotBlank() }
+                .joinToString(" – ")
+            row.setTextViewText(R.id.shift_subtitle, hours)
+            container.addView(R.id.widget_rows, row)
+        }
+    }
+
+    private fun shiftColor(hex: String?): Int {
+        if (hex.isNullOrBlank()) return Color.parseColor("#FF9800")
+        val normalized = if (hex.startsWith("#")) hex else "#$hex"
+        return try {
+            Color.parseColor(normalized)
+        } catch (e: Exception) {
+            Color.parseColor("#FF9800")
+        }
+    }
+
+    companion object {
+        fun requestUpdate(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val component = ComponentName(context, CalendarWidgetProvider::class.java)
+            val ids = manager.getAppWidgetIds(component)
+            if (ids.isNotEmpty()) {
+                val intent = Intent(context, CalendarWidgetProvider::class.java).apply {
+                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                }
+                context.sendBroadcast(intent)
+            }
+        }
+    }
+}

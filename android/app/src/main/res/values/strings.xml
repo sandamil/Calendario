@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calendario</string>
+    <string name="widget_calendario_desc">Calendario del mes y turnos de hoy</string>
+    <string name="widget_notas_desc">Tus notas próximas</string>
+</resources>
