@@ -106,6 +106,48 @@ class CalendarioAds {
     );
   }
 
+  /// Vuelve a mostrar las opciones de privacidad de UMP (si la región lo
+  /// requiere) para que quien rechazó pueda cambiar su consentimiento sin
+  /// reinstalar. Si pasa a permitir anuncios, se reinicializa la preparación.
+  static Future<void> showPrivacyOptions() async {
+    final completer = Completer<bool>();
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      () async {
+        try {
+          await ConsentForm.showPrivacyOptionsFormIfRequired((error) {
+            if (error != null) {
+              debugPrint('[ADS][UMP] Opciones de privacidad: $error');
+            }
+          });
+          final allowed = await ConsentInformation.instance.canRequestAds();
+          if (!completer.isCompleted) completer.complete(allowed);
+        } catch (error, stackTrace) {
+          debugPrint('[ADS][UMP] Error en opciones de privacidad: $error');
+          debugPrintStack(stackTrace: stackTrace);
+          if (!completer.isCompleted) {
+            completer.complete(_adsAllowed.value);
+          }
+        }
+      },
+      (error) async {
+        debugPrint('[ADS][UMP] No se pudo actualizar consentimiento: $error');
+        if (!completer.isCompleted) {
+          completer.complete(await _cachedConsentPermission());
+        }
+      },
+    );
+    final allowed = await completer.future.timeout(
+      const Duration(seconds: 25),
+      onTimeout: () async => _cachedConsentPermission(),
+    );
+    _adsAllowed.value = allowed;
+    if (allowed) {
+      _consentPreparation = null;
+      await prepare();
+    }
+  }
+
   static Future<bool> _cachedConsentPermission() async {
     try {
       return await ConsentInformation.instance.canRequestAds();

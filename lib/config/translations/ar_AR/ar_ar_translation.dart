@@ -33,6 +33,7 @@ final Map<String, String> arAR = {
   Strings.online: 'متصل',
   Strings.nosotros: 'معلومات عنا',
   Strings.infoApp: "معلومات التطبيق",
+  Strings.privacyOptions: 'خيارات الخصوصية',
 
   Strings.espanol: 'الأسبانية',
   Strings.arabic: 'عرب',

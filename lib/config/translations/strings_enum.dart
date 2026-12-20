@@ -39,6 +39,7 @@ class Strings {
   static const String online = 'Online';
   static const String nosotros = 'Sobre Nosotros';
   static const String infoApp = 'Información App';
+  static const String privacyOptions = 'Opciones de privacidad';
 
   static const String espanol = 'Español';
   static const String arabic = 'Arabe';

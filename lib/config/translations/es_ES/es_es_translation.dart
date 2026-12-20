@@ -39,6 +39,7 @@ const Map<String, String> esES = {
   Strings.online: 'Online',
   Strings.nosotros: 'Sobre Nosotros',
   Strings.infoApp: 'Información App',
+  Strings.privacyOptions: 'Opciones de privacidad',
 
   Strings.espanol: 'Español',
   Strings.arabic: 'Arabe',

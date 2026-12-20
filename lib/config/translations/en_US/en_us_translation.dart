@@ -34,6 +34,7 @@ const Map<String, String> enUs = {
   Strings.online: 'Online',
   Strings.nosotros: 'About Us',
   Strings.infoApp: 'App Info',
+  Strings.privacyOptions: 'Privacy options',
 
   Strings.espanol: 'Spanish',
   Strings.arabic: 'Arab',

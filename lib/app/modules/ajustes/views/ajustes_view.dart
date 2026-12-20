@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 
 import 'package:calendario2/app/components/custom_dialog.dart';
+import 'package:calendario2/app/controllers/ads_service.dart';
 import 'package:calendario2/app/modules/ajustes/providers/ajustes_provider.dart';
 import 'package:calendario2/app/modules/sync/providers/auth_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
@@ -106,6 +107,11 @@ class AjustesView extends ConsumerWidget {
                   icon: const ImageIcon(AssetImage(MyIcon.notificationIcon)),
                   btnText: LocalizationService.translate('Información App', Localizations.localeOf(context)),
                   onPressed: () => context.push('/about'),
+                ),
+                SettingTile(
+                  icon: const Icon(Icons.privacy_tip_outlined, size: 20),
+                  btnText: LocalizationService.translate('Opciones de privacidad', Localizations.localeOf(context)),
+                  onPressed: () => CalendarioAds.showPrivacyOptions(),
                 ),
                 SettingTile(
                   icon: const Icon(Icons.star_rate_outlined, size: 20),
