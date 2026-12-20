@@ -4,6 +4,7 @@ import android.content.Context
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -19,20 +20,19 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun readTCString(): String? {
-        // Vía oficial: ConsentInformation.getTCString() del SDK de UMP
-        // (por reflexión para no acoplar la compilación a esa API).
-        try {
-            val umpClass = Class.forName("com.google.android.ump.UserMessagingPlatform")
-            val getInfo = umpClass.getMethod("getConsentInformation", Context::class.java)
-            val info = getInfo.invoke(null, this)
-            val tcString = info.javaClass.getMethod("getTCString").invoke(info) as? String
+        // El TCString estándar de IAB lo guarda el SDK de UMP en las
+        // SharedPreferences de la app (clave IABTCF_TCString), pero el
+        // fichero concreto varía según la versión del SDK: se busca en
+        // todos los ficheros de shared_prefs del paquete.
+        val prefsDir = File(dataDir, "shared_prefs")
+        val files = prefsDir.listFiles() ?: return null
+        for (file in files) {
+            if (!file.name.endsWith(".xml")) continue
+            val prefsName = file.name.removeSuffix(".xml")
+            val tcString = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                .getString("IABTCF_TCString", null)
             if (!tcString.isNullOrEmpty()) return tcString
-        } catch (e: Exception) {
-            // Cae al respaldo de SharedPreferences.
         }
-        // Respaldo: el TCString también queda en las SharedPreferences
-        // por defecto de la app con la clave IABTCF_TCString.
-        val prefs = getSharedPreferences("$packageName" + "_preferences", MODE_PRIVATE)
-        return prefs.getString("IABTCF_TCString", null)
+        return null
     }
 }

@@ -115,10 +115,24 @@ class CalendarioAds {
 
       final consentStatus = await ConsentInformation.instance
           .getConsentStatus();
+      String segmentHex(int index, int maxBytes) {
+        if (index >= segments.length) return '-';
+        try {
+          final bytes = base64Url.decode(base64Url.normalize(segments[index]));
+          return bytes
+              .take(maxBytes)
+              .map((b) => b.toRadixString(16).padLeft(2, '0'))
+              .join();
+        } catch (_) {
+          return 'err';
+        }
+      }
+
       debugPrint(
         '[ADS][UMP] TCString presente=${tcString != null && tcString.isNotEmpty} '
         'segments=${segments.map((s) => s.length).join(",")} '
         'seg1byte0=${firstByte(0)} seg2byte0=${firstByte(1)} '
+        'seg1hex=${segmentHex(0, 25)} '
         'status=$consentStatus personalized=$granted',
       );
       _personalizedAdsConsent.value = granted;
