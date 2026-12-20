@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../controllers/ads_service.dart';
@@ -34,9 +35,14 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     if (unit == null || kIsWeb || !CalendarioAds.canRequestAds || _ad != null) {
       return;
     }
+    final adaptiveSize =
+        await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+          ScreenUtil().screenWidth.round(),
+        );
+    if (!mounted) return;
     final ad = BannerAd(
       adUnitId: unit,
-      size: AdSize.banner,
+      size: adaptiveSize ?? AdSize.banner,
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (loadedAd) {

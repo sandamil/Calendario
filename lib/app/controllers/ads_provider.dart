@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ads_service.dart';
@@ -68,9 +69,14 @@ class AdsNotifier extends Notifier<AdsState> {
       }
       debugPrint('[ADS] SDK inicializado. Unidad=$bannerUnitId');
 
+      final adaptiveSize =
+          await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+            ScreenUtil().screenWidth.round(),
+          );
+
       final ad = BannerAd(
         adUnitId: bannerUnitId,
-        size: AdSize.banner,
+        size: adaptiveSize ?? AdSize.banner,
         request: const AdRequest(),
         listener: BannerAdListener(
           onAdLoaded: (loadedAd) {
