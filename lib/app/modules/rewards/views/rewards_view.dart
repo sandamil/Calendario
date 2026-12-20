@@ -21,6 +21,40 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
   bool _loadingAd = false;
   static const int _videoReward = 10;
 
+  void _onVideoButtonPressed(bool adsAllowed) {
+    if (!adsAllowed) {
+      _showConsentRequiredDialog();
+      return;
+    }
+    _watchVideo();
+  }
+
+  Future<void> _showConsentRequiredDialog() async {
+    final activate = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.privacy_tip_outlined),
+        title: const Text('Activa los anuncios para continuar'),
+        content: const Text(
+          'Para acceder a los vídeos de recompensas —y con ello al código que activa el registro— el consentimiento de anuncios tiene que estar activado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Ahora no'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Activar anuncios'),
+          ),
+        ],
+      ),
+    );
+    if (activate == true && mounted) {
+      await CalendarioAds.showPrivacyOptions();
+    }
+  }
+
   Future<void> _watchVideo() async {
     if (_loadingAd) return;
     setState(() => _loadingAd = true);
@@ -209,17 +243,37 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                               ),
                             ),
                             SizedBox(width: 8.w),
-                            FilledButton(
-                              onPressed: _loadingAd ? null : _watchVideo,
-                              child: _loadingAd
-                                  ? SizedBox(
-                                      width: 18.w,
-                                      height: 18.w,
-                                      child: const CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Text('Ver'),
+                            ValueListenableBuilder<bool>(
+                              valueListenable: CalendarioAds.adsPermission,
+                              builder: (context, adsAllowed, _) {
+                                final enabled = adsAllowed && !_loadingAd;
+                                return FilledButton(
+                                  onPressed: _loadingAd
+                                      ? null
+                                      : () =>
+                                            _onVideoButtonPressed(adsAllowed),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: enabled
+                                        ? null
+                                        : theme.colorScheme.onSurface
+                                              .withValues(alpha: .12),
+                                    foregroundColor: enabled
+                                        ? null
+                                        : theme.colorScheme.onSurface
+                                              .withValues(alpha: .38),
+                                  ),
+                                  child: _loadingAd
+                                      ? SizedBox(
+                                          width: 18.w,
+                                          height: 18.w,
+                                          child:
+                                              const CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                        )
+                                      : const Text('Ver'),
+                                );
+                              },
                             ),
                           ],
                         ),
