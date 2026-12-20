@@ -306,6 +306,17 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                                               theme.colorScheme.onSurfaceVariant,
                                         ),
                                       ),
+                                    SizedBox(height: 10.h),
+                                    OutlinedButton.icon(
+                                      onPressed: () =>
+                                          CalendarioAds.showPrivacyOptions(),
+                                      icon: const Icon(
+                                        Icons.privacy_tip_outlined,
+                                      ),
+                                      label: const Text(
+                                        'Opciones de privacidad de anuncios',
+                                      ),
+                                    ),
                                     if (end != null) ...[
                                       SizedBox(height: 8.h),
                                       Text(
