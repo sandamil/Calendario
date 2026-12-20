@@ -100,9 +100,26 @@ class CalendarioAds {
         'getTCString',
       );
       final granted = tcStringGrantsPurpose1(tcString);
+      final segments = tcString?.split('.') ?? const [];
+      String firstByte(int index) {
+        if (index >= segments.length) return '-';
+        try {
+          final bytes = base64Url.decode(base64Url.normalize(segments[index]));
+          return bytes.isEmpty
+              ? '-'
+              : bytes[0].toRadixString(16).padLeft(2, '0');
+        } catch (_) {
+          return 'err';
+        }
+      }
+
+      final consentStatus = await ConsentInformation.instance
+          .getConsentStatus();
       debugPrint(
         '[ADS][UMP] TCString presente=${tcString != null && tcString.isNotEmpty} '
-        'personalized=$granted',
+        'segments=${segments.map((s) => s.length).join(",")} '
+        'seg1byte0=${firstByte(0)} seg2byte0=${firstByte(1)} '
+        'status=$consentStatus personalized=$granted',
       );
       _personalizedAdsConsent.value = granted;
       return granted;
