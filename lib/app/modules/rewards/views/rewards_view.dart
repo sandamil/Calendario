@@ -132,6 +132,35 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                       ),
                     ),
                     SizedBox(height: 10.h),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.privacy_tip_outlined,
+                          size: 18.sp,
+                          color: theme.colorScheme.primary,
+                        ),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: Text(
+                            'Aviso: para acceder a los vídeos de recompensas —y con ello al código que activa el registro— el consentimiento de anuncios tiene que estar activado. Si está en «No», es posible que no se sirvan vídeos.',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 6.h),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => CalendarioAds.showPrivacyOptions(),
+                        child: const Text('Revisar opciones de privacidad'),
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
                     Card(
                       elevation: 0,
                       shape: RoundedRectangleBorder(

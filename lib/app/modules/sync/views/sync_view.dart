@@ -119,7 +119,8 @@ class _SyncViewState extends State<SyncView> {
         'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
         'o pide un código al administrador de la app. '
         'El acceso ganado con recompensas dura 1 mes y se renueva ganando otros '
-        '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.',
+        '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.\n\n'
+        'Aviso: para acceder a los vídeos de recompensas —y con ello al registro— el consentimiento de anuncios tiene que estar activado (ON). Si está en «No», puede que no se sirvan vídeos; cámbialo en Opciones de privacidad (Ajustes o Recompensas).',
         textAlign: TextAlign.center,
       ),
       const SizedBox(height: 20),
