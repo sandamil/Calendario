@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/local/calendarDatabase.dart';
+import '../../../controllers/ads_service.dart';
 import '../services/account_access_gate.dart';
 import '../services/supabase_sync_service.dart';
 import '../services/sync_merge_engine.dart';
@@ -80,6 +81,7 @@ class _SyncViewState extends State<SyncView> {
 
   Future<void> _loadAccessGate() async {
     final unlocked = await AccountAccessGate.isUnlocked();
+    await CalendarioAds.refreshPersonalizedAdsConsent();
     if (!mounted) return;
     setState(() {
       _accessUnlocked = unlocked;
@@ -119,10 +121,16 @@ class _SyncViewState extends State<SyncView> {
         'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
         'o pide un código al administrador de la app. '
         'El acceso ganado con recompensas dura 1 mes y se renueva ganando otros '
-        '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.\n\n'
-        'Aviso: para acceder a los vídeos de recompensas —y con ello al registro— el consentimiento de anuncios tiene que estar activado (ON). Si está en «No», puede que no se sirvan vídeos; cámbialo en Opciones de privacidad (Ajustes o Recompensas).',
+        '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.',
         textAlign: TextAlign.center,
       ),
+      if (!CalendarioAds.hasPersonalizedAdsConsent) ...[
+        const SizedBox(height: 12),
+        const Text(
+          'Aviso: para acceder a los vídeos de recompensas —y con ello al registro— el consentimiento de anuncios tiene que estar activado (ON). Si está en «No», puede que no se sirvan vídeos; cámbialo en Opciones de privacidad (Ajustes o Recompensas).',
+          textAlign: TextAlign.center,
+        ),
+      ],
       const SizedBox(height: 20),
       TextField(
         controller: _accessCode,
@@ -337,6 +345,13 @@ class _SyncViewState extends State<SyncView> {
   }
 
   String _friendlyError(Object error) {
+    final text = error.toString().toLowerCase();
+    if (text.contains('socketexception') ||
+        text.contains('failed host lookup') ||
+        text.contains('clientexception')) {
+      return 'Sin conexión: no se pudo contactar el servidor. '
+          'Comprueba tu conexión a internet (Wi-Fi/datos y DNS) e inténtalo de nuevo.';
+    }
     if (error is AuthException) {
       final message = error.message.toLowerCase();
       if (message.contains('already registered') ||
