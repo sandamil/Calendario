@@ -85,8 +85,16 @@ class CalendarioAds {
   static bool tcStringGrantsPurpose1(String? tcString) {
     if (tcString == null || tcString.isEmpty) return false;
     final parts = tcString.split('.');
-    if (parts.length < 2) return false;
     try {
+      // Formato del SDK de UMP: el primer segmento concatena core (19
+      // bytes) + finalidades; la finalidad 1 es el MSB del byte 19
+      // (al consentir pasa de 0x00 a 0xff en ese byte).
+      final firstBytes = base64Url.decode(base64Url.normalize(parts[0]));
+      if (firstBytes.length > 19) {
+        return (firstBytes[19] & 0x80) != 0;
+      }
+      // TCString IAB estándar: las finalidades van en el segundo segmento.
+      if (parts.length < 2) return false;
       final bytes = base64Url.decode(base64Url.normalize(parts[1]));
       return bytes.isNotEmpty && (bytes[0] & 0x80) != 0;
     } catch (_) {

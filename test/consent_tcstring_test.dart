@@ -27,6 +27,20 @@ void main() {
     );
   });
 
+  test('en el formato concatenado de UMP la finalidad 1 está en el byte 19', () {
+    String merged(int byte19) {
+      final bytes = List<int>.filled(25, 0);
+      bytes[0] = 0x09;
+      bytes[19] = byte19;
+      return base64Url.encode(bytes);
+    }
+
+    expect(CalendarioAds.tcStringGrantsPurpose1(merged(0xff)), isTrue);
+    expect(CalendarioAds.tcStringGrantsPurpose1(merged(0x80)), isTrue);
+    expect(CalendarioAds.tcStringGrantsPurpose1(merged(0x00)), isFalse);
+    expect(CalendarioAds.tcStringGrantsPurpose1(merged(0x40)), isFalse);
+  });
+
   test('TCString ausente o inválido no concede', () {
     expect(CalendarioAds.tcStringGrantsPurpose1(null), isFalse);
     expect(CalendarioAds.tcStringGrantsPurpose1(''), isFalse);
