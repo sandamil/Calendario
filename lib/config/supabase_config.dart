@@ -3,7 +3,7 @@
 bool supabaseInitialized = false;
 
 abstract final class SupabaseConfig {
-  static const url = 'https://bxvthyegbveqihlcsaxz.supabase.co';
+  static const url = 'https://pwxvpehlzqfoeitwpidr.supabase.co';
   static const publishableKey =
-      'sb_publishable_jUzFS5NV1v7qMNJFY11pHw_ly719uN5';
+      'sb_publishable_6d10fwFAJJ-mRI3k0IeF8A_byo2LjH1';
 }
