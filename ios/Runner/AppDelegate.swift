@@ -17,6 +17,17 @@ import Flutter
       }
 
     GeneratedPluginRegistrant.register(with: self)
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    if let controller = window?.rootViewController as? FlutterViewController {
+      let channel = FlutterMethodChannel(name: "calendario/consent", binaryMessenger: controller.binaryMessenger)
+      channel.setMethodCallHandler { call, result in
+        if call.method == "getTCString" {
+          result(UserDefaults.standard.string(forKey: "IABTCF_TCString"))
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+    return result
   }
 }

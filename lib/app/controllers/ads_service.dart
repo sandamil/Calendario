@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -60,9 +63,51 @@ class CalendarioAds {
   static Future<InitializationStatus>? _sdkInitialization;
   static Future<bool>? _consentPreparation;
   static final ValueNotifier<bool> _adsAllowed = ValueNotifier(false);
+  static final ValueNotifier<bool> _personalizedAdsConsent =
+      ValueNotifier(false);
+
+  static const MethodChannel _consentChannel = MethodChannel(
+    'calendario/consent',
+  );
 
   static ValueListenable<bool> get adsPermission => _adsAllowed;
   static bool get canRequestAds => _adsAllowed.value;
+
+  static ValueListenable<bool> get personalizedAdsConsent =>
+      _personalizedAdsConsent;
+  static bool get hasPersonalizedAdsConsent => _personalizedAdsConsent.value;
+
+  /// La API Dart de UMP no distingue «aceptado» de «rechazado» (ambos dejan
+  /// `canRequestAds=true` con anuncios limitados). La señal fiable es el
+  /// TCString que guarda el SDK nativo: su finalidad 1 (publicidad
+  /// personalizada) es el primer bit del segundo segmento.
+  @visibleForTesting
+  static bool tcStringGrantsPurpose1(String? tcString) {
+    if (tcString == null || tcString.isEmpty) return false;
+    final parts = tcString.split('.');
+    if (parts.length < 2) return false;
+    try {
+      final bytes = base64Url.decode(base64Url.normalize(parts[1]));
+      return bytes.isNotEmpty && (bytes[0] & 0x80) != 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> refreshPersonalizedAdsConsent() async {
+    try {
+      final tcString = await _consentChannel.invokeMethod<String>(
+        'getTCString',
+      );
+      final granted = tcStringGrantsPurpose1(tcString);
+      _personalizedAdsConsent.value = granted;
+      return granted;
+    } catch (error) {
+      debugPrint('[ADS][UMP] No se pudo leer el TCString: $error');
+      _personalizedAdsConsent.value = false;
+      return false;
+    }
+  }
 
   static Future<InitializationStatus> _initializeSdk() {
     return _sdkInitialization ??= MobileAds.instance.initialize();
@@ -142,6 +187,7 @@ class CalendarioAds {
       onTimeout: () async => _cachedConsentPermission(),
     );
     _adsAllowed.value = allowed;
+    await refreshPersonalizedAdsConsent();
     if (allowed) {
       _consentPreparation = null;
       await prepare();
@@ -184,6 +230,7 @@ class CalendarioAds {
     }
     await _initializeSdk();
     _adsAllowed.value = true;
+    await refreshPersonalizedAdsConsent();
     await preload();
     return true;
   }
@@ -329,6 +376,7 @@ class CalendarioAds {
     required void Function(int points) onRewardEarned,
   }) async {
     if (!await prepare()) return false;
+    if (!await refreshPersonalizedAdsConsent()) return false;
     final ad = _rewardedAd ?? await _loadRewarded();
     if (ad == null) return false;
 

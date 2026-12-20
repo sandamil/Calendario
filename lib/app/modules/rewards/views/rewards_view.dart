@@ -52,6 +52,7 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
     );
     if (activate == true && mounted) {
       await CalendarioAds.showPrivacyOptions();
+      if (mounted) setState(() {});
     }
   }
 
@@ -245,13 +246,21 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                             SizedBox(width: 8.w),
                             ValueListenableBuilder<bool>(
                               valueListenable: CalendarioAds.adsPermission,
-                              builder: (context, adsAllowed, _) {
-                                final enabled = adsAllowed && !_loadingAd;
-                                return FilledButton(
-                                  onPressed: _loadingAd
-                                      ? null
-                                      : () =>
-                                            _onVideoButtonPressed(adsAllowed),
+                              builder: (context, adsAllowed, _) =>
+                                  ValueListenableBuilder<bool>(
+                                    valueListenable:
+                                        CalendarioAds.personalizedAdsConsent,
+                                    builder: (context, personalized, _) {
+                                      final enabled =
+                                          adsAllowed &&
+                                          personalized &&
+                                          !_loadingAd;
+                                      return FilledButton(
+                                        onPressed: _loadingAd
+                                            ? null
+                                            : () => _onVideoButtonPressed(
+                                                adsAllowed && personalized,
+                                              ),
                                   style: FilledButton.styleFrom(
                                     backgroundColor: enabled
                                         ? null
@@ -272,8 +281,9 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                                               ),
                                         )
                                       : const Text('Ver'),
-                                );
-                              },
+                                      );
+                                    },
+                                  ),
                             ),
                           ],
                         ),
@@ -341,7 +351,10 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     if (progress >=
-                                        AccountAccessGate.requiredRewardPoints)
+                                            AccountAccessGate
+                                                .requiredRewardPoints &&
+                                        CalendarioAds
+                                            .hasPersonalizedAdsConsent)
                                       FutureBuilder<String>(
                                         future:
                                             AccountAccessGate.earnedCode(),
@@ -374,6 +387,16 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                                             ],
                                           );
                                         },
+                                      )
+                                    else if (progress >=
+                                        AccountAccessGate.requiredRewardPoints)
+                                      Text(
+                                        'Ya tienes los puntos necesarios. Activa el consentimiento de anuncios en Opciones de privacidad para ver tu código.',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color:
+                                              theme.colorScheme.onSurfaceVariant,
+                                        ),
                                       )
                                     else
                                       Text(
