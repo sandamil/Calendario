@@ -86,6 +86,80 @@
                 android:resource="@xml/calendario_widget_info" />
         </receiver>
 
+        <!-- Tamaños fijos de calendario: día, semana y mes -->
+        <receiver
+            android:name=".CalendarDayWidgetProvider"
+            android:exported="false"
+            android:label="Calendario día">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendario_dia_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CalendarWeekWidgetProvider"
+            android:exported="false"
+            android:label="Calendario semana">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendario_semana_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CalendarMonthWidgetProvider"
+            android:exported="false"
+            android:label="Calendario mes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendario_mes_widget_info" />
+        </receiver>
+
+        <!-- Tamaños fijos de notas: pequeño, mediano y grande -->
+        <receiver
+            android:name=".NotesSmallWidgetProvider"
+            android:exported="false"
+            android:label="Notas pequeño">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/notas_pequeno_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".NotesMediumWidgetProvider"
+            android:exported="false"
+            android:label="Notas mediano">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/notas_mediano_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".NotesLargeWidgetProvider"
+            android:exported="false"
+            android:label="Notas grande">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/notas_grande_widget_info" />
+        </receiver>
+
         <receiver
             android:name=".NotesWidgetProvider"
             android:exported="false"

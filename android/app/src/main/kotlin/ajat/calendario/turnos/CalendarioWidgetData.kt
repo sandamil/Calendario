@@ -402,4 +402,73 @@ internal object CalendarioWidgetData {
             db.close()
         }
     }
+
+    /** Notas del día indicado (incluye ocurrencias de series recurrentes). */
+    fun notesOnDay(context: Context, day: Calendar, limit: Int): List<Note> {
+        val startOfDay = day.clone() as Calendar
+        startOfDay.set(Calendar.HOUR_OF_DAY, 0)
+        startOfDay.set(Calendar.MINUTE, 0)
+        startOfDay.set(Calendar.SECOND, 0)
+        startOfDay.set(Calendar.MILLISECOND, 0)
+        val endOfDay = startOfDay.clone() as Calendar
+        endOfDay.set(Calendar.HOUR_OF_DAY, 23)
+        endOfDay.set(Calendar.MINUTE, 59)
+        endOfDay.set(Calendar.SECOND, 59)
+        endOfDay.set(Calendar.MILLISECOND, 999)
+        val db = openReadOnly(context, "notas_database.db") ?: return emptyList()
+        return try {
+            val hasCompletedColumn = hasColumn(db, "Notas", "isCompleted")
+            val hasRecurrence = hasColumn(db, "Notas", "recurrence")
+            val columns = if (hasRecurrence) {
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "recurrence")
+            } else {
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant")
+            }
+            val selection = if (hasCompletedColumn) {
+                "isCompleted = 0 AND startTimeMilliseconds IS NOT NULL AND startTimeMilliseconds <= ?"
+            } else {
+                "startTimeMilliseconds IS NOT NULL AND startTimeMilliseconds <= ?"
+            }
+            val candidates = mutableListOf<Note>()
+            db.query(
+                "Notas",
+                columns,
+                selection,
+                arrayOf(endOfDay.timeInMillis.toString()),
+                null,
+                null,
+                "isImportant DESC, startTimeMilliseconds ASC",
+                "500",
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (cursor.isNull(2)) continue
+                    val recurrence = if (hasRecurrence) cursor.getString(4) ?: "" else ""
+                    for (occurrence in occurrencesInWindow(
+                        cursor.getLong(2),
+                        recurrence,
+                        startOfDay.timeInMillis,
+                        endOfDay.timeInMillis,
+                    )) {
+                        candidates.add(
+                            Note(
+                                cursor.getString(0),
+                                cursor.getString(1),
+                                occurrence,
+                                cursor.getInt(3) != 0,
+                            ),
+                        )
+                    }
+                }
+            }
+            candidates.sortWith(
+                compareByDescending<Note> { it.important }
+                    .thenBy { it.startMs ?: Long.MAX_VALUE },
+            )
+            candidates.take(limit)
+        } catch (e: Exception) {
+            emptyList()
+        } finally {
+            db.close()
+        }
+    }
 }

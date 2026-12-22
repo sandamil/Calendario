@@ -10,7 +10,7 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import java.util.Calendar
 
-class NotesWidgetProvider : AppWidgetProvider() {
+open class NotesWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -87,15 +87,31 @@ class NotesWidgetProvider : AppWidgetProvider() {
     companion object {
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val component = ComponentName(context, NotesWidgetProvider::class.java)
-            val ids = manager.getAppWidgetIds(component)
-            if (ids.isNotEmpty()) {
-                val intent = Intent(context, NotesWidgetProvider::class.java).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            val providers = listOf(
+                NotesWidgetProvider::class.java,
+                NotesSmallWidgetProvider::class.java,
+                NotesMediumWidgetProvider::class.java,
+                NotesLargeWidgetProvider::class.java,
+            )
+            for (providerClass in providers) {
+                val ids = manager.getAppWidgetIds(ComponentName(context, providerClass))
+                if (ids.isNotEmpty()) {
+                    val intent = Intent(context, providerClass).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    }
+                    context.sendBroadcast(intent)
                 }
-                context.sendBroadcast(intent)
             }
         }
     }
 }
+
+/** Notas fijo pequeño (2x2). El contenido se adapta al tamaño colocado. */
+class NotesSmallWidgetProvider : NotesWidgetProvider()
+
+/** Notas fijo mediano (4x2). */
+class NotesMediumWidgetProvider : NotesWidgetProvider()
+
+/** Notas fijo grande (4x4). */
+class NotesLargeWidgetProvider : NotesWidgetProvider()
