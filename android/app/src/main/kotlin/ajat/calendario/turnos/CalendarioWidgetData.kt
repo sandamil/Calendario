@@ -105,6 +105,68 @@ internal object CalendarioWidgetData {
         }
     }
 
+    private fun hasColumn(db: SQLiteDatabase, table: String, name: String): Boolean {
+        return try {
+            db.rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+                var found = false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(1) == name) found = true
+                }
+                found
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Ocurrencia k-ésima de una serie (daily/weekly/monthly/yearly), desde la base. */
+    private fun occurrenceAt(baseMs: Long, recurrence: String, k: Int): Long {
+        val base = Calendar.getInstance().apply { timeInMillis = baseMs }
+        val cal = Calendar.getInstance().apply { timeInMillis = baseMs }
+        when (recurrence) {
+            "daily" -> cal.add(Calendar.DAY_OF_YEAR, k)
+            "weekly" -> cal.add(Calendar.DAY_OF_YEAR, 7 * k)
+            "monthly" -> {
+                val total = base.get(Calendar.MONTH) + k
+                cal.set(Calendar.YEAR, base.get(Calendar.YEAR) + Math.floorDiv(total, 12))
+                cal.set(Calendar.MONTH, Math.floorMod(total, 12))
+                cal.set(
+                    Calendar.DAY_OF_MONTH,
+                    minOf(base.get(Calendar.DAY_OF_MONTH), cal.getActualMaximum(Calendar.DAY_OF_MONTH)),
+                )
+            }
+            "yearly" -> {
+                cal.set(Calendar.YEAR, base.get(Calendar.YEAR) + k)
+                cal.set(
+                    Calendar.DAY_OF_MONTH,
+                    minOf(base.get(Calendar.DAY_OF_MONTH), cal.getActualMaximum(Calendar.DAY_OF_MONTH)),
+                )
+            }
+            else -> return baseMs
+        }
+        return cal.timeInMillis
+    }
+
+    private fun occurrencesInWindow(baseMs: Long, recurrence: String, fromMs: Long, toMs: Long): List<Long> {
+        val result = mutableListOf<Long>()
+        for (k in 0 until 5000) {
+            val occurrence = occurrenceAt(baseMs, recurrence, k)
+            if (occurrence > toMs) break
+            if (occurrence >= fromMs) result.add(occurrence)
+            if (recurrence.isEmpty()) break
+        }
+        return result
+    }
+
+    private fun nextOccurrence(baseMs: Long, recurrence: String, fromMs: Long): Long? {
+        if (recurrence.isEmpty()) return if (baseMs >= fromMs) baseMs else null
+        for (k in 0 until 5000) {
+            val occurrence = occurrenceAt(baseMs, recurrence, k)
+            if (occurrence >= fromMs) return occurrence
+        }
+        return null
+    }
+
     fun sameDay(a: Calendar, b: Calendar): Boolean =
         a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
             a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
@@ -221,20 +283,50 @@ internal object CalendarioWidgetData {
         val db = openReadOnly(context, "notas_database.db") ?: return emptySet()
         return try {
             val result = mutableSetOf<String>()
-            db.query(
-                "Notas",
-                arrayOf("startTimeMilliseconds"),
-                "startTimeMilliseconds >= ? AND startTimeMilliseconds <= ?",
-                arrayOf(first.timeInMillis.toString(), last.timeInMillis.toString()),
-                null,
-                null,
-                null,
-            ).use { cursor ->
-                while (cursor.moveToNext()) {
-                    if (!cursor.isNull(0)) {
-                        val cal = Calendar.getInstance()
-                        cal.timeInMillis = cursor.getLong(0)
-                        result.add(isoDay(cal))
+            val hasRecurrence = hasColumn(db, "Notas", "recurrence")
+            if (hasRecurrence) {
+                // Incluye series anteriores al mes: se expanden sus ocurrencias.
+                db.query(
+                    "Notas",
+                    arrayOf("startTimeMilliseconds", "recurrence"),
+                    "startTimeMilliseconds <= ?",
+                    arrayOf(last.timeInMillis.toString()),
+                    null,
+                    null,
+                    null,
+                    "1000",
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        if (cursor.isNull(0)) continue
+                        val recurrence = cursor.getString(1) ?: ""
+                        for (occurrence in occurrencesInWindow(
+                            cursor.getLong(0),
+                            recurrence,
+                            first.timeInMillis,
+                            last.timeInMillis,
+                        )) {
+                            val cal = Calendar.getInstance()
+                            cal.timeInMillis = occurrence
+                            result.add(isoDay(cal))
+                        }
+                    }
+                }
+            } else {
+                db.query(
+                    "Notas",
+                    arrayOf("startTimeMilliseconds"),
+                    "startTimeMilliseconds >= ? AND startTimeMilliseconds <= ?",
+                    arrayOf(first.timeInMillis.toString(), last.timeInMillis.toString()),
+                    null,
+                    null,
+                    null,
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        if (!cursor.isNull(0)) {
+                            val cal = Calendar.getInstance()
+                            cal.timeInMillis = cursor.getLong(0)
+                            result.add(isoDay(cal))
+                        }
                     }
                 }
             }
@@ -257,43 +349,52 @@ internal object CalendarioWidgetData {
         val db = openReadOnly(context, "notas_database.db") ?: return emptyList()
         return try {
             val result = mutableListOf<Note>()
-            val hasCompletedColumn = try {
-                db.rawQuery("PRAGMA table_info(Notas)", null).use { cursor ->
-                    var found = false
-                    while (cursor.moveToNext()) {
-                        if (cursor.getString(1) == "isCompleted") found = true
-                    }
-                    found
-                }
-            } catch (e: Exception) {
-                false
-            }
-            val selection = if (hasCompletedColumn) {
-                "(isCompleted = 0) AND (startTimeMilliseconds IS NULL OR startTimeMilliseconds >= ?)"
+            val hasCompletedColumn = hasColumn(db, "Notas", "isCompleted")
+            val hasRecurrence = hasColumn(db, "Notas", "recurrence")
+            val columns = if (hasRecurrence) {
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "recurrence")
             } else {
-                "startTimeMilliseconds IS NULL OR startTimeMilliseconds >= ?"
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant")
             }
+            // Sin filtro por fecha en SQL: las notas recurrentes con base
+            // anterior pueden tener su próxima ocurrencia hoy o después.
+            val selection = if (hasCompletedColumn) "isCompleted = 0" else null
+            val candidates = mutableListOf<Note>()
             db.query(
                 "Notas",
-                arrayOf("title", "site", "startTimeMilliseconds", "isImportant"),
+                columns,
                 selection,
-                arrayOf(startOfToday.timeInMillis.toString()),
+                null,
                 null,
                 null,
                 "isImportant DESC, (startTimeMilliseconds IS NULL) ASC, startTimeMilliseconds ASC",
-                limit.toString(),
+                "500",
             ).use { cursor ->
                 while (cursor.moveToNext()) {
-                    result.add(
+                    val startMs = if (cursor.isNull(2)) null else cursor.getLong(2)
+                    val recurrence = if (hasRecurrence) cursor.getString(4) ?: "" else ""
+                    val effectiveStart = when {
+                        startMs == null -> null
+                        recurrence.isEmpty() ->
+                            if (startMs >= startOfToday.timeInMillis) startMs else continue
+                        else -> nextOccurrence(startMs, recurrence, startOfToday.timeInMillis) ?: continue
+                    }
+                    candidates.add(
                         Note(
                             cursor.getString(0),
                             cursor.getString(1),
-                            if (cursor.isNull(2)) null else cursor.getLong(2),
+                            effectiveStart,
                             cursor.getInt(3) != 0,
                         ),
                     )
                 }
             }
+            candidates.sortWith(
+                compareByDescending<Note> { it.important }
+                    .thenBy { it.startMs == null }
+                    .thenBy { it.startMs ?: Long.MAX_VALUE },
+            )
+            result.addAll(candidates.take(limit))
             result
         } catch (e: Exception) {
             emptyList()

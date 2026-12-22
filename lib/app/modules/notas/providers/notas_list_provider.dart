@@ -6,6 +6,7 @@ import 'package:calendario2/app/modules/notas/services/notificaciones_service.da
 import 'package:calendario2/app/data/local/taskDatabase.dart';
 import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
+import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/sync/services/sync_events.dart';
 
 class NotasListState {
@@ -38,14 +39,20 @@ class NotasListState {
     }).toList();
 
     resultado.sort((a, b) {
-      // Pendientes primero; dentro de cada grupo, fecha más reciente antes.
+      // Pendientes primero; dentro de cada grupo, por próxima ocurrencia.
       final completedOrder = (a.isCompleted ? 1 : 0).compareTo(
         b.isCompleted ? 1 : 0,
       );
       if (completedOrder != 0) return completedOrder;
-      return (b.startTimeMilliseconds ?? 0).compareTo(
-        a.startTimeMilliseconds ?? 0,
-      );
+      final now = DateTime.now();
+      int effectiveStart(Task task) =>
+          RecurrenceService.nextOccurrenceStart(
+            task,
+            now,
+          )?.millisecondsSinceEpoch ??
+          task.startTimeMilliseconds ??
+          0;
+      return effectiveStart(b).compareTo(effectiveStart(a));
     });
 
     return resultado;

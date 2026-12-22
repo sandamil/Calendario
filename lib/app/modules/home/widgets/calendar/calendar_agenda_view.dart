@@ -13,6 +13,7 @@ import '../../../../../config/util/hexColor.dart';
 import '../../../../data/local/calendarDatabase.dart';
 import '../../../../data/model/cuadranteDay.dart';
 import '../../../../data/model/taskModel.dart';
+import '../../../notas/services/recurrence_service.dart';
 import '../../../notas/views/widgets/taskCard.dart';
 import '../../../tiempo/providers/weather_provider.dart';
 import '../../../tiempo/services/weather_service.dart';
@@ -520,14 +521,11 @@ class CalendarAgendaView extends ConsumerWidget {
       ref.watch(cuadranteMapProvider),
     )..sort((a, b) => (a.startHour ?? '').compareTo(b.startHour ?? ''));
     final notes =
-        ref.watch(notasProvider).where((note) {
-          final timestamp = note.startTimeMilliseconds;
-          if (timestamp == null) return false;
-          final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
-          return date.year == selectedDate.year &&
-              date.month == selectedDate.month &&
-              date.day == selectedDate.day;
-        }).toList()..sort(
+        RecurrenceService.expandAll(
+          ref.watch(notasProvider),
+          selectedDate,
+          selectedDate.add(const Duration(days: 1)),
+        )..sort(
           (a, b) => (a.startTimeMilliseconds ?? 0).compareTo(
             b.startTimeMilliseconds ?? 0,
           ),

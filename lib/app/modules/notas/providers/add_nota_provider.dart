@@ -14,6 +14,7 @@ class AddNotaState {
   final bool isImportant;
   final String notificationMode;
   final bool alarmaCreada;
+  final String recurrence;
   final DateTime alarmTime;
   final String alarmaHora;
   final String alarmaActivadaString;
@@ -27,6 +28,7 @@ class AddNotaState {
     required this.notificationMode,
     required this.alarmaCreada,
     required this.alarmTime,
+    this.recurrence = '',
     required this.alarmaHora,
     required this.alarmaActivadaString,
     required this.firstTime,
@@ -39,6 +41,7 @@ class AddNotaState {
     bool? isImportant,
     String? notificationMode,
     bool? alarmaCreada,
+    String? recurrence,
     DateTime? alarmTime,
     String? alarmaHora,
     String? alarmaActivadaString,
@@ -51,10 +54,10 @@ class AddNotaState {
       isImportant: isImportant ?? this.isImportant,
       notificationMode: notificationMode ?? this.notificationMode,
       alarmaCreada: alarmaCreada ?? this.alarmaCreada,
+      recurrence: recurrence ?? this.recurrence,
       alarmTime: alarmTime ?? this.alarmTime,
       alarmaHora: alarmaHora ?? this.alarmaHora,
-      alarmaActivadaString:
-          alarmaActivadaString ?? this.alarmaActivadaString,
+      alarmaActivadaString: alarmaActivadaString ?? this.alarmaActivadaString,
       firstTime: firstTime ?? this.firstTime,
       idGenerated: idGenerated ?? this.idGenerated,
     );
@@ -163,6 +166,15 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
     state = state.copyWith(alarmaCreada: value);
   }
 
+  void setRecurrence(String value) {
+    state = state.copyWith(
+      recurrence:
+          const {'', 'daily', 'weekly', 'monthly', 'yearly'}.contains(value)
+          ? value
+          : '',
+    );
+  }
+
   void setAlarmaTime(DateTime value) {
     state = state.copyWith(
       alarmTime: value,
@@ -218,10 +230,8 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
         notes: notesText,
         isImportant: currentState.isImportant,
         notificationMode: currentState.notificationMode,
-        startTimeMilliseconds:
-            currentState.startTime.millisecondsSinceEpoch,
-        endTimeMilliseconds:
-            currentState.endTime.millisecondsSinceEpoch,
+        startTimeMilliseconds: currentState.startTime.millisecondsSinceEpoch,
+        endTimeMilliseconds: currentState.endTime.millisecondsSinceEpoch,
         idAlarma: notaId,
         alarmaHora: currentState.alarmaHora,
         alarmaTimestamp: currentState.alarmaCreada
@@ -229,6 +239,7 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
             : null,
         alarmaActivadaString: currentState.alarmaActivadaString,
         isAlarmaCreated: currentState.alarmaCreada,
+        recurrence: currentState.recurrence,
       );
 
       var insertedId = await NotasDB.instance.insertNotas(nota);
@@ -278,7 +289,6 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
   }
 }
 
-final addNotaProvider =
-    NotifierProvider<AddNotaNotifier, AddNotaState>(
+final addNotaProvider = NotifierProvider<AddNotaNotifier, AddNotaState>(
   AddNotaNotifier.new,
 );

@@ -1,5 +1,6 @@
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/modules/notas/providers/edit_nota_provider.dart';
+import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
@@ -43,32 +44,47 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
     });
   }
 
-  Widget _buildGeneralFormField(TextEditingController controller, String label, int lines) {
+  Widget _buildGeneralFormField(
+    TextEditingController controller,
+    String label,
+    int lines,
+  ) {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
     final lower = label.toLowerCase();
     final icon = lower.contains('ubic')
         ? Icons.location_on_outlined
         : lower.contains('observ')
-            ? Icons.notes_rounded
-            : Icons.title_rounded;
+        ? Icons.notes_rounded
+        : Icons.title_rounded;
     final hint = lower.contains('ubic')
         ? 'Añade una ubicación (opcional)'
         : lower.contains('observ')
-            ? 'Escribe los detalles que quieras recordar'
-            : 'Escribe un título breve';
+        ? 'Escribe los detalles que quieras recordar'
+        : 'Escribe un título breve';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: EdgeInsets.only(left: 3.w, bottom: 6.h),
-          child: Text(label.replaceFirst('Titulo', 'Título'), style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: textColor.withValues(alpha: .72))),
+          child: Text(
+            label.replaceFirst('Titulo', 'Título'),
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w700,
+              color: textColor.withValues(alpha: .72),
+            ),
+          ),
         ),
         Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: .48),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: .48,
+            ),
             borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: .38)),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: .38),
+            ),
           ),
           child: TextFormField(
             controller: controller,
@@ -79,11 +95,16 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
             decoration: InputDecoration(
               prefixIcon: Icon(icon, color: PRIMARY_COLOR, size: 20.sp),
               hintText: hint,
-              hintStyle: TextStyle(fontSize: 13.sp, color: textColor.withValues(alpha: .42)),
+              hintStyle: TextStyle(
+                fontSize: 13.sp,
+                color: textColor.withValues(alpha: .42),
+              ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: lines > 1 ? 14.h : 15.h),
+              contentPadding: EdgeInsets.symmetric(
+                vertical: lines > 1 ? 14.h : 15.h,
+              ),
             ),
           ),
         ),
@@ -99,7 +120,13 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(value, style: TextStyle(color: MyColors.textButtomBlack, fontSize: 16.sp)),
+            Text(
+              value,
+              style: TextStyle(
+                color: MyColors.textButtomBlack,
+                fontSize: 16.sp,
+              ),
+            ),
             Icon(Icons.arrow_forward_ios, size: 16.sp, color: PRIMARY_COLOR),
           ],
         ),
@@ -142,9 +169,7 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
         : 'Sin recordatorio';
 
     return Material(
-      color: Theme.of(context)
-          .colorScheme
-          .surfaceContainerHighest
+      color: Theme.of(context).colorScheme.surfaceContainerHighest
           .withValues(alpha: .55),
       borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
@@ -197,8 +222,17 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
 
     if (state.loading || state.currentNote == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('Editar Nota', style: CustomTextStyle.appBarTitle(context: context))),
-        body: Center(child: state.loading ? const CircularProgressIndicator() : const Text('No se ha podido cargar la nota.')),
+        appBar: AppBar(
+          title: Text(
+            'Editar Nota',
+            style: CustomTextStyle.appBarTitle(context: context),
+          ),
+        ),
+        body: Center(
+          child: state.loading
+              ? const CircularProgressIndicator()
+              : const Text('No se ha podido cargar la nota.'),
+        ),
       );
     }
 
@@ -209,7 +243,12 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
         centerTitle: false,
         elevation: 0,
         backgroundColor: Colors.transparent,
-        title: Text('Editar Nota', style: CustomTextStyle.appBarTitle(context: context), overflow: TextOverflow.clip, softWrap: false),
+        title: Text(
+          'Editar Nota',
+          style: CustomTextStyle.appBarTitle(context: context),
+          overflow: TextOverflow.clip,
+          softWrap: false,
+        ),
         leading: IconButton(
           icon: Icon(Icons.clear, color: PRIMARY_COLOR, size: 26.sp),
           onPressed: () => context.go('/notas'),
@@ -232,55 +271,129 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
             child: Column(
               children: [
                 SizedBox(height: 10.h),
-                Container(margin: EdgeInsets.symmetric(horizontal: 6.w), child: _buildGeneralFormField(notifier.title, 'Titulo del evento', 1)),
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 6.w),
+                  child: _buildGeneralFormField(
+                    notifier.title,
+                    'Titulo del evento',
+                    1,
+                  ),
+                ),
                 SizedBox(height: 8.h),
-                Container(margin: EdgeInsets.symmetric(horizontal: 6.w), child: _buildGeneralFormField(notifier.site, 'Ubicación', 2)),
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 6.w),
+                  child: _buildGeneralFormField(notifier.site, 'Ubicación', 2),
+                ),
                 SizedBox(height: 8.h),
                 _buildGeneralFormField(notifier.notes, 'Observaciones', 8),
                 SizedBox(height: 8.h),
                 TextButton(
                   onPressed: () async {
                     final initial = state.startTime;
-                    final selected = await showDatePicker(context: context, initialDate: initial, firstDate: DateTime(1900), lastDate: DateTime(2200));
+                    final selected = await showDatePicker(
+                      context: context,
+                      initialDate: initial,
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime(2200),
+                    );
                     if (!context.mounted || selected == null) return;
-                    notifier.setStartTime(DateTime(selected.year, selected.month, selected.day, initial.hour, initial.minute));
+                    notifier.setStartTime(
+                      DateTime(
+                        selected.year,
+                        selected.month,
+                        selected.day,
+                        initial.hour,
+                        initial.minute,
+                      ),
+                    );
                   },
-                  child: _dateTimeRow('Fecha de inicio', state.startTime.formatDateYMD),
+                  child: _dateTimeRow(
+                    'Fecha de inicio',
+                    state.startTime.formatDateYMD,
+                  ),
                 ),
                 TextButton(
                   onPressed: () async {
                     final initial = state.startTime;
-                    final selected = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+                    final selected = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay.fromDateTime(initial),
+                    );
                     if (!context.mounted || selected == null) return;
-                    notifier.setStartTime(DateTime(initial.year, initial.month, initial.day, selected.hour, selected.minute));
+                    notifier.setStartTime(
+                      DateTime(
+                        initial.year,
+                        initial.month,
+                        initial.day,
+                        selected.hour,
+                        selected.minute,
+                      ),
+                    );
                   },
-                  child: _dateTimeRow('Hora de inicio', state.startTime.formatDateTime24H),
+                  child: _dateTimeRow(
+                    'Hora de inicio',
+                    state.startTime.formatDateTime24H,
+                  ),
                 ),
                 TextButton(
                   onPressed: () async {
                     final initial = state.endTime;
-                    final selected = await showDatePicker(context: context, initialDate: initial, firstDate: DateTime(1900), lastDate: DateTime(2200));
+                    final selected = await showDatePicker(
+                      context: context,
+                      initialDate: initial,
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime(2200),
+                    );
                     if (!context.mounted || selected == null) return;
-                    var updated = DateTime(selected.year, selected.month, selected.day, initial.hour, initial.minute);
-                    if (updated.isBefore(state.startTime)) updated = state.startTime;
+                    var updated = DateTime(
+                      selected.year,
+                      selected.month,
+                      selected.day,
+                      initial.hour,
+                      initial.minute,
+                    );
+                    if (updated.isBefore(state.startTime))
+                      updated = state.startTime;
                     notifier.setEndTime(updated);
                   },
-                  child: _dateTimeRow('Fecha de fin', state.endTime.formatDateYMD),
+                  child: _dateTimeRow(
+                    'Fecha de fin',
+                    state.endTime.formatDateYMD,
+                  ),
                 ),
                 TextButton(
                   onPressed: () async {
                     final initial = state.endTime;
-                    final selected = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+                    final selected = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay.fromDateTime(initial),
+                    );
                     if (!context.mounted || selected == null) return;
-                    var updated = DateTime(initial.year, initial.month, initial.day, selected.hour, selected.minute);
+                    var updated = DateTime(
+                      initial.year,
+                      initial.month,
+                      initial.day,
+                      selected.hour,
+                      selected.minute,
+                    );
                     if (updated.isBefore(state.startTime)) {
                       final start = state.startTime;
-                      updated = DateTime(start.year, start.month, start.day, selected.hour, selected.minute);
-                      if (updated.isBefore(start)) updated = updated.add(const Duration(days: 1));
+                      updated = DateTime(
+                        start.year,
+                        start.month,
+                        start.day,
+                        selected.hour,
+                        selected.minute,
+                      );
+                      if (updated.isBefore(start))
+                        updated = updated.add(const Duration(days: 1));
                     }
                     notifier.setEndTime(updated);
                   },
-                  child: _dateTimeRow('Hora de fin', state.endTime.formatDateTime24H),
+                  child: _dateTimeRow(
+                    'Hora de fin',
+                    state.endTime.formatDateTime24H,
+                  ),
                 ),
                 SizedBox(height: 6.h),
                 LineWidget(),
@@ -288,19 +401,82 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                 _reminderTile(state, notifier),
                 SizedBox(height: 8.h),
                 Material(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .55),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: .55),
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 6.h,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.repeat, color: PRIMARY_COLOR),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: Text(
+                            'Repetir',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        DropdownButton<String>(
+                          value: state.recurrence,
+                          underline: const SizedBox.shrink(),
+                          items: [
+                            for (final entry
+                                in RecurrenceService.options.entries)
+                              DropdownMenuItem(
+                                value: entry.key,
+                                child: Text(entry.value),
+                              ),
+                          ],
+                          onChanged: (value) =>
+                              notifier.setRecurrence(value ?? ''),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: .55),
                   borderRadius: BorderRadius.circular(14.r),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14.r),
                     onTap: notifier.toggleImportant,
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 6.h,
+                      ),
                       child: Row(
                         children: [
-                          Icon(state.isImportant ? Icons.flag_rounded : Icons.outlined_flag, color: state.isImportant ? Colors.red : PRIMARY_COLOR),
+                          Icon(
+                            state.isImportant
+                                ? Icons.flag_rounded
+                                : Icons.outlined_flag,
+                            color: state.isImportant
+                                ? Colors.red
+                                : PRIMARY_COLOR,
+                          ),
                           SizedBox(width: 10.w),
-                          Expanded(child: Text('Marcar como importante', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600))),
-                          Switch(value: state.isImportant, onChanged: notifier.setImportant),
+                          Expanded(
+                            child: Text(
+                              'Marcar como importante',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Switch(
+                            value: state.isImportant,
+                            onChanged: notifier.setImportant,
+                          ),
                         ],
                       ),
                     ),

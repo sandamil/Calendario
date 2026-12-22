@@ -14,6 +14,7 @@ class EditNotaState {
   final bool isImportant;
   final String notificationMode;
   final bool alarmaCreada;
+  final String recurrence;
   final DateTime alarmTime;
   final String alarmaHora;
   final String alarmaActivadaString;
@@ -27,6 +28,7 @@ class EditNotaState {
     required this.notificationMode,
     required this.alarmaCreada,
     required this.alarmTime,
+    this.recurrence = '',
     required this.alarmaHora,
     required this.alarmaActivadaString,
     required this.loading,
@@ -39,6 +41,7 @@ class EditNotaState {
     bool? isImportant,
     String? notificationMode,
     bool? alarmaCreada,
+    String? recurrence,
     DateTime? alarmTime,
     String? alarmaHora,
     String? alarmaActivadaString,
@@ -51,10 +54,10 @@ class EditNotaState {
       isImportant: isImportant ?? this.isImportant,
       notificationMode: notificationMode ?? this.notificationMode,
       alarmaCreada: alarmaCreada ?? this.alarmaCreada,
+      recurrence: recurrence ?? this.recurrence,
       alarmTime: alarmTime ?? this.alarmTime,
       alarmaHora: alarmaHora ?? this.alarmaHora,
-      alarmaActivadaString:
-          alarmaActivadaString ?? this.alarmaActivadaString,
+      alarmaActivadaString: alarmaActivadaString ?? this.alarmaActivadaString,
       loading: loading ?? this.loading,
     );
   }
@@ -100,21 +103,16 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     final start = DateTime.fromMillisecondsSinceEpoch(
       note.startTimeMilliseconds!,
     );
-    final end = DateTime.fromMillisecondsSinceEpoch(
-      note.endTimeMilliseconds!,
-    );
+    final end = DateTime.fromMillisecondsSinceEpoch(note.endTimeMilliseconds!);
 
     final alarmaCreada = note.isAlarmaCreated ?? false;
-    final etiquetaAlarma =
-        note.alarmaActivadaString ?? 'Sin recordatorio';
+    final etiquetaAlarma = note.alarmaActivadaString ?? 'Sin recordatorio';
 
     // Preferir siempre la fecha completa si la base de datos la conserva.
     DateTime horaAlarma = start;
     if (alarmaCreada) {
       if (note.alarmaTimestamp != null) {
-        horaAlarma = DateTime.fromMillisecondsSinceEpoch(
-          note.alarmaTimestamp!,
-        );
+        horaAlarma = DateTime.fromMillisecondsSinceEpoch(note.alarmaTimestamp!);
       } else {
         // Recuperar las opciones estándar usando la fecha del evento.
         switch (etiquetaAlarma) {
@@ -155,9 +153,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
                 // Si la hora supera la hora del evento, el aviso
                 // corresponde al día anterior.
                 if (horaAlarma.isAfter(start)) {
-                  horaAlarma = horaAlarma.subtract(
-                    const Duration(days: 1),
-                  );
+                  horaAlarma = horaAlarma.subtract(const Duration(days: 1));
                 }
               }
             }
@@ -173,6 +169,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
       isImportant: note.isImportant ?? false,
       notificationMode: note.notificationMode,
       alarmaCreada: alarmaCreada,
+      recurrence: note.recurrence,
       alarmTime: horaAlarma,
       alarmaHora: note.alarmaHora ?? '',
       alarmaActivadaString: etiquetaAlarma,
@@ -220,6 +217,15 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     state = state.copyWith(alarmaCreada: value);
   }
 
+  void setRecurrence(String value) {
+    state = state.copyWith(
+      recurrence:
+          const {'', 'daily', 'weekly', 'monthly', 'yearly'}.contains(value)
+          ? value
+          : '',
+    );
+  }
+
   void setAlarmaTime(DateTime value) {
     state = state.copyWith(
       alarmTime: value,
@@ -253,6 +259,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     final horaAlarma = state.alarmTime;
     final alarmaHora = state.alarmaHora;
     final alarmaActivada = state.alarmaActivadaString;
+    final recurrence = state.recurrence;
 
     await NotasDB.instance.update(
       Task(
@@ -266,10 +273,12 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
         endTimeMilliseconds: fin.millisecondsSinceEpoch,
         idAlarma: alarmaId,
         alarmaHora: alarmaHora,
-        alarmaTimestamp:
-            alarmaCreada ? horaAlarma.millisecondsSinceEpoch : null,
+        alarmaTimestamp: alarmaCreada
+            ? horaAlarma.millisecondsSinceEpoch
+            : null,
         alarmaActivadaString: alarmaActivada,
         isAlarmaCreated: alarmaCreada,
+        recurrence: recurrence,
       ),
     );
 
@@ -308,5 +317,5 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
 
 final editNotaProvider =
     NotifierProvider.autoDispose<EditNotaNotifier, EditNotaState>(
-  EditNotaNotifier.new,
-);
+      EditNotaNotifier.new,
+    );

@@ -1,6 +1,7 @@
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
+import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -369,6 +370,31 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                     : Container(),
                 // : Container(child: Text(notaState.alarmTime.toString()),),
                 LineWidget(),
+                SizedBox(height: 2.h),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.repeat, color: PRIMARY_COLOR),
+                      SizedBox(width: 10.w),
+                      Text('Repetir', style: CustomTextStyle.rowButomText),
+                      const Spacer(),
+                      DropdownButton<String>(
+                        value: notaState.recurrence,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (final entry in RecurrenceService.options.entries)
+                            DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(entry.value),
+                            ),
+                        ],
+                        onChanged: (value) =>
+                            notaNotifier.setRecurrence(value ?? ''),
+                      ),
+                    ],
+                  ),
+                ),
                 SizedBox(height: 2.h),
                 TextButton(
                   key: notaState.firstTime

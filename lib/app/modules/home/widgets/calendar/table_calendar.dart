@@ -11,6 +11,7 @@ import '../../../../../config/theme/my_fonts.dart';
 import '../../../../../config/util/hexColor.dart';
 import '../../../../data/model/cuadranteDay.dart';
 import '../../../../data/model/taskModel.dart';
+import '../../../notas/services/recurrence_service.dart';
 
 class TableCalendarWidget extends ConsumerStatefulWidget {
   const TableCalendarWidget({super.key, this.onDaySelected, this.onDayTap});
@@ -33,10 +34,13 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
   List<Task>? _cachedNotasSource;
   Map<DateTime, List<CuadranteDay>> _cachedTurnosPorDia = {};
   Map<DateTime, List<Task>> _cachedNotasPorDia = {};
+  String _cachedNotasWindowKey = '';
 
   void _actualizarIndices(
     Map<DateTime, List<CuadranteDay>> cuadranteMap,
     List<Task> notas,
+    DateTime windowStart,
+    DateTime windowEnd,
   ) {
     if (!identical(_cachedCuadranteSource, cuadranteMap)) {
       final turnosPorDia = <DateTime, List<CuadranteDay>>{};
@@ -51,20 +55,28 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
       _cachedTurnosPorDia = turnosPorDia;
     }
 
-    if (!identical(_cachedNotasSource, notas)) {
+    final windowKey =
+        '${windowStart.toIso8601String()}/${windowEnd.toIso8601String()}';
+    if (!identical(_cachedNotasSource, notas) ||
+        _cachedNotasWindowKey != windowKey) {
       final notasPorDia = <DateTime, List<Task>>{};
 
-      for (final nota in notas) {
-        final timestamp = nota.startTimeMilliseconds;
+      // Incluye las ocurrencias de notas recurrentes dentro de la ventana.
+      for (final ocurrencia in RecurrenceService.expandAll(
+        notas,
+        windowStart,
+        windowEnd,
+      )) {
+        final timestamp = ocurrencia.startTimeMilliseconds;
         if (timestamp == null) continue;
-
         final fecha = DateTime.fromMillisecondsSinceEpoch(timestamp);
         final dia = DateTime(fecha.year, fecha.month, fecha.day);
         notasPorDia.putIfAbsent(dia, () => <Task>[]);
-        notasPorDia[dia]!.add(nota);
+        notasPorDia[dia]!.add(ocurrencia);
       }
 
       _cachedNotasSource = notas;
+      _cachedNotasWindowKey = windowKey;
       _cachedNotasPorDia = notasPorDia;
     }
   }
@@ -173,15 +185,30 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
         ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider);
     final viewMode = ref.watch(calendarViewModeProvider);
 
+    final focusedMonth = ref.watch(focusedMonthProvider);
+    final expandedWindowStart = DateTime(
+      focusedMonth.year,
+      focusedMonth.month - 1,
+      1,
+    );
+    final expandedWindowEnd = DateTime(
+      focusedMonth.year,
+      focusedMonth.month + 2,
+      1,
+    );
+
     // Recalcular los índices solo cuando Riverpod publica nuevos datos.
-    _actualizarIndices(cuadranteMap, notas);
+    _actualizarIndices(
+      cuadranteMap,
+      notas,
+      expandedWindowStart,
+      expandedWindowEnd,
+    );
     final turnosPorDia = _cachedTurnosPorDia;
     final notasPorDia = _cachedNotasPorDia;
     final festivosPorDia =
         ref.watch(festivosPorDiaProvider).asData?.value ??
         const <DateTime, List<String>>{};
-
-    final focusedMonth = ref.watch(focusedMonthProvider);
     final firstWeekday = DateTime(
       focusedMonth.year,
       focusedMonth.month,
@@ -452,8 +479,8 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     ///==      holidayBuilder:         ========================================
     holidayBuilder: (context, day, focusedDay) {
       final isSelected = isSameDay(day, selectedDay);
-      final esFestivo = (festivosPorDia[DateTime(day.year, day.month, day.day)]
-              ?.isNotEmpty ??
+      final esFestivo =
+          (festivosPorDia[DateTime(day.year, day.month, day.day)]?.isNotEmpty ??
           false);
       return Padding(
         padding: EdgeInsets.all(0.h),

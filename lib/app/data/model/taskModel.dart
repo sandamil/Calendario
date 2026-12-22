@@ -17,6 +17,9 @@ class Task {
   int? syncRevision;
   bool isCompleted;
 
+  /// '' (sin repetir) | daily | weekly | monthly | yearly
+  String recurrence;
+
   Task({
     this.id,
     this.title,
@@ -35,6 +38,7 @@ class Task {
     this.syncKey,
     this.syncRevision,
     this.isCompleted = false,
+    this.recurrence = '',
   });
 
   Map<String, Object?> toMap() {
@@ -56,6 +60,7 @@ class Task {
       'syncKey': syncKey,
       'syncRevision': syncRevision ?? 0,
       'isCompleted': isCompleted ? 1 : 0,
+      'recurrence': recurrence,
     };
   }
 
@@ -68,7 +73,8 @@ class Task {
       isCompleted =
           map['isCompleted'] == 1 ||
           map['isCompleted'] == true ||
-          map['isCompleted'].toString() == '1' {
+          map['isCompleted'].toString() == '1',
+      recurrence = map['recurrence']?.toString() ?? '' {
     id = map['id'];
     title = map['title'];
     site = map['site'];
@@ -107,7 +113,8 @@ class Task {
           : 'notificacion',
       syncKey = json['syncKey']?.toString(),
       syncRevision = (json['syncRevision'] as num?)?.toInt(),
-      isCompleted = json['isCompleted'] == 1 || json['isCompleted'] == true;
+      isCompleted = json['isCompleted'] == 1 || json['isCompleted'] == true,
+      recurrence = json['recurrence']?.toString() ?? '';
 
   Map<String, dynamic> toJson() {
     return {
@@ -127,6 +134,7 @@ class Task {
       'syncKey': syncKey,
       'syncRevision': syncRevision ?? 0,
       'isCompleted': isCompleted,
+      'recurrence': recurrence,
     };
   }
 

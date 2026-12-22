@@ -36,7 +36,7 @@ class NotasDB {
   Database? _db;
   final String databaseName = 'notas_database.db';
   final String taskTable = 'Notas';
-  static const int _version = 6;
+  static const int _version = 7;
 
   Future<Database> get db async {
     if (_db != null) {
@@ -107,7 +107,8 @@ class NotasDB {
       'notificationMode TEXT NOT NULL DEFAULT \'notificacion\', '
       'syncKey TEXT, '
       'syncRevision INTEGER NOT NULL DEFAULT 0, '
-      'isCompleted INTEGER NOT NULL DEFAULT 0)',
+      'isCompleted INTEGER NOT NULL DEFAULT 0, '
+      'recurrence TEXT NOT NULL DEFAULT \'\')',
     );
   }
 
@@ -153,6 +154,11 @@ class NotasDB {
     if (!columns.contains('isCompleted')) {
       await db.execute(
         'ALTER TABLE $taskTable ADD COLUMN isCompleted INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (!columns.contains('recurrence')) {
+      await db.execute(
+        "ALTER TABLE $taskTable ADD COLUMN recurrence TEXT NOT NULL DEFAULT ''",
       );
     }
     await _backfillMissingSyncKeys(db);
@@ -446,6 +452,9 @@ class NotasDB {
             'alarmaTimestamp': old['alarmaTimestamp'],
             'alarmaActivadaString': old['alarmaActivadaString'],
             'isAlarmaCreated': old['isAlarmaCreated'] ?? 0,
+            // Campos solo locales (aún no sincronizados): se conservan.
+            'isCompleted': old['isCompleted'] ?? 0,
+            'recurrence': old['recurrence'] ?? '',
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         return true;
