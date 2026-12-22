@@ -31,6 +31,7 @@ final Map<String, String> arAR = {
   Strings.rateApp: 'قيّم هذا التطبيق',
   Strings.backup: 'دعم',
   Strings.festivos: 'العطلات والأحداث',
+  Strings.tiempo: 'الطقس',
   Strings.online: 'متصل',
   Strings.nosotros: 'معلومات عنا',
   Strings.infoApp: "معلومات التطبيق",

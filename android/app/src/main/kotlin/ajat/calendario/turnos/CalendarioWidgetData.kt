@@ -73,6 +73,38 @@ internal object CalendarioWidgetData {
         }
     }
 
+    /** Resumen de tiempo cacheado por la app (Open-Meteo), para el widget. */
+    fun weatherLabel(context: Context): String? {
+        return try {
+            val prefs = context.getSharedPreferences(
+                "FlutterSharedPreferences",
+                Context.MODE_PRIVATE,
+            )
+            val raw = prefs.getString("flutter.tiempo_widget_v1", null) ?: return null
+            val obj = JSONObject(raw)
+            val code = if (obj.has("code") && !obj.isNull("code")) obj.optInt("code", 0) else 0
+            val emoji = when (code) {
+                0 -> "☀️"
+                1, 2 -> "🌤️"
+                3 -> "☁️"
+                45, 48 -> "🌫️"
+                51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> "🌧️"
+                71, 73, 75, 77, 85, 86 -> "❄️"
+                else -> if (code >= 95) "⛈️" else "🌡️"
+            }
+            val parts = mutableListOf(emoji)
+            if (obj.has("temp") && !obj.isNull("temp")) {
+                parts.add("${Math.round(obj.optDouble("temp"))}°")
+            }
+            if (obj.has("min") && !obj.isNull("min") && obj.has("max") && !obj.isNull("max")) {
+                parts.add("${Math.round(obj.optDouble("min"))}°/${Math.round(obj.optDouble("max"))}°")
+            }
+            parts.joinToString(" ")
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     fun sameDay(a: Calendar, b: Calendar): Boolean =
         a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
             a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)

@@ -37,6 +37,7 @@ class Strings {
   static const String rateApp = 'Valora esta app';
   static const String backup = 'Backup';
   static const String festivos = 'Festivos y eventos';
+  static const String tiempo = 'El tiempo';
   static const String online = 'Online';
   static const String nosotros = 'Sobre Nosotros';
   static const String infoApp = 'Información App';

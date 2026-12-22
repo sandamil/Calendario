@@ -14,6 +14,8 @@ import '../../../../data/local/calendarDatabase.dart';
 import '../../../../data/model/cuadranteDay.dart';
 import '../../../../data/model/taskModel.dart';
 import '../../../notas/views/widgets/taskCard.dart';
+import '../../../tiempo/providers/weather_provider.dart';
+import '../../../tiempo/services/weather_service.dart';
 import '../../providers/calendar_providers.dart';
 import '../../utils/shift_conflict_dialog.dart';
 import 'calendar_shift_editor_sheet.dart';
@@ -532,6 +534,11 @@ class CalendarAgendaView extends ConsumerWidget {
         );
     final theme = Theme.of(context);
     final dateLabel = DateFormat('EEEE d MMMM y', 'es_ES').format(selectedDate);
+    final weatherForecast = ref
+        .watch(weatherProvider)
+        .asData
+        ?.value
+        ?.forDate(selectedDate);
 
     return Column(
       children: [
@@ -561,6 +568,20 @@ class CalendarAgendaView extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (weatherForecast != null) ...[
+                      SizedBox(height: 3.h),
+                      Text(
+                        '${WeatherService.emojiForCode(weatherForecast.code)} '
+                        '${WeatherService.labelForCode(weatherForecast.code)} · '
+                        '${weatherForecast.tempMin.round()}°/${weatherForecast.tempMax.round()}°',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: .75,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

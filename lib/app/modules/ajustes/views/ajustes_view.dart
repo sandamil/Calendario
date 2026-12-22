@@ -97,6 +97,11 @@ class AjustesView extends ConsumerWidget {
                   },
                 ),
                 SettingTile(
+                  icon: const Icon(Icons.wb_sunny_outlined, size: 20),
+                  btnText: LocalizationService.translate('El tiempo', Localizations.localeOf(context)),
+                  onPressed: () => context.push('/tiempo'),
+                ),
+                SettingTile(
                   icon: const Icon(Icons.event_outlined, size: 20),
                   btnText: LocalizationService.translate('Festivos y eventos', Localizations.localeOf(context)),
                   onPressed: () => context.push('/festivos'),

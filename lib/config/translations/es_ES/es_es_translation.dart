@@ -37,6 +37,7 @@ const Map<String, String> esES = {
   Strings.rateApp: 'Valora esta app',
   Strings.backup: 'Backup',
   Strings.festivos: 'Festivos y eventos',
+  Strings.tiempo: 'El tiempo',
   Strings.online: 'Online',
   Strings.nosotros: 'Sobre Nosotros',
   Strings.infoApp: 'Información App',

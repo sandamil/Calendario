@@ -59,14 +59,11 @@ class CalendarWidgetProvider : AppWidgetProvider() {
 
         views.setTextViewText(R.id.widget_header, CalendarioWidgetData.monthYearLabel(monthStart))
         val todayFestivo = festivoNames[CalendarioWidgetData.isoDay(today)]
-        views.setTextViewText(
-            R.id.widget_subheader,
-            if (todayFestivo.isNullOrBlank()) {
-                CalendarioWidgetData.todayLabel(today)
-            } else {
-                "${CalendarioWidgetData.todayLabel(today)} · Festivo: $todayFestivo"
-            },
-        )
+        val weather = CalendarioWidgetData.weatherLabel(context)
+        val subheaderParts = mutableListOf(CalendarioWidgetData.todayLabel(today))
+        if (!todayFestivo.isNullOrBlank()) subheaderParts.add("Festivo: $todayFestivo")
+        if (!weather.isNullOrBlank()) subheaderParts.add(weather)
+        views.setTextViewText(R.id.widget_subheader, subheaderParts.joinToString(" · "))
         views.removeAllViews(R.id.widget_rows)
 
         when {
