@@ -52,7 +52,10 @@ class AjustesView extends ConsumerWidget {
           elevation: 0,
           backgroundColor: Colors.transparent,
           title: Text(
-            LocalizationService.translate('Ajustes', Localizations.localeOf(context)),
+            LocalizationService.translate(
+              'Ajustes',
+              Localizations.localeOf(context),
+            ),
             style: CustomTextStyle.appBarTitle(context: context),
           ),
         ),
@@ -62,7 +65,12 @@ class AjustesView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SettingTitleTile(LocalizationService.translate('General', Localizations.localeOf(context))),
+                SettingTitleTile(
+                  LocalizationService.translate(
+                    'General',
+                    Localizations.localeOf(context),
+                  ),
+                ),
                 SettingTile(
                   icon: ConstrainedBox(
                     constraints: const BoxConstraints.expand(
@@ -74,7 +82,10 @@ class AjustesView extends ConsumerWidget {
                       size: 32,
                     ),
                   ),
-                  btnText: LocalizationService.translate('Tema', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Tema',
+                    Localizations.localeOf(context),
+                  ),
                   trailing: GestureDetector(
                     onTap: notifier.cambioModo,
                     child: ConstrainedBox(
@@ -91,48 +102,85 @@ class AjustesView extends ConsumerWidget {
                 ),
                 SettingTile(
                   icon: const Icon(Icons.backup, size: 20),
-                  btnText: LocalizationService.translate('Backup', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Backup',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () {
                     context.push('/backup');
                   },
                 ),
                 SettingTile(
                   icon: const Icon(Icons.wb_sunny_outlined, size: 20),
-                  btnText: LocalizationService.translate('El tiempo', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'El tiempo',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () => context.push('/tiempo'),
                 ),
                 SettingTile(
                   icon: const Icon(Icons.event_outlined, size: 20),
-                  btnText: LocalizationService.translate('Festivos y eventos', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Festivos y eventos',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () => context.push('/festivos'),
                 ),
                 SettingTile(
+                  icon: const Icon(Icons.calendar_month_outlined, size: 20),
+                  btnText: LocalizationService.translate(
+                    'Calendario del sistema',
+                    Localizations.localeOf(context),
+                  ),
+                  onPressed: () => context.push('/calendario-sistema'),
+                ),
+                SettingTile(
                   icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
-                  btnText: LocalizationService.translate('Exportar Pdf', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Exportar Pdf',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () => context.push('/informes'),
                 ),
                 SizedBox(height: 10.h),
-                SettingTitleTile(LocalizationService.translate('Sobre Nosotros', Localizations.localeOf(context))),
+                SettingTitleTile(
+                  LocalizationService.translate(
+                    'Sobre Nosotros',
+                    Localizations.localeOf(context),
+                  ),
+                ),
                 SettingTile(
                   icon: const ImageIcon(AssetImage(MyIcon.notificationIcon)),
-                  btnText: LocalizationService.translate('Información App', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Información App',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () => context.push('/about'),
                 ),
                 SettingTile(
                   icon: const Icon(Icons.privacy_tip_outlined, size: 20),
-                  btnText: LocalizationService.translate('Opciones de privacidad', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Opciones de privacidad',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () => CalendarioAds.showPrivacyOptions(),
                 ),
                 SettingTile(
                   icon: const Icon(Icons.star_rate_outlined, size: 20),
-                  btnText: LocalizationService.translate('Valora esta app', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Valora esta app',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () => AppLink.openStoreReview(),
                 ),
                 Divider(indent: 15.w, endIndent: 15.w),
                 const SettingTitleTile('Proximamente...'),
                 SettingTile(
                   icon: const ImageIcon(AssetImage(MyIcon.languageIcon)),
-                  btnText: LocalizationService.translate('Idioma', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Idioma',
+                    Localizations.localeOf(context),
+                  ),
                   trailing: Text(settings.selectedLanguage.name),
                   onPressed: () {
                     context.push('/idioma');
@@ -140,36 +188,59 @@ class AjustesView extends ConsumerWidget {
                 ),
                 SettingTile(
                   icon: const ImageIcon(AssetImage(MyIcon.notificationIcon)),
-                  btnText: LocalizationService.translate('Ajustes alarma', Localizations.localeOf(context)),
+                  btnText: LocalizationService.translate(
+                    'Ajustes alarma',
+                    Localizations.localeOf(context),
+                  ),
                   onPressed: () {
                     MyCustomDialog.showPopUpInfo(
                       context: context,
-                      description:
-                          LocalizationService.translate('En próximas actualizaciones estará disponible', Localizations.localeOf(context)),
-                      title: LocalizationService.translate('Pronto Disponible', Localizations.localeOf(context)),
+                      description: LocalizationService.translate(
+                        'En próximas actualizaciones estará disponible',
+                        Localizations.localeOf(context),
+                      ),
+                      title: LocalizationService.translate(
+                        'Pronto Disponible',
+                        Localizations.localeOf(context),
+                      ),
                     );
                   },
                 ),
                 SizedBox(height: 10.h),
-                SettingTitleTile(LocalizationService.translate('Cuenta', Localizations.localeOf(context))),
+                SettingTitleTile(
+                  LocalizationService.translate(
+                    'Cuenta',
+                    Localizations.localeOf(context),
+                  ),
+                ),
                 if (currentUser != null)
                   SettingTile(
                     icon: const Icon(Icons.account_circle_outlined, size: 20),
                     btnText: (currentUser.email?.isNotEmpty ?? false)
                         ? currentUser.email!
-                        : LocalizationService.translate('Cuenta', Localizations.localeOf(context)),
+                        : LocalizationService.translate(
+                            'Cuenta',
+                            Localizations.localeOf(context),
+                          ),
                     onPressed: () => context.push('/cuenta'),
                   )
                 else ...[
                   SettingTile(
                     icon: const Icon(Icons.login, size: 20),
-                    btnText: LocalizationService.translate('Login', Localizations.localeOf(context)),
+                    btnText: LocalizationService.translate(
+                      'Login',
+                      Localizations.localeOf(context),
+                    ),
                     onPressed: () => context.push('/sincronizacion'),
                   ),
                   SettingTile(
                     icon: const Icon(Icons.person_add_alt_1, size: 20),
-                    btnText: LocalizationService.translate('Registro', Localizations.localeOf(context)),
-                    onPressed: () => context.push('/sincronizacion?mode=register'),
+                    btnText: LocalizationService.translate(
+                      'Registro',
+                      Localizations.localeOf(context),
+                    ),
+                    onPressed: () =>
+                        context.push('/sincronizacion?mode=register'),
                   ),
                 ],
                 SizedBox(height: 20.h),

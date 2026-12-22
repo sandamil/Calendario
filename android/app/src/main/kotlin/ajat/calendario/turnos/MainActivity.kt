@@ -1,12 +1,21 @@
 package ajat.calendario.turnos
 
+import android.Manifest
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.CalendarContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
+    private var pendingPermissionResult: MethodChannel.Result? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calendario/consent")
@@ -17,6 +26,139 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calendario/system_calendar")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "hasPermission" -> result.success(hasCalendarPermission())
+                        "requestPermission" -> requestCalendarPermission(result)
+                        "listEvents" -> result.success(
+                            listEvents(
+                                call.argument<Number>("fromMs")?.toLong() ?: 0L,
+                                call.argument<Number>("toMs")?.toLong() ?: 0L,
+                            ),
+                        )
+                        "createEvent" -> result.success(
+                            createEvent(
+                                call.argument<String>("title") ?: "",
+                                call.argument<String>("description"),
+                                call.argument<Number>("startMs")?.toLong() ?: 0L,
+                                call.argument<Number>("endMs")?.toLong() ?: 0L,
+                            ),
+                        )
+                        else -> result.notImplemented()
+                    }
+                } catch (e: SecurityException) {
+                    result.error("calendar_permission", "Sin permiso de calendario", e.message)
+                } catch (e: Exception) {
+                    result.error("calendar_error", e.message, null)
+                }
+            }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == CALENDAR_PERMISSION_REQUEST) {
+            pendingPermissionResult?.success(hasCalendarPermission())
+            pendingPermissionResult = null
+        }
+    }
+
+    private fun hasCalendarPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestCalendarPermission(result: MethodChannel.Result) {
+        if (hasCalendarPermission()) {
+            result.success(true)
+            return
+        }
+        pendingPermissionResult = result
+        requestPermissions(
+            arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
+            CALENDAR_PERMISSION_REQUEST,
+        )
+    }
+
+    private fun listEvents(fromMs: Long, toMs: Long): List<Map<String, Any?>> {
+        // Instances expande los eventos recurrentes del sistema en el rango.
+        val uriBuilder = CalendarContract.Instances.CONTENT_URI.buildUpon()
+        ContentUris.appendId(uriBuilder, fromMs)
+        ContentUris.appendId(uriBuilder, toMs)
+        val uri: Uri = uriBuilder.build()
+        val projection = arrayOf(
+            CalendarContract.Instances.EVENT_ID,
+            CalendarContract.Instances.TITLE,
+            CalendarContract.Instances.DESCRIPTION,
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.CALENDAR_ID,
+        )
+        val events = mutableListOf<Map<String, Any?>>()
+        contentResolver.query(uri, projection, null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { cursor ->
+            while (cursor.moveToNext()) {
+                events.add(
+                    mapOf(
+                        "id" to cursor.getLong(0).toString(),
+                        "title" to (if (cursor.isNull(1)) "Sin título" else cursor.getString(1)),
+                        "description" to (if (cursor.isNull(2)) null else cursor.getString(2)),
+                        "startMs" to cursor.getLong(3),
+                        "endMs" to cursor.getLong(4),
+                        "calendarId" to cursor.getInt(5),
+                    ),
+                )
+                if (events.size >= 500) break
+            }
+        }
+        return events
+    }
+
+    private fun firstWritableCalendarId(): Long? {
+        val projection = arrayOf(
+            CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
+            CalendarContract.Calendars.VISIBLE,
+        )
+        contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            projection,
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val access = cursor.getInt(1)
+                val visible = cursor.getInt(2)
+                if (visible != 0 && access >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) {
+                    return cursor.getLong(0)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun createEvent(title: String, description: String?, startMs: Long, endMs: Long): String? {
+        if (title.isBlank() || startMs <= 0L) return null
+        val calendarId = firstWritableCalendarId() ?: return null
+        val values = ContentValues().apply {
+            put(CalendarContract.Events.CALENDAR_ID, calendarId)
+            put(CalendarContract.Events.TITLE, title)
+            put(CalendarContract.Events.DESCRIPTION, description ?: "")
+            put(CalendarContract.Events.DTSTART, startMs)
+            put(CalendarContract.Events.DTEND, if (endMs > startMs) endMs else startMs + 3600000L)
+            put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+            put(CalendarContract.Events.HAS_ALARM, 0)
+        }
+        val uri = contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
+        return uri?.lastPathSegment
+    }
+
+    private companion object {
+        const val CALENDAR_PERMISSION_REQUEST = 4211
     }
 
     private fun readTCString(): String? {

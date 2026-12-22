@@ -29,6 +29,7 @@ import '../modules/ayuda/views/pages/videotutoriales/views/widgets/video_view.da
 import '../modules/informes/views/informes_view.dart';
 import '../modules/festivos/views/festivos_screen.dart';
 import '../modules/tiempo/views/tiempo_screen.dart';
+import '../modules/calendario_sistema/views/calendario_sistema_view.dart';
 import '../modules/sync/views/account_view.dart';
 import '../modules/sync/views/sync_view.dart';
 import '../modules/rewards/views/rewards_view.dart';
@@ -80,17 +81,15 @@ final GoRouter appRouter = GoRouter(
       path: '/recompensas',
       builder: (context, state) => const RewardsView(),
     ),
-    GoRoute(
-      path: '/cuenta',
-      builder: (context, state) => const AccountView(),
-    ),
+    GoRoute(path: '/cuenta', builder: (context, state) => const AccountView()),
     GoRoute(
       path: '/festivos',
       builder: (context, state) => const FestivosScreen(),
     ),
+    GoRoute(path: '/tiempo', builder: (context, state) => const TiempoScreen()),
     GoRoute(
-      path: '/tiempo',
-      builder: (context, state) => const TiempoScreen(),
+      path: '/calendario-sistema',
+      builder: (context, state) => const CalendarioSistemaView(),
     ),
     GoRoute(
       path: '/crear-turno',
