@@ -36,6 +36,7 @@ const Map<String, String> esES = {
   Strings.pdf: 'Exportar Pdf',
   Strings.rateApp: 'Valora esta app',
   Strings.backup: 'Backup',
+  Strings.festivos: 'Festivos y eventos',
   Strings.online: 'Online',
   Strings.nosotros: 'Sobre Nosotros',
   Strings.infoApp: 'Información App',

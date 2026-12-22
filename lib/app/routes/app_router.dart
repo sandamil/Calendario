@@ -27,6 +27,7 @@ import '../modules/ayuda/views/ayuda_view.dart';
 import '../modules/ayuda/views/pages/videotutoriales/views/videotutoriales_view.dart';
 import '../modules/ayuda/views/pages/videotutoriales/views/widgets/video_view.dart';
 import '../modules/informes/views/informes_view.dart';
+import '../modules/festivos/views/festivos_screen.dart';
 import '../modules/sync/views/account_view.dart';
 import '../modules/sync/views/sync_view.dart';
 import '../modules/rewards/views/rewards_view.dart';
@@ -81,6 +82,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/cuenta',
       builder: (context, state) => const AccountView(),
+    ),
+    GoRoute(
+      path: '/festivos',
+      builder: (context, state) => const FestivosScreen(),
     ),
     GoRoute(
       path: '/crear-turno',

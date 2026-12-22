@@ -2,6 +2,7 @@ package ajat.calendario.turnos
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -51,6 +52,24 @@ internal object CalendarioWidgetData {
             timeEs.format(cal.time)
         } else {
             dayMonthEs.format(cal.time)
+        }
+    }
+
+    /** Festivos/eventos cargados por la app (caché en FlutterSharedPreferences). */
+    fun festivoNames(context: Context): Map<String, String> {
+        return try {
+            val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val raw = prefs.getString("flutter.festivos_widget_v1", null) ?: return emptyMap()
+            val obj = JSONObject(raw)
+            val result = mutableMapOf<String, String>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                result[key] = obj.optString(key)
+            }
+            result
+        } catch (e: Exception) {
+            emptyMap()
         }
     }
 

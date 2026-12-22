@@ -30,6 +30,7 @@ final Map<String, String> arAR = {
   Strings.pdf: "تصدير ملف PDF",
   Strings.rateApp: 'قيّم هذا التطبيق',
   Strings.backup: 'دعم',
+  Strings.festivos: 'العطلات والأحداث',
   Strings.online: 'متصل',
   Strings.nosotros: 'معلومات عنا',
   Strings.infoApp: "معلومات التطبيق",

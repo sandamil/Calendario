@@ -97,6 +97,11 @@ class AjustesView extends ConsumerWidget {
                   },
                 ),
                 SettingTile(
+                  icon: const Icon(Icons.event_outlined, size: 20),
+                  btnText: LocalizationService.translate('Festivos y eventos', Localizations.localeOf(context)),
+                  onPressed: () => context.push('/festivos'),
+                ),
+                SettingTile(
                   icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
                   btnText: LocalizationService.translate('Exportar Pdf', Localizations.localeOf(context)),
                   onPressed: () => context.push('/informes'),

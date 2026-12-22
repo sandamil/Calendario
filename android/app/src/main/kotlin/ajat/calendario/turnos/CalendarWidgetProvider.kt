@@ -54,10 +54,19 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             today.get(Calendar.YEAR),
             today.get(Calendar.MONTH) + 1,
         )
+        val festivoNames = CalendarioWidgetData.festivoNames(context)
         val todayShifts = CalendarioWidgetData.shiftsOn(context, CalendarioWidgetData.isoDay(today))
 
         views.setTextViewText(R.id.widget_header, CalendarioWidgetData.monthYearLabel(monthStart))
-        views.setTextViewText(R.id.widget_subheader, CalendarioWidgetData.todayLabel(today))
+        val todayFestivo = festivoNames[CalendarioWidgetData.isoDay(today)]
+        views.setTextViewText(
+            R.id.widget_subheader,
+            if (todayFestivo.isNullOrBlank()) {
+                CalendarioWidgetData.todayLabel(today)
+            } else {
+                "${CalendarioWidgetData.todayLabel(today)} · Festivo: $todayFestivo"
+            },
+        )
         views.removeAllViews(R.id.widget_rows)
 
         when {
@@ -69,7 +78,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             minHeight < 180 -> {
                 // 4x2 aprox.: cabecera de semana, semana actual y 1 turno.
                 addWeekHeaderRow(context, views)
-                addWeekRow(context, views, mondayOf(today), today, shiftsByDate, noteDates)
+                addWeekRow(context, views, mondayOf(today), today, shiftsByDate, noteDates, festivoNames)
                 addShiftRows(context, views, todayShifts, 1)
             }
             else -> {
@@ -84,6 +93,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                     maxMonthRows,
                     shiftsByDate,
                     noteDates,
+                    festivoNames,
                 )
                 if (minHeight >= 300) {
                     addShiftRows(context, views, todayShifts, 2)
@@ -143,6 +153,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
         displayedMonthCalendar: Calendar,
         shiftsByDate: Map<String, List<CalendarioWidgetData.Shift>>,
         noteDates: Set<String>,
+        festivoNames: Map<String, String>,
     ): RemoteViews {
         val cell = RemoteViews(context.packageName, R.layout.widget_day_cell)
         if (date == null) {
@@ -172,6 +183,10 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                 cell.setTextViewText(R.id.day_dot, "●")
                 cell.setInt(R.id.day_dot, "setTextColor", shiftColor(dayShifts.first().color))
             }
+            festivoNames.containsKey(iso) -> {
+                cell.setTextViewText(R.id.day_dot, "●")
+                cell.setInt(R.id.day_dot, "setTextColor", Color.parseColor("#D32F2F"))
+            }
             noteDates.contains(iso) -> {
                 cell.setTextViewText(R.id.day_dot, "●")
                 cell.setInt(R.id.day_dot, "setTextColor", Color.parseColor("#607D8B"))
@@ -188,6 +203,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
         today: Calendar,
         shiftsByDate: Map<String, List<CalendarioWidgetData.Shift>>,
         noteDates: Set<String>,
+        festivoNames: Map<String, String>,
     ) {
         val row = RemoteViews(context.packageName, R.layout.widget_week_row)
         for (index in 0..6) {
@@ -195,7 +211,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             date.add(Calendar.DAY_OF_YEAR, index)
             row.addView(
                 R.id.week_row,
-                dayCell(context, date, today, today, shiftsByDate, noteDates),
+                dayCell(context, date, today, today, shiftsByDate, noteDates, festivoNames),
             )
         }
         container.addView(R.id.widget_rows, row)
@@ -209,6 +225,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
         maxRows: Int,
         shiftsByDate: Map<String, List<CalendarioWidgetData.Shift>>,
         noteDates: Set<String>,
+        festivoNames: Map<String, String>,
     ) {
         val leadingBlanks = (monthStart.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + 7) % 7
         val daysInMonth = monthStart.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -225,7 +242,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                 }
                 row.addView(
                     R.id.week_row,
-                    dayCell(context, date, today, monthStart, shiftsByDate, noteDates),
+                    dayCell(context, date, today, monthStart, shiftsByDate, noteDates, festivoNames),
                 )
             }
             container.addView(R.id.widget_rows, row)

@@ -5,6 +5,7 @@ import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../../../festivos/providers/festivos_provider.dart';
 import '../../../../../config/theme/my_colors.dart';
 import '../../../../../config/theme/my_fonts.dart';
 import '../../../../../config/util/hexColor.dart';
@@ -176,6 +177,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     _actualizarIndices(cuadranteMap, notas);
     final turnosPorDia = _cachedTurnosPorDia;
     final notasPorDia = _cachedNotasPorDia;
+    final festivosPorDia =
+        ref.watch(festivosPorDiaProvider).asData?.value ??
+        const <DateTime, List<String>>{};
 
     final focusedMonth = ref.watch(focusedMonthProvider);
     final firstWeekday = DateTime(
@@ -294,7 +298,11 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                           ),
                         );
                   },
-                  calendarBuilders: _calendarBuilders(notasPorDia, selectedDay),
+                  calendarBuilders: _calendarBuilders(
+                    notasPorDia,
+                    selectedDay,
+                    festivosPorDia,
+                  ),
                 ),
               ),
             );
@@ -307,6 +315,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
   _calendarBuilders(
     Map<DateTime, List<Task>> notasPorDia,
     DateTime selectedDay,
+    Map<DateTime, List<String>> festivosPorDia,
   ) => CalendarBuilders(
     /// =       markerBuilder:          =======================================
 
@@ -327,6 +336,17 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if ((festivosPorDia[fecha]?.isNotEmpty ?? false))
+                Padding(
+                  padding: EdgeInsets.only(bottom: 1.h),
+                  child: Text(
+                    '●',
+                    style: TextStyle(
+                      color: const Color(0xFFD32F2F),
+                      fontSize: 8.sp,
+                    ),
+                  ),
+                ),
               ...eventosVisibles.map(
                 (turno) => Padding(
                   padding: EdgeInsets.symmetric(
@@ -432,6 +452,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     ///==      holidayBuilder:         ========================================
     holidayBuilder: (context, day, focusedDay) {
       final isSelected = isSameDay(day, selectedDay);
+      final esFestivo = (festivosPorDia[DateTime(day.year, day.month, day.day)]
+              ?.isNotEmpty ??
+          false);
       return Padding(
         padding: EdgeInsets.all(0.h),
         child: Container(
@@ -456,7 +479,11 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                 Text(
                   day.day.toString(),
                   style: CustomTextStyle.numberCalendar.copyWith(
-                    color: isSelected ? PRIMARY_COLOR : MyColors.cellTextColor,
+                    color: isSelected
+                        ? PRIMARY_COLOR
+                        : esFestivo
+                        ? const Color(0xFFD32F2F)
+                        : MyColors.cellTextColor,
                     fontWeight: isSelected ? FontWeight.w900 : FontWeight.w500,
                     fontSize: isSelected ? 16.sp : null,
                   ),
@@ -474,6 +501,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
 
     ///==      defaultBuilder:         ========================================
     defaultBuilder: (context, day, focusedDay) {
+      final esFestivo =
+          (festivosPorDia[DateTime(day.year, day.month, day.day)]?.isNotEmpty ??
+          false);
       return Padding(
         padding: EdgeInsets.all(0.h),
         child: Container(
@@ -494,7 +524,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                 Text(
                   day.day.toString(),
                   style: CustomTextStyle.numberCalendar.copyWith(
-                    color: MyColors.cellTextColor,
+                    color: esFestivo
+                        ? const Color(0xFFD32F2F)
+                        : MyColors.cellTextColor,
                   ),
                 ),
               ],
