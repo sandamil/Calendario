@@ -1,10 +1,16 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
+import 'package:calendario2/app/modules/notas/services/ics_service.dart';
 import 'package:calendario2/app/modules/notas/views/widgets/important_indicator_text_view.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
@@ -12,7 +18,10 @@ import 'package:calendario2/config/util/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'widgets/button_row_view.dart';
 import 'widgets/taskCard.dart';
@@ -38,6 +47,57 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
 
   void _openNote(Task note) {
     context.push('/notas-view', extra: {'id': note.id!, 'noteData': note});
+  }
+
+  Future<void> _exportIcs() async {
+    final notas = ref.read(notasListProvider).notas;
+    if (notas.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No tienes notas para exportar')),
+      );
+      return;
+    }
+    final bytes = Uint8List.fromList(
+      utf8.encode(IcsService.exportTasks(notas)),
+    );
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            bytes,
+            name: 'calendario_notas.ics',
+            mimeType: 'text/calendar',
+          ),
+        ],
+        text: 'Mis notas de Calendario',
+      ),
+    );
+  }
+
+  Future<void> _importIcs() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['ics', 'txt'],
+    );
+    if (files.isEmpty || !mounted) return;
+    final bytes = await files.first.readAsBytes();
+    if (!mounted) return;
+    final tasks = IcsService.importTasks(utf8.decode(bytes));
+    if (tasks.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se encontró ningún evento en el fichero')),
+      );
+      return;
+    }
+    for (final task in tasks) {
+      await NotasDB.instance.insertNotas(task);
+    }
+    await ref.read(notasListProvider.notifier).reload();
+    await ref.read(notasProvider.notifier).reload();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Importadas ${tasks.length} notas')),
+    );
   }
 
   @override
@@ -110,6 +170,39 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
             softWrap: false,
           ),
           actions: [
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Más opciones',
+              onSelected: (value) {
+                if (value == 'import') {
+                  _importIcs();
+                } else if (value == 'export') {
+                  _exportIcs();
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'import',
+                  child: Row(
+                    children: [
+                      Icon(Icons.file_download_outlined),
+                      SizedBox(width: 10),
+                      Text('Importar .ics'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'export',
+                  child: Row(
+                    children: [
+                      Icon(Icons.file_upload_outlined),
+                      SizedBox(width: 10),
+                      Text('Exportar .ics'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             IconButton(
               key: state.tutorialVisible
                   ? tutorialController.keyNotasListAyuda
