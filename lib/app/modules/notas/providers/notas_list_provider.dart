@@ -38,6 +38,11 @@ class NotasListState {
     }).toList();
 
     resultado.sort((a, b) {
+      // Pendientes primero; dentro de cada grupo, fecha más reciente antes.
+      final completedOrder = (a.isCompleted ? 1 : 0).compareTo(
+        b.isCompleted ? 1 : 0,
+      );
+      if (completedOrder != 0) return completedOrder;
       return (b.startTimeMilliseconds ?? 0).compareTo(
         a.startTimeMilliseconds ?? 0,
       );
@@ -99,6 +104,11 @@ class NotasListNotifier extends Notifier<NotasListState> {
       );
       debugPrintStack(stackTrace: stackTrace);
     }
+  }
+
+  Future<void> toggleCompletada(Task nota) async {
+    nota.isCompleted = !nota.isCompleted;
+    await actualizarNota(nota);
   }
 
   Future<void> eliminarNota(int id) async {

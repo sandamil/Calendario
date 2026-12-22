@@ -206,10 +206,26 @@ internal object CalendarioWidgetData {
         val db = openReadOnly(context, "notas_database.db") ?: return emptyList()
         return try {
             val result = mutableListOf<Note>()
+            val hasCompletedColumn = try {
+                db.rawQuery("PRAGMA table_info(Notas)", null).use { cursor ->
+                    var found = false
+                    while (cursor.moveToNext()) {
+                        if (cursor.getString(1) == "isCompleted") found = true
+                    }
+                    found
+                }
+            } catch (e: Exception) {
+                false
+            }
+            val selection = if (hasCompletedColumn) {
+                "(isCompleted = 0) AND (startTimeMilliseconds IS NULL OR startTimeMilliseconds >= ?)"
+            } else {
+                "startTimeMilliseconds IS NULL OR startTimeMilliseconds >= ?"
+            }
             db.query(
                 "Notas",
                 arrayOf("title", "site", "startTimeMilliseconds", "isImportant"),
-                "startTimeMilliseconds IS NULL OR startTimeMilliseconds >= ?",
+                selection,
                 arrayOf(startOfToday.timeInMillis.toString()),
                 null,
                 null,

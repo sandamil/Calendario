@@ -36,7 +36,7 @@ class NotasDB {
   Database? _db;
   final String databaseName = 'notas_database.db';
   final String taskTable = 'Notas';
-  static const int _version = 5;
+  static const int _version = 6;
 
   Future<Database> get db async {
     if (_db != null) {
@@ -106,7 +106,8 @@ class NotasDB {
       'isAlarmaCreated INTEGER, '
       'notificationMode TEXT NOT NULL DEFAULT \'notificacion\', '
       'syncKey TEXT, '
-      'syncRevision INTEGER NOT NULL DEFAULT 0)',
+      'syncRevision INTEGER NOT NULL DEFAULT 0, '
+      'isCompleted INTEGER NOT NULL DEFAULT 0)',
     );
   }
 
@@ -147,6 +148,11 @@ class NotasDB {
     if (!columns.contains('syncRevision')) {
       await db.execute(
         'ALTER TABLE $taskTable ADD COLUMN syncRevision INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (!columns.contains('isCompleted')) {
+      await db.execute(
+        'ALTER TABLE $taskTable ADD COLUMN isCompleted INTEGER NOT NULL DEFAULT 0',
       );
     }
     await _backfillMissingSyncKeys(db);

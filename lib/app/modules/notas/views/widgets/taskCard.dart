@@ -51,7 +51,7 @@ class TaskCard extends ConsumerWidget {
                 Container(width: 43.w, height: 43.w, alignment: Alignment.center, decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(14.r)), child: Icon(noteData.isImportant == true ? Icons.star_rounded : Icons.sticky_note_2_outlined, color: accent, size: 22.sp)),
                 SizedBox(width: 11.w),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text((noteData.title ?? '').trim().isEmpty ? 'Nota sin título' : noteData.title!.trim(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: text)),
+                  Text((noteData.title ?? '').trim().isEmpty ? 'Nota sin título' : noteData.title!.trim(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: noteData.isCompleted ? text.withValues(alpha: .45) : text, decoration: noteData.isCompleted ? TextDecoration.lineThrough : TextDecoration.none)),
                   if ((noteData.notes ?? '').trim().isNotEmpty) ...[
                     SizedBox(height: 4.h),
                     Text(noteData.notes!.trim().split('\n').first, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.sp, height: 1.3, color: text.withValues(alpha: .65))),
@@ -64,6 +64,13 @@ class TaskCard extends ConsumerWidget {
                   ]),
                 ])),
                 SizedBox(width: 3.w),
+                IconButton(
+                  icon: Icon(noteData.isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked, color: noteData.isCompleted ? Colors.green.shade600 : text.withValues(alpha: .45), size: 22.sp),
+                  tooltip: noteData.isCompleted ? 'Marcar como pendiente' : 'Marcar como completada',
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(minWidth: 36.w, minHeight: 36.w),
+                  onPressed: () => ref.read(notasListProvider.notifier).toggleCompletada(noteData),
+                ),
                 Icon(Icons.chevron_right_rounded, color: text.withValues(alpha: .42)),
               ]),
             ),

@@ -15,6 +15,7 @@ class Task {
   String notificationMode;
   String? syncKey;
   int? syncRevision;
+  bool isCompleted;
 
   Task({
     this.id,
@@ -33,6 +34,7 @@ class Task {
     this.notificationMode = 'notificacion',
     this.syncKey,
     this.syncRevision,
+    this.isCompleted = false,
   });
 
   Map<String, Object?> toMap() {
@@ -53,6 +55,7 @@ class Task {
       'notificationMode': notificationMode,
       'syncKey': syncKey,
       'syncRevision': syncRevision ?? 0,
+      'isCompleted': isCompleted ? 1 : 0,
     };
   }
 
@@ -61,7 +64,11 @@ class Task {
           ? 'alarma'
           : 'notificacion',
       syncKey = map['syncKey']?.toString(),
-      syncRevision = (map['syncRevision'] as num?)?.toInt() {
+      syncRevision = (map['syncRevision'] as num?)?.toInt(),
+      isCompleted =
+          map['isCompleted'] == 1 ||
+          map['isCompleted'] == true ||
+          map['isCompleted'].toString() == '1' {
     id = map['id'];
     title = map['title'];
     site = map['site'];
@@ -99,7 +106,8 @@ class Task {
           ? 'alarma'
           : 'notificacion',
       syncKey = json['syncKey']?.toString(),
-      syncRevision = (json['syncRevision'] as num?)?.toInt();
+      syncRevision = (json['syncRevision'] as num?)?.toInt(),
+      isCompleted = json['isCompleted'] == 1 || json['isCompleted'] == true;
 
   Map<String, dynamic> toJson() {
     return {
@@ -118,6 +126,7 @@ class Task {
       'notificationMode': notificationMode,
       'syncKey': syncKey,
       'syncRevision': syncRevision ?? 0,
+      'isCompleted': isCompleted,
     };
   }
 
