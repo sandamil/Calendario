@@ -224,8 +224,9 @@ class NotasDB {
       AFTER INSERT ON $taskTable
       WHEN COALESCE((SELECT value FROM sync_meta WHERE key = 'applying_remote'), '0') <> '1' AND NEW.syncKey IS NOT NULL
       BEGIN
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (NEW.syncKey, 'upsert', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
+        UPDATE sync_outbox SET operation = 'upsert', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
       END
     ''');
     await db.execute('''
@@ -233,10 +234,12 @@ class NotasDB {
       AFTER UPDATE ON $taskTable
       WHEN COALESCE((SELECT value FROM sync_meta WHERE key = 'applying_remote'), '0') <> '1' AND OLD.syncKey IS NOT NULL AND NEW.syncKey IS NOT NULL
       BEGIN
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (OLD.syncKey, 'delete', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        UPDATE sync_outbox SET operation = 'delete', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (NEW.syncKey, 'upsert', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
+        UPDATE sync_outbox SET operation = 'upsert', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
       END
     ''');
     await db.execute('''
@@ -244,8 +247,9 @@ class NotasDB {
       AFTER DELETE ON $taskTable
       WHEN COALESCE((SELECT value FROM sync_meta WHERE key = 'applying_remote'), '0') <> '1' AND OLD.syncKey IS NOT NULL
       BEGIN
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (OLD.syncKey, 'delete', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
+        UPDATE sync_outbox SET operation = 'delete', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
       END
     ''');
   }

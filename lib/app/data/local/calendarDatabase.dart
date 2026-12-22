@@ -218,8 +218,9 @@ class CalendarioDB {
       AFTER INSERT ON $_cuadrantesTable
       WHEN COALESCE((SELECT value FROM sync_meta WHERE key = 'applying_remote'), '0') <> '1' AND NEW.syncKey IS NOT NULL
       BEGIN
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (NEW.syncKey, 'upsert', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
+        UPDATE sync_outbox SET operation = 'upsert', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
       END
     ''');
     await db.execute('''
@@ -227,10 +228,12 @@ class CalendarioDB {
       AFTER UPDATE ON $_cuadrantesTable
       WHEN COALESCE((SELECT value FROM sync_meta WHERE key = 'applying_remote'), '0') <> '1' AND OLD.syncKey IS NOT NULL AND NEW.syncKey IS NOT NULL
       BEGIN
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (OLD.syncKey, 'delete', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        UPDATE sync_outbox SET operation = 'delete', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (NEW.syncKey, 'upsert', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
+        UPDATE sync_outbox SET operation = 'upsert', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
       END
     ''');
     await db.execute('''
@@ -238,8 +241,9 @@ class CalendarioDB {
       AFTER DELETE ON $_cuadrantesTable
       WHEN COALESCE((SELECT value FROM sync_meta WHERE key = 'applying_remote'), '0') <> '1' AND OLD.syncKey IS NOT NULL
       BEGIN
-        INSERT OR REPLACE INTO sync_outbox(sync_key, operation, created_at)
+        INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (OLD.syncKey, 'delete', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
+        UPDATE sync_outbox SET operation = 'delete', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
       END
     ''');
   }
@@ -432,11 +436,9 @@ class CalendarioDB {
       final inserted = <int>[];
       for (final item in items) {
         inserted.add(
-          await txn.insert(
-            _cuadrantesTable,
-            item.toMap(),
-            conflictAlgorithm: ConflictAlgorithm.abort,
-          ),
+          // Sin OR ABORT explícito (ver updateItem): interferiría con el
+          // INSERT OR IGNORE del trigger de sync_outbox.
+          await txn.insert(_cuadrantesTable, item.toMap()),
         );
       }
       return inserted;
@@ -545,11 +547,11 @@ class CalendarioDB {
               ? 0
               : (antiguos.first['syncRevision'] as num?)?.toInt());
           map['syncRevision'] = item.syncRevision ?? 0;
-          return txn.insert(
-            _cuadrantesTable,
-            map,
-            conflictAlgorithm: ConflictAlgorithm.abort,
-          );
+          // Sin "OR ABORT" explícito: con ese algoritmo, SQLite lo aplica
+          // también al INSERT del trigger de sync_outbox y convierte su
+          // INSERT OR IGNORE en un error UNIQUE al reutilizar la syncKey.
+          // El INSERT simple ya aborta si la fila entra en conflicto.
+          return txn.insert(_cuadrantesTable, map);
         });
 
         SyncEvents.instance.notifyLocalChange();
