@@ -4,6 +4,7 @@ import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:calendario2/app/modules/ayuda/wiki/wiki_screen.dart';
 
 /// Gestión de categorías personalizadas: crear, renombrar/editar color y
 /// eliminar. Eliminar una categoría no borra las notas asociadas: solo
@@ -105,6 +106,13 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
               context.canPop() ? context.pop() : context.go('/ajustes'),
         ),
         title: const Text('Categorías'),
+        actions: [
+          IconButton(
+            tooltip: 'Ayuda de esta pantalla',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () => openWikiEntry(context, 'notas-categorias'),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,

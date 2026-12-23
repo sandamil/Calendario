@@ -29,7 +29,9 @@ class SettingsGroup extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: .4)),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
+            ),
           ),
           child: Column(children: children),
         ),

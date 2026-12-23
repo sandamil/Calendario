@@ -32,9 +32,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           FocusScope.of(context).requestFocus(FocusNode());
         },
         child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [_header(), const SizedBox(height: 12), _body()]),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [_header(), const SizedBox(height: 12), _body()],
+        ),
       ),
     );
   }
@@ -44,17 +45,21 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       child: SingleChildScrollView(
         child: Container(
           padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ..._rateYourExperience(),
-            SizedBox(height: 20.h),
-            Text("¿Como podríamos mejorar?",
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800)),
-            SizedBox(height: 12.h),
-            _inputField(),
-            SizedBox(height: 12.h),
-            _sendFeedback()
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ..._rateYourExperience(),
+              SizedBox(height: 20.h),
+              Text(
+                "¿Como podríamos mejorar?",
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 12.h),
+              _inputField(),
+              SizedBox(height: 12.h),
+              _sendFeedback(),
+            ],
+          ),
         ),
       ),
     );
@@ -62,10 +67,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   Widget _header() {
     return Container(
-        padding: EdgeInsets.only(left: 12.w, right: 12.w, top: 16.h),
-        // color: ACCENT_COLOR,
-        child: IntrinsicHeight(
-            child: Column(
+      padding: EdgeInsets.only(left: 12.w, right: 12.w, top: 16.h),
+      // color: ACCENT_COLOR,
+      child: IntrinsicHeight(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -74,18 +79,24 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               children: [
                 Align(
                   alignment: Alignment.center,
-                  child: Text("Tu Feedback",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 22.sp, fontWeight: FontWeight.w800)),
+                  child: Text(
+                    "Tu Feedback",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-                _aboveSaveButton()
+                _aboveSaveButton(),
               ],
             ),
             SizedBox(height: 16.h),
-            Divider(height: 1.h, thickness: 0)
+            Divider(height: 1.h, thickness: 0),
           ],
-        )));
+        ),
+      ),
+    );
   }
 
   Widget _aboveSaveButton() {
@@ -98,53 +109,59 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         child: Align(
           alignment: Alignment.centerRight,
           child: InkWell(
-              onTap: isEnable
-                  ? () {
-                      _feedbackSubmitted();
-                    }
-                  : null,
-              child: IntrinsicWidth(
-                child: Container(
-                    height: 26,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                        color: isEnable
-                            ? PRIMARY_COLOR
-                            : MyColors.disableBgColorBtn,
-                        borderRadius: BorderRadius.circular(5.r)),
-                    child: Text(
-                      'Enviar',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 14.sp,
-                          color: isEnable
-                              ? MyColors.textButtom
-                              : MyColors.textDisable,
-                          fontWeight: FontWeight.w800),
-                    )),
-              )),
+            onTap: isEnable
+                ? () {
+                    _feedbackSubmitted();
+                  }
+                : null,
+            child: IntrinsicWidth(
+              child: Container(
+                height: 26,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isEnable ? PRIMARY_COLOR : MyColors.disableBgColorBtn,
+                  borderRadius: BorderRadius.circular(5.r),
+                ),
+                child: Text(
+                  'Enviar',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: isEnable
+                        ? MyColors.textButtom
+                        : MyColors.textDisable,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
   List<Widget> _rateYourExperience() {
-    var textWidget = Text("Valora tu experiencia",
-        style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600));
+    var textWidget = Text(
+      "Valora tu experiencia",
+      style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600),
+    );
 
     double gap = 6.w;
-    var emojiRow = Row(children: [
-      _emojiWidget("😠", isFirst: true),
-      SizedBox(width: gap),
-      _emojiWidget("😔"),
-      SizedBox(width: gap),
-      _emojiWidget("😐"),
-      SizedBox(width: gap),
-      _emojiWidget("🙂"),
-      SizedBox(width: gap),
-      _emojiWidget("😃")
-    ]);
+    var emojiRow = Row(
+      children: [
+        _emojiWidget("😠", isFirst: true),
+        SizedBox(width: gap),
+        _emojiWidget("😔"),
+        SizedBox(width: gap),
+        _emojiWidget("😐"),
+        SizedBox(width: gap),
+        _emojiWidget("🙂"),
+        SizedBox(width: gap),
+        _emojiWidget("😃"),
+      ],
+    );
     return [textWidget, SizedBox(height: 12.h), emojiRow];
   }
 
@@ -160,14 +177,21 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             },
       child: Container(
         decoration: BoxDecoration(
-            color: isSelected ? PRIMARY_COLOR.withValues(alpha: 0.1) : null,
-            borderRadius: BorderRadius.circular(8.r)),
+          color: isSelected ? PRIMARY_COLOR.withValues(alpha: 0.1) : null,
+          borderRadius: BorderRadius.circular(8.r),
+        ),
         padding: EdgeInsets.only(
-            left: isFirst ? 0 : 4.w, right: 4.w, top: 6.h, bottom: 6.h),
+          left: isFirst ? 0 : 4.w,
+          right: 4.w,
+          top: 6.h,
+          bottom: 6.h,
+        ),
         child: Text(
           emoji,
           style: CustomTextStyle.emojiStyle(
-              context: context, fontSize: isSelected ? 40.sp : 32.sp),
+            context: context,
+            fontSize: isSelected ? 40.sp : 32.sp,
+          ),
         ),
       ),
     );
@@ -184,20 +208,22 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         });
       }),
       decoration: InputDecoration(
-        hintText:
-            "Cuentanos que es lo que te ha gustado, lo que no y si crees que podríamos implementar alguna mejora.",
+        hintText: "Cuentanos que es lo que te ha gustado, lo que no y si crees que podríamos implementar alguna mejora.",
         hintMaxLines: 4,
         contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
         hintStyle: TextStyle(
           fontSize: 16.sp,
-          color: MyColors.textColor.withValues(alpha: 0.26).withValues(alpha: 0.3),
+          color: MyColors.textColor
+              .withValues(alpha: 0.26)
+              .withValues(alpha: 0.3),
         ),
         // fillColor: ACCENT_COLOR,
         filled: true,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16.r),
           borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .5),
+            color: Theme.of(context).colorScheme.outlineVariant
+                .withValues(alpha: .5),
             width: 1,
           ),
         ),
@@ -236,23 +262,24 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                  color: isEnable ? PRIMARY_COLOR : MyColors.disableBgColorBtn,
-                  boxShadow: [
-                    BoxShadow(
-                      color: PRIMARY_COLOR.withValues(alpha: 0.03),
-                      spreadRadius: 5,
-                      blurRadius: 7,
-                      offset: const Offset(0, 3), // changes position of shadow
-                    ),
-                  ],
-                  borderRadius: BorderRadius.all(Radius.circular(5.r))),
+                color: isEnable ? PRIMARY_COLOR : MyColors.disableBgColorBtn,
+                boxShadow: [
+                  BoxShadow(
+                    color: PRIMARY_COLOR.withValues(alpha: 0.03),
+                    spreadRadius: 5,
+                    blurRadius: 7,
+                    offset: const Offset(0, 3), // changes position of shadow
+                  ),
+                ],
+                borderRadius: BorderRadius.all(Radius.circular(5.r)),
+              ),
               child: Text(
                 "Enviar",
                 style: TextStyle(
-                    fontSize: 22.sp,
-                    color:
-                        isEnable ? MyColors.textButtom : MyColors.textDisable,
-                    fontWeight: FontWeight.w800),
+                  fontSize: 22.sp,
+                  color: isEnable ? MyColors.textButtom : MyColors.textDisable,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
@@ -262,10 +289,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 
   void _feedbackSubmitted() {
-    Toast.toast(
-      context,
-      msg: "Gracias por enviarnos el feedback 😊",
-    );
+    Toast.toast(context, msg: "Gracias por enviarnos el feedback 😊");
 
     // Toast.toast(
     //     msg: "Thanks for submitting the feedback 😊",

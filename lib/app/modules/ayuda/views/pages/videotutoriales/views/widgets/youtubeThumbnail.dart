@@ -7,9 +7,8 @@ import '../../../../../../../../config/util/app_image.dart';
 import '../../../../../../../../widgets/buttons/buttons.dart';
 
 class YouTubeThumbnail extends StatelessWidget {
-  const YouTubeThumbnail({Key? key, required this.id,}) : super(key: key);
+  const YouTubeThumbnail({Key? key, required this.id}) : super(key: key);
   final String id;
-
 
   String get imageUrl => 'https://img.youtube.com/vi/$id/hqdefault.jpg';
 
@@ -54,7 +53,7 @@ class YouTubeThumbnail extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(height: 8.h,),
+            SizedBox(height: 8.h),
             // Padding(
             //     padding: EdgeInsets.symmetric(horizontal: 24.w),
             //     child: Text(caption, style: TextStyle(fontSize: 14, height: 20, fontWeight: FontWeight.w500))),

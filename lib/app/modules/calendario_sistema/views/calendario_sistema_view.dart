@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:calendario2/app/data/local/taskDatabase.dart';
 import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
+import 'package:calendario2/app/modules/ayuda/wiki/wiki_screen.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -252,6 +253,13 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              openWikiEntry(context, 'calendario-sistema');
+            },
+            child: const Text('Ver en la Wiki'),
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Entendido'),

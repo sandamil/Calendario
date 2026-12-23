@@ -24,9 +24,10 @@ class _FullscreenVideoViewerState extends ConsumerState<FullscreenVideoViewer> {
   @override
   void initState() {
     super.initState();
-    ref.read(orientationProvider.notifier).setOverride(
-      [Axiss.horizontal, Axiss.vertical],
-    );
+    ref.read(orientationProvider.notifier).setOverride([
+      Axiss.horizontal,
+      Axiss.vertical,
+    ]);
   }
 
   @override
@@ -50,10 +51,7 @@ class _FullscreenVideoViewerState extends ConsumerState<FullscreenVideoViewer> {
       child: Stack(
         children: [
           Center(
-            child: YoutubePlayer(
-              controller: _controller,
-              aspectRatio: aspect,
-            ),
+            child: YoutubePlayer(controller: _controller, aspectRatio: aspect),
           ),
           SafeArea(
             child: Padding(

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../services/festivos_service.dart';
+import '../../ayuda/wiki/wiki_screen.dart';
 
 enum FestivosSection { festivos, eventos }
 
@@ -182,6 +183,18 @@ class _FestivosScreenState extends State<FestivosScreen> {
               ? 'Festivos'
               : 'Eventos y cumpleaños',
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Ayuda de esta pantalla',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () => openWikiEntry(
+              context,
+              widget.section == FestivosSection.festivos
+                  ? 'festivos'
+                  : 'eventos',
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: _loading

@@ -13,7 +13,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
-
 import 'pages/feedback_screen.dart';
 
 Future<void> _launchGmail() async {
@@ -50,24 +49,22 @@ class AyudaView extends StatelessWidget {
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) return;
         if ((!kIsWeb && defaultTargetPlatform == TargetPlatform.android)) {
-          ProviderScope.containerOf(context, listen: false)
-              .read(adsProvider.notifier)
-              .ensureHomeBanner();
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(adsProvider.notifier).ensureHomeBanner();
           context.go('/home');
         }
       },
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            icon: Icon(
-              Icons.home,
-              color: PRIMARY_COLOR,
-              size: 26.sp,
-            ),
+            icon: Icon(Icons.home, color: PRIMARY_COLOR, size: 26.sp),
             onPressed: () {
-              ProviderScope.containerOf(context, listen: false)
-                  .read(adsProvider.notifier)
-                  .ensureHomeBanner();
+              ProviderScope.containerOf(
+                context,
+                listen: false,
+              ).read(adsProvider.notifier).ensureHomeBanner();
               context.go('/home');
             },
           ),
@@ -86,18 +83,27 @@ class AyudaView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SettingsGroup(
+                  title: "Wiki",
+                  children: [
+                    AyudaRowWidget(
+                      title: "Consultar la Wiki",
+                      subtitle: "Documentación completa y buscable de todas las funciones de la app, sin conexión.",
+                      onTap: () => context.push('/wiki'),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10.h),
+                SettingsGroup(
                   title: "Tutorial",
                   children: [
                     AyudaRowWidget(
                       title: "Resumen",
-                      subtitle:
-                          "Presiona aquí para ver el resumen que aparece la primera vez que instalas la aplicacion.",
+                      subtitle: "Presiona aquí para ver el resumen que aparece la primera vez que instalas la aplicacion.",
                       onTap: () => context.push('/boarding'),
                     ),
                     AyudaRowWidget(
                       title: "Videotutoriales",
-                      subtitle:
-                          "Aquí podrás ver videotutoriales para ver ejemplos de uso de la aplicación.",
+                      subtitle: "Aquí podrás ver videotutoriales para ver ejemplos de uso de la aplicación.",
                       onTap: () => context.push('/videotutoriales'),
                     ),
                   ],
@@ -108,8 +114,7 @@ class AyudaView extends StatelessWidget {
                   children: [
                     AyudaRowWidget(
                       title: "Enviar Feedback",
-                      subtitle:
-                          "Sugiera sus comentarios y solicitudes para que esta aplicación sea imprescindible para usted",
+                      subtitle: "Sugiera sus comentarios y solicitudes para que esta aplicación sea imprescindible para usted",
                       onTap: () => _giveFeedbackClicked(context),
                     ),
                     AyudaRowWidget(
@@ -125,14 +130,12 @@ class AyudaView extends StatelessWidget {
                   children: [
                     AyudaRowWidget(
                       title: "Email",
-                      subtitle:
-                          "Contacta con nosotros por email para cualquier duda, sugerencia o reportar algun error.",
+                      subtitle: "Contacta con nosotros por email para cualquier duda, sugerencia o reportar algun error.",
                       onTap: () => _launchGmail(),
                     ),
                     AyudaRowWidget(
                       title: "Twitter",
-                      subtitle:
-                          "Síguenos para conocer todas las novedades o comunícate con nosotros a través de Twitter",
+                      subtitle: "Síguenos para conocer todas las novedades o comunícate con nosotros a través de Twitter",
                       onTap: () => _launchTwitter(),
                     ),
                   ],

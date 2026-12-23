@@ -26,6 +26,7 @@ import '../modules/notas/views/alarmas/views/alarmas_view.dart';
 import '../modules/ayuda/views/ayuda_view.dart';
 import '../modules/ayuda/views/pages/videotutoriales/views/videotutoriales_view.dart';
 import '../modules/ayuda/views/pages/videotutoriales/views/widgets/video_view.dart';
+import '../modules/ayuda/wiki/wiki_screen.dart';
 import '../modules/informes/views/informes_view.dart';
 import '../modules/festivos/views/festivos_screen.dart';
 import '../modules/tiempo/views/tiempo_screen.dart';
@@ -149,6 +150,12 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => LogConsole(dark: true),
     ),
     GoRoute(path: '/ayuda', builder: (context, state) => const AyudaView()),
+    GoRoute(path: '/wiki', builder: (context, state) => const WikiScreen()),
+    GoRoute(
+      path: '/wiki/:id',
+      builder: (context, state) =>
+          WikiEntryScreen(entryId: state.pathParameters['id'] ?? ''),
+    ),
     GoRoute(
       path: '/videotutoriales',
       builder: (context, state) => const VideotutorialesView(),

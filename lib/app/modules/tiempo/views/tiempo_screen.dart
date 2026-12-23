@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../providers/weather_provider.dart';
 import '../services/weather_service.dart';
+import '../../ayuda/wiki/wiki_screen.dart';
 
 class TiempoScreen extends ConsumerStatefulWidget {
   const TiempoScreen({super.key});
@@ -71,6 +72,11 @@ class _TiempoScreenState extends ConsumerState<TiempoScreen> {
         ),
         title: const Text('El tiempo'),
         actions: [
+          IconButton(
+            tooltip: 'Ayuda de esta pantalla',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () => openWikiEntry(context, 'tiempo'),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Actualizar',

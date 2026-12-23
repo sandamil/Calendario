@@ -46,121 +46,138 @@ class VideotutorialesView extends StatelessWidget {
       body: Container(
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
         child: SingleChildScrollView(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Card(
-              margin: EdgeInsets.only(bottom: 12.h),
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .4))),
-              color: Theme.of(context).colorScheme.surface,
-              child: VideotutorialesViewGroup(
-                title: "Pantalla principal",
-                children: [
-                  VideotutorialesRowWidget(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Card(
+                margin: EdgeInsets.only(bottom: 12.h),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20.r),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant
+                        .withValues(alpha: .4),
+                  ),
+                ),
+                color: Theme.of(context).colorScheme.surface,
+                child: VideotutorialesViewGroup(
+                  title: "Pantalla principal",
+                  children: [
+                    VideotutorialesRowWidget(
                       title: "Inicio",
                       subtitle:
                           "Video donde podrás ver alguna de las funciones de la pantalla principal. "
                           "Acceso a menu, Calendario anterior, uso de calendario, etc..",
                       onTap: () => context.push('/videotutoriales/${_urlHome}'),
-                      id: _urlHome),
-                ],
+                      id: _urlHome,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Card(
-              color: MyColors.menuCardBackgroundDark,
-              child: VideotutorialesViewGroup(
-                title: "Cuadrantes",
-                children: [
-                  VideotutorialesRowWidget(
+              Card(
+                color: MyColors.menuCardBackgroundDark,
+                child: VideotutorialesViewGroup(
+                  title: "Cuadrantes",
+                  children: [
+                    VideotutorialesRowWidget(
                       title: "Crear Cuadrantes",
-                      subtitle:
-                          "Video mostrando como crear un cuadrante para marcar los días de trabajo en el calendario.",
-                      onTap: () =>
-                          context.push('/videotutoriales/${_urlCrearCuadrante}'),
-                      id: _urlCrearCuadrante),
-                  VideotutorialesRowWidget(
+                      subtitle: "Video mostrando como crear un cuadrante para marcar los días de trabajo en el calendario.",
+                      onTap: () => context.push(
+                        '/videotutoriales/${_urlCrearCuadrante}',
+                      ),
+                      id: _urlCrearCuadrante,
+                    ),
+                    VideotutorialesRowWidget(
                       title: "Editar un dia",
-                      subtitle:
-                          "Video mostrando como editar un día de cuadrante en el calendario.",
+                      subtitle: "Video mostrando como editar un día de cuadrante en el calendario.",
                       onTap: () =>
                           context.push('/videotutoriales/${_urlEditarUnDia}'),
-                      id: _urlEditarUnDia),
-                  VideotutorialesRowWidget(
+                      id: _urlEditarUnDia,
+                    ),
+                    VideotutorialesRowWidget(
                       title: "Editar varios dias",
-                      subtitle:
-                          "Como editar varis días juntos, sin tener que modificar de uno en uno.",
-                      onTap: () => context.push('/videotutoriales/${_urlEditarVariosDias}'),
-                      id: _urlEditarVariosDias),
-                ],
+                      subtitle: "Como editar varis días juntos, sin tener que modificar de uno en uno.",
+                      onTap: () => context.push(
+                        '/videotutoriales/${_urlEditarVariosDias}',
+                      ),
+                      id: _urlEditarVariosDias,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Card(
-              color: MyColors.menuCardBackgroundDark,
-              child: VideotutorialesViewGroup(
-                title: "Copia de Seguridad",
-                children: [
-                  VideotutorialesRowWidget(
+              Card(
+                color: MyColors.menuCardBackgroundDark,
+                child: VideotutorialesViewGroup(
+                  title: "Copia de Seguridad",
+                  children: [
+                    VideotutorialesRowWidget(
                       title: "Backup",
-                      subtitle:
-                          "Video mostrando como hacer copia de seguridad y restaurar datos de app.",
+                      subtitle: "Video mostrando como hacer copia de seguridad y restaurar datos de app.",
                       onTap: () =>
                           context.push('/videotutoriales/${_urlBackup}'),
-                      id: _urlBackup),
-                ],
+                      id: _urlBackup,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Card(
-              color: MyColors.menuCardBackgroundDark,
-              child: VideotutorialesViewGroup(
-                title: "Turnos",
-                children: [
-                  VideotutorialesRowWidget(
+              Card(
+                color: MyColors.menuCardBackgroundDark,
+                child: VideotutorialesViewGroup(
+                  title: "Turnos",
+                  children: [
+                    VideotutorialesRowWidget(
                       title: "Crear Turnos",
                       subtitle:
                           "Video mostrando como crear un turno para marcar los días en el calendario,"
                           " o crear cuadrantes con ese turno o tipo de dia.",
                       onTap: () =>
                           context.push('/videotutoriales/${_urlCrearTurno}'),
-                      id: _urlCrearTurno),
-                ],
+                      id: _urlCrearTurno,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Card(
-              color: MyColors.menuCardBackgroundDark,
-              child: VideotutorialesViewGroup(
-                title: "Notas",
-                children: [
-                  VideotutorialesRowWidget(
+              Card(
+                color: MyColors.menuCardBackgroundDark,
+                child: VideotutorialesViewGroup(
+                  title: "Notas",
+                  children: [
+                    VideotutorialesRowWidget(
                       title: "Crear Nota",
-                      subtitle:
-                          "Video general de la pantalla Notas, donde verás las principales características.",
-                      onTap: () => context.push('/videotutoriales/${_urlNotas}'),
-                      id: _urlNotas),
-                  VideotutorialesRowWidget(
+                      subtitle: "Video general de la pantalla Notas, donde verás las principales características.",
+                      onTap: () =>
+                          context.push('/videotutoriales/${_urlNotas}'),
+                      id: _urlNotas,
+                    ),
+                    VideotutorialesRowWidget(
                       title: "Filtros de busqueda",
-                      subtitle:
-                          "Video mostrando como se buscan y filtran las notas dentro de la lista de todas las notas",
+                      subtitle: "Video mostrando como se buscan y filtran las notas dentro de la lista de todas las notas",
                       onTap: () =>
                           context.push('/videotutoriales/${_urlFiltrosNotas}'),
-                      id: _urlFiltrosNotas),
-                  VideotutorialesRowWidget(
+                      id: _urlFiltrosNotas,
+                    ),
+                    VideotutorialesRowWidget(
                       title: "Añadir alarma",
-                      subtitle:
-                          "Video mostrando como añadir alarma y notificacion a las notas creadas.",
+                      subtitle: "Video mostrando como añadir alarma y notificacion a las notas creadas.",
                       onTap: () =>
                           context.push('/videotutoriales/${_urlAddAlarma}'),
-                      id: _urlAddAlarma),
-                  VideotutorialesRowWidget(
+                      id: _urlAddAlarma,
+                    ),
+                    VideotutorialesRowWidget(
                       title: "Vista detalle de Nota",
                       subtitle:
                           "Video mostrando como ver cada nota en detalle, se accede, "
                           "tanto desde pantalla principal como desde Notas.",
-                      onTap: () => context.push('/videotutoriales/${_urlVistaNotaDetalle}'),
-                      id: _urlVistaNotaDetalle),
-                ],
+                      onTap: () => context.push(
+                        '/videotutoriales/${_urlVistaNotaDetalle}',
+                      ),
+                      id: _urlVistaNotaDetalle,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
