@@ -37,7 +37,7 @@ class NotasDB {
   Database? _db;
   final String databaseName = 'notas_database.db';
   final String taskTable = 'Notas';
-  static const int _version = 9;
+  static const int _version = 10;
 
   Future<Database> get db async {
     if (_db != null) {
@@ -185,6 +185,23 @@ class NotasDB {
       await db.execute(
         "ALTER TABLE $taskTable ADD COLUMN categorias TEXT NOT NULL DEFAULT '[]'",
       );
+    }
+    final systemColumns = <String, String>{
+      'systemCalendarId': 'INTEGER',
+      'systemCalendarEventId': 'TEXT',
+      'systemCalendarOccurrenceStartMs': 'INTEGER',
+      'systemCalendarTitle': 'TEXT',
+      'systemCalendarDescription': 'TEXT',
+      'systemCalendarLocation': 'TEXT',
+      'systemCalendarSourceStartMs': 'INTEGER',
+      'systemCalendarSourceEndMs': 'INTEGER',
+    };
+    for (final entry in systemColumns.entries) {
+      if (!columns.contains(entry.key)) {
+        await db.execute(
+          'ALTER TABLE $taskTable ADD COLUMN ' + entry.key + ' ' + entry.value,
+        );
+      }
     }
     await _createCategoriesTable(db);
     await _backfillMissingSyncKeys(db);
@@ -345,7 +362,10 @@ class NotasDB {
         'recurrence',
         'latitude',
         'longitude',
-        'categorias',
+        'categorias', 'systemCalendarId', 'systemCalendarEventId',
+        'systemCalendarOccurrenceStartMs', 'systemCalendarTitle',
+        'systemCalendarDescription', 'systemCalendarLocation',
+        'systemCalendarSourceStartMs', 'systemCalendarSourceEndMs',
       ],
     );
     if (maps.isNotEmpty) {

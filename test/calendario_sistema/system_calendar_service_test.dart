@@ -20,6 +20,20 @@ void main() {
       );
     });
 
+    test(
+      'occurrenceKey distinguishes calendar, provider event and occurrence',
+      () {
+        final key = SystemCalendarService.occurrenceKey(3, '42', start);
+        expect(key, '3|42|$start');
+        expect(SystemCalendarService.occurrenceKey(4, '42', start), isNot(key));
+        expect(SystemCalendarService.occurrenceKey(3, '43', start), isNot(key));
+        expect(
+          SystemCalendarService.occurrenceKey(3, '42', start + 1),
+          isNot(key),
+        );
+      },
+    );
+
     test('exportKey distingue el instante exacto', () {
       final oneMinuteLater = start + 60000;
       expect(

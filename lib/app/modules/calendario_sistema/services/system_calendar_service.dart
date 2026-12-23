@@ -132,6 +132,9 @@ abstract class SystemCalendarService {
       title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   /// Clave de deduplicación al importar: título normalizado + día.
+  static String occurrenceKey(int calendarId, String eventId, int startMs) =>
+      '$calendarId|$eventId|$startMs';
+
   static String importKey(String title, int startMs) {
     final date = DateTime.fromMillisecondsSinceEpoch(startMs);
     final day =
@@ -186,7 +189,8 @@ abstract class SystemCalendarService {
 
   /// Importa los eventos del rango como notas, evitando duplicados por
   /// título + día. Si [calendarIds] no es null, solo de esos calendarios.
-  static Future<({int imported, int skipped, int total})> importEvents({
+  static Future<({int imported, int updated, int skipped, int total})>
+  importEvents({
     required int fromMs,
     required int toMs,
     Set<int>? calendarIds,
@@ -194,44 +198,137 @@ abstract class SystemCalendarService {
     final all = await listEvents(fromMs, toMs);
     final events = calendarIds == null
         ? all
-        : all.where((event) => calendarIds.contains(event.calendarId)).toList();
-    // El calendario del sistema no ofrece categorías de usuario (solo
-    // nombre/color del calendario, que NO se convierten en categorías):
-    // toda nota importada recibe la categoría Importación. Si la nota ya
-    // existía (duplicada) no se toca, para no pisar categorías manuales.
-    final categoriaImportacion = await NotasDB.instance
-        .asegurarCategoriaImportacion();
-    final existing = await NotasDB.instance.getNotesFromDB();
-    final seen = <String>{
-      for (final note in existing)
-        if (note.startTimeMilliseconds != null)
-          importKey(note.title ?? '', note.startTimeMilliseconds!),
-    };
-    var imported = 0;
-    var skipped = 0;
+        : all.where((e) => calendarIds.contains(e.calendarId)).toList();
+    return importEventsForTesting(events: events, database: NotasDB.instance);
+  }
+
+  @visibleForTesting
+  static Future<({int imported, int updated, int skipped, int total})>
+  importEventsForTesting({
+    required List<SystemCalendarEvent> events,
+    required NotasDB database,
+  }) async {
+    final category = await database.asegurarCategoriaImportacion();
+    final existing = await database.getNotesFromDB();
+    final used = <int>{};
+    var imported = 0, updated = 0, skipped = 0;
     for (final event in events) {
-      final key = importKey(event.title, event.startMs);
-      if (!seen.add(key)) {
+      if (event.id.isEmpty) {
         skipped++;
         continue;
       }
-      await NotasDB.instance.insertNotas(
-        Task(
+      final exact = existing
+          .where(
+            (n) =>
+                n.systemCalendarId == event.calendarId &&
+                n.systemCalendarEventId == event.id &&
+                n.systemCalendarOccurrenceStartMs == event.startMs,
+          )
+          .toList();
+      Task? note;
+      var adoptedLegacy = false;
+      if (exact.length == 1) {
+        note = exact.single;
+      } else if (exact.length > 1) {
+        skipped++;
+        continue;
+      } else {
+        final sameId = existing
+            .where(
+              (n) =>
+                  n.systemCalendarId == event.calendarId &&
+                  n.systemCalendarEventId == event.id &&
+                  !used.contains(n.id),
+            )
+            .toList();
+        if (sameId.length == 1) {
+          note = sameId.single;
+        } else if (sameId.length > 1) {
+          skipped++;
+          continue;
+        } else {
+          final legacy = existing
+              .where(
+                (n) =>
+                    n.systemCalendarId == null &&
+                    n.systemCalendarEventId == null &&
+                    n.startTimeMilliseconds != null &&
+                    importKey(n.title ?? '', n.startTimeMilliseconds!) ==
+                        importKey(event.title, event.startMs) &&
+                    !used.contains(n.id),
+              )
+              .toList();
+          if (legacy.length == 1) {
+            note = legacy.single;
+            adoptedLegacy = true;
+          } else if (legacy.length > 1) {
+            skipped++;
+            continue;
+          }
+        }
+      }
+      final location = event.location?.trim().isNotEmpty == true
+          ? event.location!.trim()
+          : 'Calendario del sistema';
+      final end = event.endMs > event.startMs
+          ? event.endMs
+          : event.startMs + 3600000;
+      if (note == null) {
+        note = Task(
           title: event.title,
           notes: event.description,
-          site: (event.location != null && event.location!.trim().isNotEmpty)
-              ? event.location!.trim()
-              : 'Calendario del sistema',
-          categorias: [categoriaImportacion],
+          site: location,
+          categorias: [category],
           startTimeMilliseconds: event.startMs,
-          endTimeMilliseconds: event.endMs > event.startMs
-              ? event.endMs
-              : event.startMs + 3600000,
-        ),
-      );
-      imported++;
+          endTimeMilliseconds: end,
+        );
+        imported++;
+      } else {
+        if (note.id != null) used.add(note.id!);
+        if (!adoptedLegacy &&
+            (note.systemCalendarTitle == null ||
+                note.title == note.systemCalendarTitle))
+          note.title = event.title;
+        if (!adoptedLegacy &&
+            (note.systemCalendarDescription == null ||
+                note.notes == note.systemCalendarDescription))
+          note.notes = event.description;
+        if (!adoptedLegacy &&
+            (note.systemCalendarLocation == null ||
+                note.site == note.systemCalendarLocation))
+          note.site = location;
+        if (!adoptedLegacy &&
+            (note.systemCalendarSourceStartMs == null ||
+                note.startTimeMilliseconds == note.systemCalendarSourceStartMs))
+          note.startTimeMilliseconds = event.startMs;
+        if (!adoptedLegacy &&
+            (note.systemCalendarSourceEndMs == null ||
+                note.endTimeMilliseconds == note.systemCalendarSourceEndMs))
+          note.endTimeMilliseconds = end;
+        updated++;
+      }
+      note.systemCalendarId = event.calendarId;
+      note.systemCalendarEventId = event.id;
+      note.systemCalendarOccurrenceStartMs = event.startMs;
+      note.systemCalendarTitle = event.title;
+      note.systemCalendarDescription = event.description;
+      note.systemCalendarLocation = location;
+      note.systemCalendarSourceStartMs = event.startMs;
+      note.systemCalendarSourceEndMs = end;
+      if (note.id == null) {
+        note.id = await database.insertNotas(note);
+        if (note.id != null) used.add(note.id!);
+        existing.add(note);
+      } else {
+        await database.update(note);
+      }
     }
-    return (imported: imported, skipped: skipped, total: events.length);
+    return (
+      imported: imported,
+      updated: updated,
+      skipped: skipped,
+      total: events.length,
+    );
   }
 
   static const _autoImportKey = 'calendario_sistema_auto_import';

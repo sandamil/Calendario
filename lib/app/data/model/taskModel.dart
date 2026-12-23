@@ -78,6 +78,14 @@ class Task {
   /// Nombres de categorías asignadas a la nota (varias posibles).
   /// Campo local: no viaja en la sincronización compartida.
   List<String> categorias;
+  int? systemCalendarId;
+  String? systemCalendarEventId;
+  int? systemCalendarOccurrenceStartMs;
+  String? systemCalendarTitle;
+  String? systemCalendarDescription;
+  String? systemCalendarLocation;
+  int? systemCalendarSourceStartMs;
+  int? systemCalendarSourceEndMs;
 
   Task({
     this.id,
@@ -101,6 +109,14 @@ class Task {
     this.latitude,
     this.longitude,
     this.categorias = const [],
+    this.systemCalendarId,
+    this.systemCalendarEventId,
+    this.systemCalendarOccurrenceStartMs,
+    this.systemCalendarTitle,
+    this.systemCalendarDescription,
+    this.systemCalendarLocation,
+    this.systemCalendarSourceStartMs,
+    this.systemCalendarSourceEndMs,
   });
 
   Map<String, Object?> toMap() {
@@ -126,6 +142,14 @@ class Task {
       'latitude': latitude,
       'longitude': longitude,
       'categorias': jsonEncode(categorias),
+      'systemCalendarId': systemCalendarId,
+      'systemCalendarEventId': systemCalendarEventId,
+      'systemCalendarOccurrenceStartMs': systemCalendarOccurrenceStartMs,
+      'systemCalendarTitle': systemCalendarTitle,
+      'systemCalendarDescription': systemCalendarDescription,
+      'systemCalendarLocation': systemCalendarLocation,
+      'systemCalendarSourceStartMs': systemCalendarSourceStartMs,
+      'systemCalendarSourceEndMs': systemCalendarSourceEndMs,
     };
   }
 
@@ -142,7 +166,18 @@ class Task {
       recurrence = map['recurrence']?.toString() ?? '',
       latitude = (map['latitude'] as num?)?.toDouble(),
       longitude = (map['longitude'] as num?)?.toDouble(),
-      categorias = decodeCategorias(map['categorias']) {
+      categorias = decodeCategorias(map['categorias']),
+      systemCalendarId = (map['systemCalendarId'] as num?)?.toInt(),
+      systemCalendarEventId = map['systemCalendarEventId']?.toString(),
+      systemCalendarOccurrenceStartMs =
+          (map['systemCalendarOccurrenceStartMs'] as num?)?.toInt(),
+      systemCalendarTitle = map['systemCalendarTitle']?.toString(),
+      systemCalendarDescription = map['systemCalendarDescription']?.toString(),
+      systemCalendarLocation = map['systemCalendarLocation']?.toString(),
+      systemCalendarSourceStartMs = (map['systemCalendarSourceStartMs'] as num?)
+          ?.toInt(),
+      systemCalendarSourceEndMs = (map['systemCalendarSourceEndMs'] as num?)
+          ?.toInt() {
     id = map['id'];
     title = map['title'];
     site = map['site'];
@@ -185,7 +220,18 @@ class Task {
       recurrence = json['recurrence']?.toString() ?? '',
       latitude = (json['latitude'] as num?)?.toDouble(),
       longitude = (json['longitude'] as num?)?.toDouble(),
-      categorias = decodeCategorias(json['categorias']);
+      categorias = decodeCategorias(json['categorias']),
+      systemCalendarId = (json['systemCalendarId'] as num?)?.toInt(),
+      systemCalendarEventId = json['systemCalendarEventId']?.toString(),
+      systemCalendarOccurrenceStartMs =
+          (json['systemCalendarOccurrenceStartMs'] as num?)?.toInt(),
+      systemCalendarTitle = json['systemCalendarTitle']?.toString(),
+      systemCalendarDescription = json['systemCalendarDescription']?.toString(),
+      systemCalendarLocation = json['systemCalendarLocation']?.toString(),
+      systemCalendarSourceStartMs =
+          (json['systemCalendarSourceStartMs'] as num?)?.toInt(),
+      systemCalendarSourceEndMs = (json['systemCalendarSourceEndMs'] as num?)
+          ?.toInt();
 
   Map<String, dynamic> toJson() {
     return {
@@ -209,6 +255,14 @@ class Task {
       'latitude': latitude,
       'longitude': longitude,
       'categorias': categorias,
+      'systemCalendarId': systemCalendarId,
+      'systemCalendarEventId': systemCalendarEventId,
+      'systemCalendarOccurrenceStartMs': systemCalendarOccurrenceStartMs,
+      'systemCalendarTitle': systemCalendarTitle,
+      'systemCalendarDescription': systemCalendarDescription,
+      'systemCalendarLocation': systemCalendarLocation,
+      'systemCalendarSourceStartMs': systemCalendarSourceStartMs,
+      'systemCalendarSourceEndMs': systemCalendarSourceEndMs,
     };
   }
 
