@@ -8,7 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// Reordena [nombres] según los índices de un ReorderableListView.
+/// Reordena [nombres] moviendo el elemento de [oldIndex] a [newIndex]
+/// (convención: si newIndex > oldIndex, el índice destino ya cuenta
+/// con la extracción previa, como en ReorderableListView).
 List<String> reorderCategoryNames(
   List<String> nombres,
   int oldIndex,
@@ -30,13 +32,12 @@ List<String> reorderCategoryNames(
 /// - Las categorías y «Sin categoría» van en la ruleta horizontal:
 ///   las categorías se reordenan con pulsación larga y arrastre;
 ///   «Sin categoría» siempre es el último elemento de la ruleta
-///   (se desplaza con ella, pero no se arrastra ni se reordena).
+///   (se desplaza con ella, no se arrastra; soltar encima mueve al final).
 /// - El orden elegido se guarda y sobrevive al reinicio; el
-///   desplazamiento horizontal normal no activa el arrastre.
+///   desplazamiento horizontal normal no activa el arrastre (hace falta
+///   mantener pulsado antes de mover).
 class CategoryFilterRow extends ConsumerWidget {
   const CategoryFilterRow({super.key});
-
-  static const _sinCategoriaKey = '__sin_categoria__';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,7 +47,35 @@ class CategoryFilterRow extends ConsumerWidget {
     final filtro = state.categoriaFiltro;
     final nombres = [for (final c in state.categorias) c.nombre];
 
-    ChoiceChip compactChip({
+    Future<void> persistirOrden(List<String> nuevoOrden) async {
+      await NotasDB.instance.setCategoriasOrden(nuevoOrden);
+      // Recarga categorías conservando el filtro elegido.
+      unawaited(notifier.reload());
+    }
+
+    void moverA(String desde, String destino) {
+      final oldIndex = nombres.indexOf(desde);
+      final newIndex = nombres.indexOf(destino);
+      if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
+      persistirOrden(
+        reorderCategoryNames(
+          nombres,
+          oldIndex,
+          oldIndex < newIndex ? newIndex + 1 : newIndex,
+        ),
+      );
+    }
+
+    void moverAlFinal(String desde) {
+      if (!nombres.contains(desde)) return;
+      persistirOrden([
+        for (final nombre in nombres)
+          if (nombre != desde) nombre,
+        desde,
+      ]);
+    }
+
+    Widget chip({
       required String label,
       required bool selected,
       required VoidCallback onSelected,
@@ -81,11 +110,25 @@ class CategoryFilterRow extends ConsumerWidget {
       );
     }
 
+    Widget categoriaChip(CategoriaNota categoria) => chip(
+      label: categoria.nombre,
+      color: categoria.color,
+      selected: filtro == categoria.nombre,
+      onSelected: () => notifier.setCategoriaFiltro(categoria.nombre),
+    );
+
+    Widget sinCategoriaChip() => chip(
+      label: 'Sin categoría',
+      icon: Icons.label_off_outlined,
+      selected: filtro == '',
+      onSelected: () => notifier.setCategoriaFiltro(''),
+    );
+
     return Padding(
       padding: EdgeInsets.only(top: 8.h),
       child: Row(
         children: [
-          compactChip(
+          chip(
             label: 'Todas',
             icon: Icons.apps_rounded,
             selected: filtro == null,
@@ -93,52 +136,41 @@ class CategoryFilterRow extends ConsumerWidget {
           ),
           SizedBox(width: 6.w),
           Expanded(
-            child: SizedBox(
-              height: 36.h,
-              child: ReorderableListView.builder(
-                scrollDirection: Axis.horizontal,
-                buildDefaultDragHandles: false,
-                // En móvil el arrastre arranca con pulsación larga; el
-                // desplazamiento horizontal inmediato no lo activa.
-                itemCount: state.categorias.length + 1,
-                onReorder: (oldIndex, newIndex) async {
-                  // «Sin categoría» (último) no se arrastra.
-                  if (oldIndex >= nombres.length) return;
-                  final nuevoOrden = reorderCategoryNames(
-                    nombres,
-                    oldIndex,
-                    newIndex.clamp(0, nombres.length),
-                  );
-                  await NotasDB.instance.setCategoriasOrden(nuevoOrden);
-                  // Recarga categorías conservando el filtro elegido.
-                  unawaited(notifier.reload());
-                },
-                itemBuilder: (context, index) {
-                  if (index >= state.categorias.length) {
-                    return Padding(
-                      key: const ValueKey(_sinCategoriaKey),
-                      padding: EdgeInsets.only(right: 4.w),
-                      child: compactChip(
-                        label: 'Sin categoría',
-                        icon: Icons.label_off_outlined,
-                        selected: filtro == '',
-                        onSelected: () => notifier.setCategoriaFiltro(''),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final categoria in state.categorias) ...[
+                    LongPressDraggable<String>(
+                      data: categoria.nombre,
+                      axis: Axis.horizontal,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: categoriaChip(categoria),
                       ),
-                    );
-                  }
-                  final CategoriaNota categoria = state.categorias[index];
-                  return Padding(
-                    key: ValueKey(categoria.nombre),
-                    padding: EdgeInsets.only(right: 6.w),
-                    child: compactChip(
-                      label: categoria.nombre,
-                      color: categoria.color,
-                      selected: filtro == categoria.nombre,
-                      onSelected: () =>
-                          notifier.setCategoriaFiltro(categoria.nombre),
+                      childWhenDragging: Opacity(
+                        opacity: .35,
+                        child: categoriaChip(categoria),
+                      ),
+                      child: DragTarget<String>(
+                        onWillAcceptWithDetails: (details) =>
+                            details.data != categoria.nombre,
+                        onAcceptWithDetails: (details) =>
+                            moverA(details.data, categoria.nombre),
+                        builder: (context, candidate, rejected) =>
+                            categoriaChip(categoria),
+                      ),
                     ),
-                  );
-                },
+                    SizedBox(width: 6.w),
+                  ],
+                  DragTarget<String>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) =>
+                        moverAlFinal(details.data),
+                    builder: (context, candidate, rejected) =>
+                        sinCategoriaChip(),
+                  ),
+                ],
               ),
             ),
           ),
