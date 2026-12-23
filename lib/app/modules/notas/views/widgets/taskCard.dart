@@ -164,19 +164,6 @@ class TaskCard extends ConsumerWidget {
                               icon: Icons.schedule_rounded,
                               text: DateFormat('HH:mm').format(start),
                             ),
-                            if ((noteData.site ?? '').trim().isNotEmpty)
-                              GestureDetector(
-                                onTap: () => showNavigationOptions(
-                                  context,
-                                  text: noteData.site,
-                                  latitude: noteData.latitude,
-                                  longitude: noteData.longitude,
-                                ),
-                                child: _NoteMeta(
-                                  icon: Icons.location_on_outlined,
-                                  text: noteData.site!.trim(),
-                                ),
-                              ),
                             if (noteData.isAlarmaCreated == true)
                               const _NoteMeta(
                                 icon: Icons.notifications_active_outlined,
@@ -191,6 +178,42 @@ class TaskCard extends ConsumerWidget {
                               ),
                           ],
                         ),
+                        // Ubicación en su propia fila a ancho completo:
+                        // dentro del Wrap el espacio restante en la línea
+                        // puede ser menor que el icono y desbordar.
+                        if ((noteData.site ?? '').trim().isNotEmpty) ...[
+                          SizedBox(height: 4.h),
+                          GestureDetector(
+                            onTap: () => showNavigationOptions(
+                              context,
+                              text: noteData.site,
+                              latitude: noteData.latitude,
+                              longitude: noteData.longitude,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 13.sp,
+                                  color: text.withValues(alpha: .58),
+                                ),
+                                SizedBox(width: 4.w),
+                                Flexible(
+                                  child: Text(
+                                    noteData.site!.trim(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: text.withValues(alpha: .58),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -291,9 +314,16 @@ class _NoteMeta extends StatelessWidget {
       children: [
         Icon(icon, size: 13.sp, color: color),
         SizedBox(width: 4.w),
-        Text(
-          text,
-          style: TextStyle(fontSize: 11.sp, color: color),
+        // Flexible + elipsis: sin esto, textos largos (ubicaciones)
+        // desbordan la tarjeta con un RenderFlex overflow.
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
+            style: TextStyle(fontSize: 11.sp, color: color),
+          ),
         ),
       ],
     );
