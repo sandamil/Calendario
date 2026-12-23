@@ -45,6 +45,11 @@ void main() {
     expect(completada.isCompleted, isTrue);
     final reread = await db.select(id);
     expect(reread.isCompleted, isTrue);
+
+    // Persiste al cerrar y reabrir la base de datos (como al reiniciar).
+    await db.close();
+    final reopened = await db.select(id);
+    expect(reopened.isCompleted, isTrue);
     // select() no debe perder la recurrencia (regresión).
     expect(reread.recurrence, 'weekly');
   });

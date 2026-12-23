@@ -135,6 +135,14 @@ class AjustesView extends ConsumerWidget {
                   onPressed: () => context.push('/eventos'),
                 ),
                 SettingTile(
+                  icon: const Icon(Icons.category_outlined, size: 20),
+                  btnText: LocalizationService.translate(
+                    'Categorías',
+                    Localizations.localeOf(context),
+                  ),
+                  onPressed: () => context.push('/categorias'),
+                ),
+                SettingTile(
                   icon: const Icon(Icons.calendar_month_outlined, size: 20),
                   btnText: LocalizationService.translate(
                     'Calendario del sistema',

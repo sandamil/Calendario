@@ -1,3 +1,52 @@
+import 'dart:convert';
+
+/// Categoría de nota definida por el usuario (nombre único + color ARGB).
+class CategoriaNota {
+  final int? id;
+  final String nombre;
+  final int color;
+
+  const CategoriaNota({this.id, required this.nombre, required this.color});
+
+  static const defaultColor = 0xFF607D8B;
+
+  CategoriaNota copyWith({String? nombre, int? color}) => CategoriaNota(
+    id: id,
+    nombre: nombre ?? this.nombre,
+    color: color ?? this.color,
+  );
+}
+
+List<String> decodeCategorias(dynamic value) {
+  if (value == null) return const [];
+  if (value is List) {
+    return [
+      for (final item in value)
+        if (item.toString().trim().isNotEmpty) item.toString().trim(),
+    ];
+  }
+  final text = value.toString().trim();
+  if (text.isEmpty) return const [];
+  if (text.startsWith('[')) {
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is List) {
+        return [
+          for (final item in decoded)
+            if (item.toString().trim().isNotEmpty) item.toString().trim(),
+        ];
+      }
+    } catch (_) {
+      return const [];
+    }
+    return const [];
+  }
+  return [
+    for (final part in text.split(','))
+      if (part.trim().isNotEmpty) part.trim(),
+  ];
+}
+
 class Task {
   int? id;
   String? title;
@@ -26,6 +75,10 @@ class Task {
   double? latitude;
   double? longitude;
 
+  /// Nombres de categorías asignadas a la nota (varias posibles).
+  /// Campo local: no viaja en la sincronización compartida.
+  List<String> categorias;
+
   Task({
     this.id,
     this.title,
@@ -47,6 +100,7 @@ class Task {
     this.recurrence = '',
     this.latitude,
     this.longitude,
+    this.categorias = const [],
   });
 
   Map<String, Object?> toMap() {
@@ -71,6 +125,7 @@ class Task {
       'recurrence': recurrence,
       'latitude': latitude,
       'longitude': longitude,
+      'categorias': jsonEncode(categorias),
     };
   }
 
@@ -86,7 +141,8 @@ class Task {
           map['isCompleted'].toString() == '1',
       recurrence = map['recurrence']?.toString() ?? '',
       latitude = (map['latitude'] as num?)?.toDouble(),
-      longitude = (map['longitude'] as num?)?.toDouble() {
+      longitude = (map['longitude'] as num?)?.toDouble(),
+      categorias = decodeCategorias(map['categorias']) {
     id = map['id'];
     title = map['title'];
     site = map['site'];
@@ -128,7 +184,8 @@ class Task {
       isCompleted = json['isCompleted'] == 1 || json['isCompleted'] == true,
       recurrence = json['recurrence']?.toString() ?? '',
       latitude = (json['latitude'] as num?)?.toDouble(),
-      longitude = (json['longitude'] as num?)?.toDouble();
+      longitude = (json['longitude'] as num?)?.toDouble(),
+      categorias = decodeCategorias(json['categorias']);
 
   Map<String, dynamic> toJson() {
     return {
@@ -151,6 +208,7 @@ class Task {
       'recurrence': recurrence,
       'latitude': latitude,
       'longitude': longitude,
+      'categorias': categorias,
     };
   }
 

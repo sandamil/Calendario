@@ -30,6 +30,7 @@ import '../modules/informes/views/informes_view.dart';
 import '../modules/festivos/views/festivos_screen.dart';
 import '../modules/tiempo/views/tiempo_screen.dart';
 import '../modules/calendario_sistema/views/calendario_sistema_view.dart';
+import '../modules/notas/views/categorias_screen.dart';
 import '../modules/sync/views/account_view.dart';
 import '../modules/sync/views/sync_view.dart';
 import '../modules/rewards/views/rewards_view.dart';
@@ -95,6 +96,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/calendario-sistema',
       builder: (context, state) => const CalendarioSistemaView(),
+    ),
+    GoRoute(
+      path: '/categorias',
+      builder: (context, state) => const CategoriasScreen(),
     ),
     GoRoute(
       path: '/crear-turno',

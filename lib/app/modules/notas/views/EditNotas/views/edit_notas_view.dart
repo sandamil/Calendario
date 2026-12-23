@@ -3,6 +3,7 @@ import 'package:calendario2/app/modules/notas/providers/edit_nota_provider.dart'
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
 import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
+import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
@@ -307,6 +308,11 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                       onPicked: notifier.applyUbicacion,
                     ),
                   ),
+                ),
+                SizedBox(height: 8.h),
+                CategoryChipsSelector(
+                  selected: state.categorias,
+                  onChanged: notifier.setCategorias,
                 ),
                 SizedBox(height: 8.h),
                 _buildGeneralFormField(notifier.notes, 'Observaciones', 8),

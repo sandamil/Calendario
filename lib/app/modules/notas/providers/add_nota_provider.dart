@@ -18,6 +18,7 @@ class AddNotaState {
   final String notificationMode;
   final bool alarmaCreada;
   final String recurrence;
+  final List<String> categorias;
   final double? latitude;
   final double? longitude;
   final DateTime alarmTime;
@@ -34,6 +35,7 @@ class AddNotaState {
     required this.alarmaCreada,
     required this.alarmTime,
     this.recurrence = '',
+    this.categorias = const [],
     this.latitude,
     this.longitude,
     required this.alarmaHora,
@@ -49,6 +51,7 @@ class AddNotaState {
     String? notificationMode,
     bool? alarmaCreada,
     String? recurrence,
+    List<String>? categorias,
     Object? latitude = _noCoordinateChange,
     Object? longitude = _noCoordinateChange,
     DateTime? alarmTime,
@@ -64,6 +67,7 @@ class AddNotaState {
       notificationMode: notificationMode ?? this.notificationMode,
       alarmaCreada: alarmaCreada ?? this.alarmaCreada,
       recurrence: recurrence ?? this.recurrence,
+      categorias: categorias ?? this.categorias,
       latitude: identical(latitude, _noCoordinateChange)
           ? this.latitude
           : latitude as double?,
@@ -190,6 +194,20 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
     );
   }
 
+  void setCategorias(List<String> categorias) {
+    state = state.copyWith(categorias: List.unmodifiable(categorias));
+  }
+
+  void toggleCategoria(String nombre) {
+    final actuales = List<String>.from(state.categorias);
+    if (actuales.contains(nombre)) {
+      actuales.remove(nombre);
+    } else {
+      actuales.add(nombre);
+    }
+    setCategorias(actuales);
+  }
+
   /// Al escribir manualmente se pierden las coordenadas anteriores.
   void limpiarCoordenadas() {
     if (state.latitude == null && state.longitude == null) return;
@@ -270,6 +288,7 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
         alarmaActivadaString: currentState.alarmaActivadaString,
         isAlarmaCreated: currentState.alarmaCreada,
         recurrence: currentState.recurrence,
+        categorias: currentState.categorias,
         latitude: currentState.latitude,
         longitude: currentState.longitude,
       );

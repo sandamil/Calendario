@@ -1,6 +1,7 @@
 import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
 import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
+import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,6 +88,11 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                   longitude: state.longitude,
                   onPicked: notifier.applyUbicacion,
                 ),
+              ),
+              SizedBox(height: 10.h),
+              CategoryChipsSelector(
+                selected: state.categorias,
+                onChanged: notifier.setCategorias,
               ),
               SizedBox(height: 10.h),
               _field(

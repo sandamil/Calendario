@@ -55,10 +55,12 @@ void main() {
       'id': 5,
       'name': 'Fiestas en España',
       'accountType': 'com.google',
+      'color': 0xFF2196F3,
     });
     expect(info.id, 5);
     expect(info.name, 'Fiestas en España');
     expect(info.accountType, 'com.google');
+    expect(info.color, 0xFF2196F3);
   });
 
   group('importación: periodos y calendarios de festivos', () {

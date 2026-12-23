@@ -144,6 +144,14 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
+                      secondary: Container(
+                        width: 14.w,
+                        height: 14.w,
+                        decoration: BoxDecoration(
+                          color: Color(calendar.color ?? 0xFF607D8B),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
                       title: Text(calendar.name),
                       value: selected.contains(calendar.id),
                       onChanged: (checked) {
@@ -287,10 +295,11 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
         from.millisecondsSinceEpoch,
         to.millisecondsSinceEpoch,
       );
-      final seen = <String>{
+      final existingByKey = <String, SystemCalendarEvent>{
         for (final event in events)
-          SystemCalendarService.exportKey(event.title, event.startMs),
+          SystemCalendarService.exportKey(event.title, event.startMs): event,
       };
+      final seen = existingByKey.keys.toSet();
       final notes = await NotasDB.instance.getNotesFromDB();
       final occurrences = RecurrenceService.expandAll(
         notes.where((note) => !note.isCompleted),
@@ -298,30 +307,44 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
         to,
       );
       var created = 0;
-      var skipped = 0;
+      var updated = 0;
       for (final occurrence in occurrences) {
         final startMs = occurrence.startTimeMilliseconds;
         if (startMs == null) continue;
         final title = (occurrence.title ?? '').trim();
         if (title.isEmpty) continue;
+        final endMs = occurrence.endTimeMilliseconds ?? startMs + 3600000;
         final key = SystemCalendarService.exportKey(title, startMs);
-        if (!seen.add(key)) {
-          skipped++;
+        final existente = existingByKey[key];
+        if (existente != null && seen.contains(key)) {
+          // Ya hay un evento equivalente: se edita en el sistema en vez
+          // de duplicarlo (si la plataforma lo permite).
+          seen.remove(key);
+          final ok = await SystemCalendarService.updateEvent(
+            id: existente.id,
+            title: title,
+            description: occurrence.notes,
+            location: occurrence.site,
+            startMs: startMs,
+            endMs: endMs,
+          );
+          if (ok) updated++;
           continue;
         }
+        if (!seen.add(key)) continue;
         final id = await SystemCalendarService.createEvent(
           title: title,
           description: occurrence.notes,
           location: occurrence.site,
           startMs: startMs,
-          endMs: occurrence.endTimeMilliseconds ?? startMs + 3600000,
+          endMs: endMs,
         );
         if (id != null) created++;
       }
       setState(
         () => _message =
             'Exportadas $created notas al calendario del sistema '
-            '($skipped ya estaban allí).',
+            'y actualizadas $updated ya existentes.',
       );
     } catch (error) {
       setState(() => _message = 'Error al exportar: $error');

@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'widgets/button_row_view.dart';
+import 'widgets/category_filter_row.dart';
 import 'widgets/taskCard.dart';
 
 class NotasListView extends ConsumerStatefulWidget {
@@ -85,7 +87,9 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
     final tasks = IcsService.importTasks(utf8.decode(bytes));
     if (tasks.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se encontró ningún evento en el fichero')),
+        const SnackBar(
+          content: Text('No se encontró ningún evento en el fichero'),
+        ),
       );
       return;
     }
@@ -95,9 +99,9 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
     await ref.read(notasListProvider.notifier).reload();
     await ref.read(notasProvider.notifier).reload();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Importadas ${tasks.length} notas')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Importadas ${tasks.length} notas')));
   }
 
   @override
@@ -134,16 +138,18 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
       });
     }
 
-    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final isAndroid =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
     return PopScope(
       canPop: !isAndroid,
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) return;
         if (isAndroid) {
-          ProviderScope.containerOf(context, listen: false)
-              .read(adsProvider.notifier)
-              .ensureHomeBanner();
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(adsProvider.notifier).ensureHomeBanner();
           context.go('/home');
         }
       },
@@ -152,9 +158,10 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
           leading: IconButton(
             icon: Icon(Icons.home, color: PRIMARY_COLOR, size: 26.sp),
             onPressed: () {
-              ProviderScope.containerOf(context, listen: false)
-                  .read(adsProvider.notifier)
-                  .ensureHomeBanner();
+              ProviderScope.containerOf(
+                context,
+                listen: false,
+              ).read(adsProvider.notifier).ensureHomeBanner();
               context.go('/home');
             },
           ),
@@ -207,10 +214,7 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
               key: state.tutorialVisible
                   ? tutorialController.keyNotasListAyuda
                   : widget.key,
-              icon: const AppIcon(
-                AppIcons.informacion,
-                color: Colors.green,
-              ),
+              icon: const AppIcon(AppIcons.informacion, color: Colors.green),
               tooltip: '',
               onPressed: () {
                 notifier.setTutorialVisible(true);
@@ -229,7 +233,9 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
         ),
         floatingActionButton: FloatingActionButton.extended(
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.r)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18.r),
+          ),
           backgroundColor: PRIMARY_COLOR,
           foregroundColor: Colors.white,
           onPressed: () => context.push('/add-notas'),
@@ -249,18 +255,49 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
             child: Column(
               children: [
                 const ButtonRowView(),
+                const CategoryFilterRow(),
                 const ImportantIndicatorTextView(),
                 SizedBox(height: 6.h),
                 if (state.notas.isEmpty)
                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48.h, horizontal: 18.w),
+                    padding: EdgeInsets.symmetric(
+                      vertical: 48.h,
+                      horizontal: 18.w,
+                    ),
                     child: Column(
                       children: [
-                        Container(width: 68.w, height: 68.w, decoration: BoxDecoration(color: PRIMARY_COLOR.withValues(alpha: .14), borderRadius: BorderRadius.circular(22.r)), child: Icon(Icons.sticky_note_2_outlined, color: PRIMARY_COLOR, size: 34.sp)),
+                        Container(
+                          width: 68.w,
+                          height: 68.w,
+                          decoration: BoxDecoration(
+                            color: PRIMARY_COLOR.withValues(alpha: .14),
+                            borderRadius: BorderRadius.circular(22.r),
+                          ),
+                          child: Icon(
+                            Icons.sticky_note_2_outlined,
+                            color: PRIMARY_COLOR,
+                            size: 34.sp,
+                          ),
+                        ),
                         SizedBox(height: 14.h),
-                        Text('Aún no tienes notas', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+                        Text(
+                          'Aún no tienes notas',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w800,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
                         SizedBox(height: 6.h),
-                        Text('Crea una nota para no olvidar nada importante.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.sp, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .62))),
+                        Text(
+                          'Crea una nota para no olvidar nada importante.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: .62),
+                          ),
+                        ),
                       ],
                     ),
                   )

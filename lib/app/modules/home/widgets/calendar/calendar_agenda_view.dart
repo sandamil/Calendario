@@ -483,15 +483,21 @@ class CalendarAgendaView extends ConsumerWidget {
                   padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 4.h),
                   child: Row(
                     children: [
-                      const Spacer(),
-                      Text(
-                        'Nueva nota',
-                        style: TextStyle(
-                          fontSize: 17.sp,
-                          fontWeight: FontWeight.w800,
+                      IconButton(
+                        tooltip: 'Cerrar',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      Expanded(
+                        child: Text(
+                          'Nueva nota',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 17.sp,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       TextButton(
                         onPressed: () => noteKey.currentState?.save(),
                         child: const Text('Añadir'),

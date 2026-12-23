@@ -4,6 +4,7 @@ import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
 import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
+import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/modules/notas/views/alarmas/views/widget/alarmTile.dart';
@@ -185,6 +186,11 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                         longitude: ref.read(addNotaProvider).longitude,
                         onPicked: notaNotifier.applyUbicacion,
                       ),
+                    ),
+                    SizedBox(height: 8.h),
+                    CategoryChipsSelector(
+                      selected: notaState.categorias,
+                      onChanged: notaNotifier.setCategorias,
                     ),
                     SizedBox(height: 4.h),
                     _buildGeneralFormField(

@@ -39,6 +39,16 @@ class MainActivity : FlutterActivity() {
                             ),
                         )
                         "listCalendars" -> result.success(listCalendars())
+                        "updateEvent" -> result.success(
+                            updateEvent(
+                                call.argument<String>("id") ?: "",
+                                call.argument<String>("title") ?: "",
+                                call.argument<String>("description"),
+                                call.argument<String>("location"),
+                                call.argument<Number>("startMs")?.toLong() ?: 0L,
+                                call.argument<Number>("endMs")?.toLong() ?: 0L,
+                            ),
+                        )
                         "createEvent" -> result.success(
                             createEvent(
                                 call.argument<String>("title") ?: "",
@@ -127,6 +137,7 @@ class MainActivity : FlutterActivity() {
             CalendarContract.Calendars.NAME,
             CalendarContract.Calendars.ACCOUNT_TYPE,
             CalendarContract.Calendars.VISIBLE,
+            CalendarContract.Calendars.CALENDAR_COLOR,
         )
         val calendars = mutableListOf<Map<String, Any?>>()
         contentResolver.query(
@@ -143,6 +154,7 @@ class MainActivity : FlutterActivity() {
                         "id" to cursor.getInt(0),
                         "name" to (if (cursor.isNull(1)) "Calendario" else cursor.getString(1)),
                         "accountType" to (if (cursor.isNull(2)) null else cursor.getString(2)),
+                        "color" to cursor.getInt(4),
                     ),
                 )
             }
@@ -191,6 +203,27 @@ class MainActivity : FlutterActivity() {
         }
         val uri = contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
         return uri?.lastPathSegment
+    }
+
+    private fun updateEvent(
+        id: String,
+        title: String,
+        description: String?,
+        location: String?,
+        startMs: Long,
+        endMs: Long,
+    ): Boolean {
+        if (id.isBlank() || title.isBlank() || startMs <= 0L) return false
+        val values = ContentValues().apply {
+            put(CalendarContract.Events.TITLE, title)
+            put(CalendarContract.Events.DESCRIPTION, description ?: "")
+            put(CalendarContract.Events.EVENT_LOCATION, location ?: "")
+            put(CalendarContract.Events.DTSTART, startMs)
+            put(CalendarContract.Events.DTEND, if (endMs > startMs) endMs else startMs + 3600000L)
+            put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+        }
+        val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id.toLongOrNull() ?: return false)
+        return contentResolver.update(uri, values, null, null) > 0
     }
 
     private companion object {

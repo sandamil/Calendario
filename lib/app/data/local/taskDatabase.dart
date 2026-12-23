@@ -36,7 +36,7 @@ class NotasDB {
   Database? _db;
   final String databaseName = 'notas_database.db';
   final String taskTable = 'Notas';
-  static const int _version = 8;
+  static const int _version = 9;
 
   Future<Database> get db async {
     if (_db != null) {
@@ -109,8 +109,20 @@ class NotasDB {
       'syncRevision INTEGER NOT NULL DEFAULT 0, '
       'isCompleted INTEGER NOT NULL DEFAULT 0, '
       'recurrence TEXT NOT NULL DEFAULT \'\', '
-      'latitude REAL, longitude REAL)',
+      'latitude REAL, longitude REAL, '
+      'categorias TEXT NOT NULL DEFAULT \'[]\')',
     );
+    await _createCategoriesTable(db);
+  }
+
+  Future<void> _createCategoriesTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS Categorias(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL UNIQUE,
+        color INTEGER NOT NULL
+      )
+    ''');
   }
 
   // Asegura las columnas necesarias tanto en actualizaciones como al abrir.
@@ -168,6 +180,12 @@ class NotasDB {
     if (!columns.contains('longitude')) {
       await db.execute('ALTER TABLE $taskTable ADD COLUMN longitude REAL');
     }
+    if (!columns.contains('categorias')) {
+      await db.execute(
+        "ALTER TABLE $taskTable ADD COLUMN categorias TEXT NOT NULL DEFAULT '[]'",
+      );
+    }
+    await _createCategoriesTable(db);
     await _backfillMissingSyncKeys(db);
     await _ensureSyncInfrastructure(db);
   }
@@ -318,6 +336,15 @@ class NotasDB {
         'notificationMode',
         'syncKey',
         'syncRevision',
+        // OJO: esta lista debe incluir TODOS los campos de Task.fromMap.
+        // Faltaban isCompleted/recurrence/latitud/longitud/categorias y
+        // los listados siempre los leían como vacíos (el botón de
+        // completar parecía no funcionar tras recargar).
+        'isCompleted',
+        'recurrence',
+        'latitude',
+        'longitude',
+        'categorias',
       ],
     );
     if (maps.isNotEmpty) {
@@ -341,6 +368,166 @@ class NotasDB {
     );
     if (updated > 0) SyncEvents.instance.notifyLocalChange();
   });
+
+  static const String categoriaImportacion = 'Importación';
+
+  /// Categorías registradas, más las que aparezcan en notas sin registro
+  /// (p. ej. tras restaurar una copia), con color por defecto.
+  Future<List<CategoriaNota>> getCategorias() =>
+      PersistenceCoordinator.read(() async {
+        final dbClient = await db;
+        final rows = await dbClient.query(
+          'Categorias',
+          orderBy: 'nombre COLLATE NOCASE ASC',
+        );
+        final resultado = [
+          for (final row in rows)
+            CategoriaNota(
+              id: (row['id'] as num?)?.toInt(),
+              nombre: row['nombre'].toString(),
+              color:
+                  (row['color'] as num?)?.toInt() ?? CategoriaNota.defaultColor,
+            ),
+        ];
+        final registradas = resultado.map((c) => c.nombre).toSet();
+        final notas = await dbClient.query(taskTable, columns: ['categorias']);
+        final huerfanas = <String>{};
+        for (final row in notas) {
+          for (final nombre in decodeCategorias(row['categorias'])) {
+            if (!registradas.contains(nombre)) huerfanas.add(nombre);
+          }
+        }
+        resultado.addAll([
+          for (final nombre in huerfanas)
+            CategoriaNota(nombre: nombre, color: CategoriaNota.defaultColor),
+        ]);
+        resultado.sort(
+          (a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()),
+        );
+        return resultado;
+      });
+
+  Future<CategoriaNota> crearCategoria(String nombre, int color) =>
+      PersistenceCoordinator.run(() async {
+        final limpio = nombre.trim();
+        if (limpio.isEmpty)
+          throw ArgumentError('La categoría necesita un nombre');
+        final dbClient = await db;
+        final existing = await dbClient.query(
+          'Categorias',
+          where: 'nombre = ?',
+          whereArgs: [limpio],
+        );
+        if (existing.isNotEmpty) {
+          return CategoriaNota(
+            id: (existing.first['id'] as num?)?.toInt(),
+            nombre: limpio,
+            color: (existing.first['color'] as num?)?.toInt() ?? color,
+          );
+        }
+        final id = await dbClient.insert('Categorias', {
+          'nombre': limpio,
+          'color': color,
+        });
+        return CategoriaNota(id: id, nombre: limpio, color: color);
+      });
+
+  /// Renombra (y opcionalmente recolorea) una categoría en todas las notas.
+  Future<void> renombrarCategoria(
+    String actual,
+    String nuevo, {
+    int? color,
+  }) => PersistenceCoordinator.run(() async {
+    final limpio = nuevo.trim();
+    if (limpio.isEmpty) throw ArgumentError('La categoría necesita un nombre');
+    final dbClient = await db;
+    await dbClient.update(
+      'Categorias',
+      {'nombre': limpio, if (color != null) 'color': color},
+      where: 'nombre = ?',
+      whereArgs: [actual],
+    );
+    if (color != null && limpio != actual) {
+      // Categoría huérfana recoloreada: crear su registro con el nuevo
+      // nombre solo si no existe ya una categoría con ese nombre.
+      final destino = await dbClient.query(
+        'Categorias',
+        where: 'nombre = ?',
+        whereArgs: [limpio],
+      );
+      if (destino.isEmpty) {
+        await dbClient.insert('Categorias', {'nombre': limpio, 'color': color});
+      }
+    } else if (color != null) {
+      await dbClient.update(
+        'Categorias',
+        {'color': color},
+        where: 'nombre = ?',
+        whereArgs: [limpio],
+      );
+    }
+    await _rewriteCategoriasEnNotas(dbClient, (categorias) {
+      if (!categorias.contains(actual)) return categorias;
+      final nuevas = <String>[];
+      for (final nombre in categorias) {
+        final asignado = nombre == actual ? limpio : nombre;
+        if (!nuevas.contains(asignado)) nuevas.add(asignado);
+      }
+      return nuevas;
+    });
+  });
+
+  /// Elimina la categoría del registro y de las notas. Las notas NO se borran.
+  Future<void> eliminarCategoria(String nombre) =>
+      PersistenceCoordinator.run(() async {
+        final dbClient = await db;
+        await dbClient.delete(
+          'Categorias',
+          where: 'nombre = ?',
+          whereArgs: [nombre],
+        );
+        await _rewriteCategoriasEnNotas(dbClient, (categorias) {
+          return [
+            for (final item in categorias)
+              if (item != nombre) item,
+          ];
+        });
+      });
+
+  /// Asegura la categoría de importación (se reutiliza, nunca se duplica).
+  Future<String> asegurarCategoriaImportacion() async {
+    final categorias = await getCategorias();
+    if (categorias.any((c) => c.nombre == categoriaImportacion)) {
+      return categoriaImportacion;
+    }
+    await crearCategoria(categoriaImportacion, CategoriaNota.defaultColor);
+    return categoriaImportacion;
+  }
+
+  Future<void> _rewriteCategoriasEnNotas(
+    DatabaseExecutor dbClient,
+    List<String> Function(List<String>) transform,
+  ) async {
+    final rows = await dbClient.query(taskTable, columns: ['id', 'categorias']);
+    for (final row in rows) {
+      final actuales = decodeCategorias(row['categorias']);
+      final nuevas = transform(actuales);
+      final unchanged =
+          nuevas.length == actuales.length &&
+          List.generate(
+            nuevas.length,
+            (i) => nuevas[i] == actuales[i],
+          ).every((same) => same);
+      if (unchanged) continue;
+      await dbClient.update(
+        taskTable,
+        {'categorias': jsonEncode(nuevas)},
+        where: 'id = ?',
+        whereArgs: [row['id']],
+      );
+    }
+    SyncEvents.instance.notifyLocalChange();
+  }
 
   Future<void> delete(int id) => PersistenceCoordinator.run(() async {
     final dbClient = await db;
@@ -451,6 +638,7 @@ class NotasDB {
             'recurrence': old['recurrence'] ?? '',
             'latitude': old['latitude'],
             'longitude': old['longitude'],
+            'categorias': old['categorias'] ?? '[]',
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         return true;

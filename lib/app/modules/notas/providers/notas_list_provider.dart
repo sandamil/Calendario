@@ -9,16 +9,24 @@ import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/sync/services/sync_events.dart';
 
+const Object _sinCambio = Object();
+
 class NotasListState {
   final List<Task> notas;
+  final List<CategoriaNota> categorias;
   final String busqueda;
   final bool soloImportantes;
+
+  /// null = todas; '' = sin categoría; otro valor = ese nombre.
+  final String? categoriaFiltro;
   final bool tutorialVisible;
 
   const NotasListState({
     this.notas = const [],
+    this.categorias = const [],
     this.busqueda = '',
     this.soloImportantes = false,
+    this.categoriaFiltro,
     this.tutorialVisible = false,
   });
 
@@ -28,6 +36,15 @@ class NotasListState {
     final resultado = notas.where((nota) {
       if (soloImportantes && nota.isImportant != true) {
         return false;
+      }
+
+      final filtroCategoria = categoriaFiltro;
+      if (filtroCategoria != null) {
+        if (filtroCategoria.isEmpty) {
+          if (nota.categorias.isNotEmpty) return false;
+        } else if (!nota.categorias.contains(filtroCategoria)) {
+          return false;
+        }
       }
 
       if (query.isNotEmpty) {
@@ -60,14 +77,20 @@ class NotasListState {
 
   NotasListState copyWith({
     List<Task>? notas,
+    List<CategoriaNota>? categorias,
     String? busqueda,
     bool? soloImportantes,
+    Object? categoriaFiltro = _sinCambio,
     bool? tutorialVisible,
   }) {
     return NotasListState(
       notas: notas ?? this.notas,
+      categorias: categorias ?? this.categorias,
       busqueda: busqueda ?? this.busqueda,
       soloImportantes: soloImportantes ?? this.soloImportantes,
+      categoriaFiltro: identical(categoriaFiltro, _sinCambio)
+          ? this.categoriaFiltro
+          : categoriaFiltro as String?,
       tutorialVisible: tutorialVisible ?? this.tutorialVisible,
     );
   }
@@ -111,7 +134,15 @@ class NotasListNotifier extends Notifier<NotasListState> {
 
   Future<void> reload() async {
     final notas = await NotasDB.instance.getNotesFromDB();
-    state = state.copyWith(notas: List<Task>.unmodifiable(notas));
+    final categorias = await NotasDB.instance.getCategorias();
+    state = state.copyWith(
+      notas: List<Task>.unmodifiable(notas),
+      categorias: categorias,
+    );
+  }
+
+  void setCategoriaFiltro(String? filtro) {
+    state = state.copyWith(categoriaFiltro: filtro);
   }
 
   Future<void> actualizarNota(Task nota) async {

@@ -30,6 +30,10 @@ class TaskCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final categoriasPorNombre = {
+      for (final c in ref.watch(notasListProvider).categorias)
+        c.nombre: c.color,
+    };
     final theme = Theme.of(context);
     final text = theme.colorScheme.onSurface;
     final start = DateTime.fromMillisecondsSinceEpoch(
@@ -212,6 +216,53 @@ class TaskCard extends ConsumerWidget {
                                 ),
                               ],
                             ),
+                          ),
+                        ],
+                        if (noteData.categorias.isNotEmpty) ...[
+                          SizedBox(height: 5.h),
+                          Wrap(
+                            spacing: 6.w,
+                            runSpacing: 4.h,
+                            children: [
+                              for (final nombre in noteData.categorias)
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 7.w,
+                                    vertical: 2.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Color(
+                                      categoriasPorNombre[nombre] ?? 0xFF607D8B,
+                                    ).withValues(alpha: .16),
+                                    borderRadius: BorderRadius.circular(999.r),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 7.w,
+                                        height: 7.w,
+                                        decoration: BoxDecoration(
+                                          color: Color(
+                                            categoriasPorNombre[nombre] ??
+                                                0xFF607D8B,
+                                          ),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      SizedBox(width: 4.w),
+                                      Text(
+                                        nombre,
+                                        style: TextStyle(
+                                          fontSize: 10.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: text.withValues(alpha: .75),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ],

@@ -42,10 +42,14 @@ class SystemCalendarInfo {
   final String name;
   final String? accountType;
 
+  /// Color ARGB del calendario según el sistema (puede venir a 0).
+  final int? color;
+
   const SystemCalendarInfo({
     required this.id,
     required this.name,
     this.accountType,
+    this.color,
   });
 
   factory SystemCalendarInfo.fromMap(Map<dynamic, dynamic> map) {
@@ -53,6 +57,7 @@ class SystemCalendarInfo {
       id: (map['id'] as num?)?.toInt() ?? 0,
       name: map['name']?.toString() ?? 'Calendario',
       accountType: map['accountType']?.toString(),
+      color: (map['color'] as num?)?.toInt(),
     );
   }
 }
@@ -159,6 +164,26 @@ abstract class SystemCalendarService {
     return result?.toString();
   }
 
+  /// Edita un evento ya creado en el sistema (por id). Devuelve si se guardó.
+  static Future<bool> updateEvent({
+    required String id,
+    required String title,
+    String? description,
+    String? location,
+    required int startMs,
+    required int endMs,
+  }) async {
+    final result = await _channel.invokeMethod<bool>('updateEvent', {
+      'id': id,
+      'title': title,
+      'description': description,
+      'location': location,
+      'startMs': startMs,
+      'endMs': endMs,
+    });
+    return result ?? false;
+  }
+
   /// Importa los eventos del rango como notas, evitando duplicados por
   /// título + día. Si [calendarIds] no es null, solo de esos calendarios.
   static Future<({int imported, int skipped, int total})> importEvents({
@@ -170,6 +195,12 @@ abstract class SystemCalendarService {
     final events = calendarIds == null
         ? all
         : all.where((event) => calendarIds.contains(event.calendarId)).toList();
+    // El calendario del sistema no ofrece categorías de usuario (solo
+    // nombre/color del calendario, que NO se convierten en categorías):
+    // toda nota importada recibe la categoría Importación. Si la nota ya
+    // existía (duplicada) no se toca, para no pisar categorías manuales.
+    final categoriaImportacion = await NotasDB.instance
+        .asegurarCategoriaImportacion();
     final existing = await NotasDB.instance.getNotesFromDB();
     final seen = <String>{
       for (final note in existing)
@@ -191,6 +222,7 @@ abstract class SystemCalendarService {
           site: (event.location != null && event.location!.trim().isNotEmpty)
               ? event.location!.trim()
               : 'Calendario del sistema',
+          categorias: [categoriaImportacion],
           startTimeMilliseconds: event.startMs,
           endTimeMilliseconds: event.endMs > event.startMs
               ? event.endMs
