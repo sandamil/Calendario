@@ -38,6 +38,7 @@ class MainActivity : FlutterActivity() {
                                 call.argument<Number>("toMs")?.toLong() ?: 0L,
                             ),
                         )
+                        "listCalendars" -> result.success(listCalendars())
                         "createEvent" -> result.success(
                             createEvent(
                                 call.argument<String>("title") ?: "",
@@ -115,6 +116,35 @@ class MainActivity : FlutterActivity() {
             }
         }
         return events
+    }
+
+    private fun listCalendars(): List<Map<String, Any?>> {
+        val projection = arrayOf(
+            CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE,
+            CalendarContract.Calendars.VISIBLE,
+        )
+        val calendars = mutableListOf<Map<String, Any?>>()
+        contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            projection,
+            null,
+            null,
+            CalendarContract.Calendars.NAME + " ASC",
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getInt(3) == 0) continue
+                calendars.add(
+                    mapOf(
+                        "id" to cursor.getInt(0),
+                        "name" to (if (cursor.isNull(1)) "Calendario" else cursor.getString(1)),
+                        "accountType" to (if (cursor.isNull(2)) null else cursor.getString(2)),
+                    ),
+                )
+            }
+        }
+        return calendars
     }
 
     private fun firstWritableCalendarId(): Long? {

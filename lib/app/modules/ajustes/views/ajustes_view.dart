@@ -121,10 +121,18 @@ class AjustesView extends ConsumerWidget {
                 SettingTile(
                   icon: const Icon(Icons.event_outlined, size: 20),
                   btnText: LocalizationService.translate(
-                    'Festivos y eventos',
+                    'Festivos',
                     Localizations.localeOf(context),
                   ),
                   onPressed: () => context.push('/festivos'),
+                ),
+                SettingTile(
+                  icon: const Icon(Icons.cake_outlined, size: 20),
+                  btnText: LocalizationService.translate(
+                    'Eventos y cumpleaños',
+                    Localizations.localeOf(context),
+                  ),
+                  onPressed: () => context.push('/eventos'),
                 ),
                 SettingTile(
                   icon: const Icon(Icons.calendar_month_outlined, size: 20),

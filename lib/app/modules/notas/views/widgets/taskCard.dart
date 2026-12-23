@@ -196,12 +196,26 @@ class TaskCard extends ConsumerWidget {
                         : 'Marcar como completada',
                     padding: EdgeInsets.zero,
                     constraints: BoxConstraints(
-                      minWidth: 36.w,
-                      minHeight: 36.w,
+                      minWidth: 44.w,
+                      minHeight: 44.w,
                     ),
-                    onPressed: () => ref
-                        .read(notasListProvider.notifier)
-                        .toggleCompletada(noteData),
+                    onPressed: () async {
+                      try {
+                        await ref
+                            .read(notasListProvider.notifier)
+                            .toggleCompletada(noteData);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'No se pudo marcar como completada',
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
                   ),
                   Icon(
                     Icons.chevron_right_rounded,

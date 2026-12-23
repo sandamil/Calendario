@@ -4,8 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../services/festivos_service.dart';
 
+enum FestivosSection { festivos, eventos }
+
 class FestivosScreen extends StatefulWidget {
-  const FestivosScreen({super.key});
+  const FestivosScreen({super.key, this.section = FestivosSection.festivos});
+
+  /// Qué parte mostrar: solo festivos o solo eventos/cumpleaños propios.
+  final FestivosSection section;
 
   @override
   State<FestivosScreen> createState() => _FestivosScreenState();
@@ -72,7 +77,10 @@ class _FestivosScreenState extends State<FestivosScreen> {
                 value: tipo,
                 decoration: const InputDecoration(labelText: 'Tipo'),
                 items: const [
-                  DropdownMenuItem(value: 'local', child: Text('Festivo local')),
+                  DropdownMenuItem(
+                    value: 'local',
+                    child: Text('Festivo local'),
+                  ),
                   DropdownMenuItem(
                     value: 'cumpleanos',
                     child: Text('Cumpleaños'),
@@ -139,9 +147,8 @@ class _FestivosScreenState extends State<FestivosScreen> {
     await _service.saveCustomEvents(updated);
     if (!mounted) return;
     setState(() => _eventos = updated);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Evento anual guardado')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Evento anual guardado')));
   }
 
   Future<void> _removeEvento(EventoAnual evento) async {
@@ -170,7 +177,11 @@ class _FestivosScreenState extends State<FestivosScreen> {
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/ajustes'),
         ),
-        title: const Text('Festivos y eventos'),
+        title: Text(
+          widget.section == FestivosSection.festivos
+              ? 'Festivos'
+              : 'Eventos y cumpleaños',
+        ),
       ),
       body: SafeArea(
         child: _loading
@@ -178,106 +189,108 @@ class _FestivosScreenState extends State<FestivosScreen> {
             : ListView(
                 padding: EdgeInsets.all(16.w),
                 children: [
-                  Text(
-                    'Comunidad autónoma',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w800,
+                  if (widget.section == FestivosSection.festivos) ...[
+                    Text(
+                      'Comunidad autónoma',
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 8.h),
-                  DropdownButtonFormField<String>(
-                    value: _subdivision,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      hintText: 'Elige tu comunidad',
+                    SizedBox(height: 8.h),
+                    DropdownButtonFormField<String>(
+                      value: _subdivision,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        hintText: 'Elige tu comunidad',
+                      ),
+                      items: [
+                        for (final option in FestivosService.comunidades)
+                          DropdownMenuItem(
+                            value: option.code,
+                            child: Text(option.nombre),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) _onSubdivisionChanged(value);
+                      },
                     ),
-                    items: [
-                      for (final option in FestivosService.comunidades)
-                        DropdownMenuItem(
-                          value: option.code,
-                          child: Text(option.nombre),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) _onSubdivisionChanged(value);
-                    },
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    'Los festivos de tu municipio los añades abajo como eventos anuales.',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: theme.colorScheme.onSurfaceVariant,
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Los festivos de tu municipio los añades en Eventos y cumpleaños.',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 20.h),
-                  Text(
-                    'Festivos $year',
-                    style: TextStyle(
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.w800,
+                    SizedBox(height: 20.h),
+                    Text(
+                      'Festivos $year',
+                      style: TextStyle(
+                        fontSize: 17.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 8.h),
-                  if (_holidays.isEmpty)
-                    const Text(
-                      'Sin festivos cargados (comprueba tu conexión y vuelve a abrir).',
-                    )
-                  else
-                    for (final festivo in _holidays)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.event_outlined),
-                        title: Text(festivo.name),
-                        subtitle: Text(
-                          '${festivo.date.day.toString().padLeft(2, '0')}/'
-                          '${festivo.date.month.toString().padLeft(2, '0')}/${festivo.date.year}',
-                        ),
-                        trailing: Chip(
-                          label: Text(
-                            festivo.isRegional ? 'Autonómico' : 'Nacional',
+                    SizedBox(height: 8.h),
+                    if (_holidays.isEmpty)
+                      const Text(
+                        'Sin festivos cargados (comprueba tu conexión y vuelve a abrir).',
+                      )
+                    else
+                      for (final festivo in _holidays)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.event_outlined),
+                          title: Text(festivo.name),
+                          subtitle: Text(
+                            '${festivo.date.day.toString().padLeft(2, '0')}/'
+                            '${festivo.date.month.toString().padLeft(2, '0')}/${festivo.date.year}',
+                          ),
+                          trailing: Chip(
+                            label: Text(
+                              festivo.isRegional ? 'Autonómico' : 'Nacional',
+                            ),
                           ),
                         ),
+                  ],
+                  if (widget.section == FestivosSection.eventos) ...[
+                    SizedBox(height: 24.h),
+                    Text(
+                      'Eventos anuales (locales, cumpleaños, santos…)',
+                      style: TextStyle(
+                        fontSize: 17.sp,
+                        fontWeight: FontWeight.w800,
                       ),
-                  SizedBox(height: 24.h),
-                  Text(
-                    'Eventos anuales (locales, cumpleaños, santos…)',
-                    style: TextStyle(
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.w800,
                     ),
-                  ),
-                  SizedBox(height: 8.h),
-                  if (_eventos.isEmpty)
-                    const Text(
-                      'Todavía no has añadido ningún evento anual.',
-                    )
-                  else
-                    for (final evento in _eventos)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Text(
-                          evento.emoji,
-                          style: TextStyle(fontSize: 20.sp),
+                    SizedBox(height: 8.h),
+                    if (_eventos.isEmpty)
+                      const Text('Todavía no has añadido ningún evento anual.')
+                    else
+                      for (final evento in _eventos)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Text(
+                            evento.emoji,
+                            style: TextStyle(fontSize: 20.sp),
+                          ),
+                          title: Text(evento.nombre),
+                          subtitle: Text(
+                            '${_tipoLabel(evento.tipo)} · '
+                            '${evento.dia.toString().padLeft(2, '0')}/${evento.mes.toString().padLeft(2, '0')}',
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            tooltip: 'Eliminar evento',
+                            onPressed: () => _removeEvento(evento),
+                          ),
                         ),
-                        title: Text(evento.nombre),
-                        subtitle: Text(
-                          '${_tipoLabel(evento.tipo)} · '
-                          '${evento.dia.toString().padLeft(2, '0')}/${evento.mes.toString().padLeft(2, '0')}',
-                        ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          tooltip: 'Eliminar evento',
-                          onPressed: () => _removeEvento(evento),
-                        ),
-                      ),
-                  SizedBox(height: 16.h),
-                  FilledButton.icon(
-                    onPressed: _addEvento,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Añadir evento anual'),
-                  ),
+                    SizedBox(height: 16.h),
+                    FilledButton.icon(
+                      onPressed: _addEvento,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Añadir evento anual'),
+                    ),
+                  ],
                   SizedBox(height: 24.h),
                 ],
               ),

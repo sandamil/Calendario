@@ -73,6 +73,32 @@ class NotasListState {
   }
 }
 
+/// Cambia el estado completado de una nota en [db] y lo verifica.
+Future<Task> toggleNotaCompletadaEnBD(NotasDB db, Task nota) async {
+  Task objetivo = nota;
+  final id = nota.id;
+  if (id != null) {
+    try {
+      objetivo = await db.select(id);
+    } catch (_) {
+      // La nota no está en BD (o no se pudo leer): se usa la recibida.
+      objetivo = nota;
+    }
+  }
+  objetivo.isCompleted = !objetivo.isCompleted;
+  await db.update(objetivo);
+  if (id != null) {
+    final verify = await db.select(id);
+    if (verify.isCompleted != objetivo.isCompleted) {
+      throw StateError(
+        'No se pudo guardar el estado completado de la nota $id',
+      );
+    }
+    return verify;
+  }
+  return objetivo;
+}
+
 class NotasListNotifier extends Notifier<NotasListState> {
   @override
   NotasListState build() {
@@ -91,14 +117,17 @@ class NotasListNotifier extends Notifier<NotasListState> {
   Future<void> actualizarNota(Task nota) async {
     // Si falla la escritura en SQLite, el error se propaga.
     await NotasDB.instance.update(nota);
+    await _recargarListas(nota.id);
+  }
 
-    // La actualización ya se guardó: los fallos de refresco
-    // se registran por separado.
+  /// Recarga lista de notas y calendario tras una escritura ya guardada;
+  /// los fallos de refresco se registran sin ocultar la escritura.
+  Future<void> _recargarListas(int? notaId) async {
     try {
       await reload();
     } catch (error, stackTrace) {
       debugPrint(
-        'La nota ${nota.id} se actualizó, pero falló la recarga de la lista: $error',
+        'La nota $notaId se actualizó, pero falló la recarga de la lista: $error',
       );
       debugPrintStack(stackTrace: stackTrace);
     }
@@ -107,15 +136,19 @@ class NotasListNotifier extends Notifier<NotasListState> {
       await ref.read(notasProvider.notifier).reload();
     } catch (error, stackTrace) {
       debugPrint(
-        'La nota ${nota.id} se actualizó, pero falló la recarga del calendario: $error',
+        'La nota $notaId se actualizó, pero falló la recarga del calendario: $error',
       );
       debugPrintStack(stackTrace: stackTrace);
     }
   }
 
   Future<void> toggleCompletada(Task nota) async {
-    nota.isCompleted = !nota.isCompleted;
-    await actualizarNota(nota);
+    // Se lee la nota real de la BD (la recibida puede ser una copia de una
+    // ocurrencia recurrente o tener el estado desactualizado), se cambia
+    // el estado y se verifica que quedó guardado antes de refrescar.
+    final guardada = await toggleNotaCompletadaEnBD(NotasDB.instance, nota);
+    nota.isCompleted = guardada.isCompleted;
+    await _recargarListas(nota.id);
   }
 
   Future<void> eliminarNota(int id) async {

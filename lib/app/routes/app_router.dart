@@ -86,6 +86,11 @@ final GoRouter appRouter = GoRouter(
       path: '/festivos',
       builder: (context, state) => const FestivosScreen(),
     ),
+    GoRoute(
+      path: '/eventos',
+      builder: (context, state) =>
+          const FestivosScreen(section: FestivosSection.eventos),
+    ),
     GoRoute(path: '/tiempo', builder: (context, state) => const TiempoScreen()),
     GoRoute(
       path: '/calendario-sistema',

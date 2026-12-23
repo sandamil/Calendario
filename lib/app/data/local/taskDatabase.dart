@@ -279,26 +279,9 @@ class NotasDB {
       whereArgs: [id],
     );
     if (maps.length == 1) {
-      return Task(
-        id: maps[0]['id'],
-        title: maps[0]['title'],
-        site: maps[0]['site'],
-        notes: maps[0]['notes'],
-        startTimeMilliseconds: maps[0]['startTimeMilliseconds'],
-        endTimeMilliseconds: maps[0]['endTimeMilliseconds'],
-        // time: maps[0]['time'],
-        isImportant: maps[0]['isImportant'] == 1 ? true : false,
-        idAlarma: maps[0]['idAlarma'],
-        alarmaHora: maps[0]['alarmaHora'],
-        alarmaTimestamp: maps[0]['alarmaTimestamp'] as int?,
-        alarmaActivadaString: maps[0]['alarmaActivadaString'],
-        isAlarmaCreated: maps[0]['isAlarmaCreated'] == 1 ? true : false,
-        notificationMode: maps[0]['notificationMode']?.toString() == 'alarma'
-            ? 'alarma'
-            : 'notificacion',
-        syncKey: maps[0]['syncKey']?.toString(),
-        syncRevision: (maps[0]['syncRevision'] as num?)?.toInt(),
-      );
+      // fromMap lee todos los campos persistidos (incluidos isCompleted
+      // y recurrence, que la construcción manual anterior omitía).
+      return Task.fromMap(maps[0]);
     } else {
       throw FormatException(
         'Los datos de la base de datos son anormales, hay ${maps.length}!!! ¿ ++  ?',

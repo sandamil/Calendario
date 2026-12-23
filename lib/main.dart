@@ -26,6 +26,7 @@ import 'app/modules/recovery/recovery_entry_screen.dart';
 import 'app/modules/ajustes/views/pages/util/notifications/notifications.dart';
 import 'app/modules/notas/services/notificaciones_service.dart';
 import 'app/modules/sync/services/supabase_sync_service.dart';
+import 'app/modules/calendario_sistema/services/system_calendar_service.dart';
 
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
@@ -109,6 +110,17 @@ Future<void> _initializeBeforeApp() async {
           debugPrint(
             '[SUPABASE SYNC] No se pudo reanudar la sincronización: $error',
           );
+          debugPrintStack(stackTrace: stackTrace);
+        },
+      ),
+    );
+    // Auto-importación opcional del calendario del sistema (no-op si
+    // está desactivada o sin permiso).
+    unawaited(
+      SystemCalendarService.tryAutoImport().then<void>(
+        (_) {},
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('[CALENDARIO SISTEMA] Auto-importación omitida: $error');
           debugPrintStack(stackTrace: stackTrace);
         },
       ),

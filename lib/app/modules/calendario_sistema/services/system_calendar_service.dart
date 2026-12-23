@@ -1,5 +1,8 @@
+import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SystemCalendarEvent {
   final String id;
@@ -26,6 +29,27 @@ class SystemCalendarEvent {
       startMs: (map['startMs'] as num?)?.toInt() ?? 0,
       endMs: (map['endMs'] as num?)?.toInt() ?? 0,
       calendarId: (map['calendarId'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Calendario del sistema (Google, Outlook, local...) visible en el teléfono.
+class SystemCalendarInfo {
+  final int id;
+  final String name;
+  final String? accountType;
+
+  const SystemCalendarInfo({
+    required this.id,
+    required this.name,
+    this.accountType,
+  });
+
+  factory SystemCalendarInfo.fromMap(Map<dynamic, dynamic> map) {
+    return SystemCalendarInfo(
+      id: (map['id'] as num?)?.toInt() ?? 0,
+      name: map['name']?.toString() ?? 'Calendario',
+      accountType: map['accountType']?.toString(),
     );
   }
 }
@@ -66,6 +90,36 @@ abstract class SystemCalendarService {
     ];
   }
 
+  /// Periodos ofrecidos al importar. "Todo" cubre 5 años (los eventos
+  /// recurrentes del sistema se expanden por rango en el móvil).
+  static const importPeriods = <({int days, String label})>[
+    (days: 7, label: 'Próximos 7 días'),
+    (days: 30, label: 'Próximos 30 días'),
+    (days: 90, label: 'Próximos 90 días'),
+    (days: 180, label: 'Próximos 6 meses'),
+    (days: 365, label: 'Próximo año'),
+    (days: 1825, label: 'Todo el calendario (5 años)'),
+  ];
+
+  /// Calendarios que suelen ser de días festivos y no se quiere importar
+  /// como notas (se ofrecen desmarcados en el diálogo de importación).
+  static bool isHolidayCalendarName(String name) {
+    final normalized = name.toLowerCase();
+    return normalized.contains('festiv') ||
+        normalized.contains('fiesta') ||
+        normalized.contains('holiday') ||
+        normalized.contains('feriado') ||
+        normalized.contains('vacaciones');
+  }
+
+  static Future<List<SystemCalendarInfo>> listCalendars() async {
+    final raw = await _channel.invokeListMethod<dynamic>('listCalendars');
+    return [
+      for (final item in raw ?? const [])
+        if (item is Map) SystemCalendarInfo.fromMap(item),
+    ];
+  }
+
   static String normalizeTitle(String title) =>
       title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
@@ -98,5 +152,95 @@ abstract class SystemCalendarService {
       'endMs': endMs,
     });
     return result?.toString();
+  }
+
+  /// Importa los eventos del rango como notas, evitando duplicados por
+  /// título + día. Si [calendarIds] no es null, solo de esos calendarios.
+  static Future<({int imported, int skipped, int total})> importEvents({
+    required int fromMs,
+    required int toMs,
+    Set<int>? calendarIds,
+  }) async {
+    final all = await listEvents(fromMs, toMs);
+    final events = calendarIds == null
+        ? all
+        : all.where((event) => calendarIds.contains(event.calendarId)).toList();
+    final existing = await NotasDB.instance.getNotesFromDB();
+    final seen = <String>{
+      for (final note in existing)
+        if (note.startTimeMilliseconds != null)
+          importKey(note.title ?? '', note.startTimeMilliseconds!),
+    };
+    var imported = 0;
+    var skipped = 0;
+    for (final event in events) {
+      final key = importKey(event.title, event.startMs);
+      if (!seen.add(key)) {
+        skipped++;
+        continue;
+      }
+      await NotasDB.instance.insertNotas(
+        Task(
+          title: event.title,
+          notes: event.description,
+          site: 'Calendario del sistema',
+          startTimeMilliseconds: event.startMs,
+          endTimeMilliseconds: event.endMs > event.startMs
+              ? event.endMs
+              : event.startMs + 3600000,
+        ),
+      );
+      imported++;
+    }
+    return (imported: imported, skipped: skipped, total: events.length);
+  }
+
+  static const _autoImportKey = 'calendario_sistema_auto_import';
+  static const _autoImportLastKey = 'calendario_sistema_auto_last_ms';
+  static bool _autoImportRunning = false;
+
+  static Future<bool> isAutoImportEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_autoImportKey) ?? false;
+  }
+
+  static Future<void> setAutoImportEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autoImportKey, enabled);
+  }
+
+  /// Si la auto-importación está activada, trae los eventos nuevos
+  /// (desde la última revisión, con un día de solape, hasta +90 días).
+  /// Devuelve cuántas notas nuevas importó; nunca lanza.
+  static Future<int> tryAutoImport() async {
+    if (!isSupportedPlatform || _autoImportRunning) return 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_autoImportKey) != true) return 0;
+      if (!await hasPermission()) return 0;
+      _autoImportRunning = true;
+      final now = DateTime.now();
+      final last = prefs.getInt(_autoImportLastKey) ?? 0;
+      final from = last > 0
+          ? last - const Duration(days: 1).inMilliseconds
+          : DateTime(
+              now.year,
+              now.month,
+              now.day,
+            ).subtract(const Duration(days: 1)).millisecondsSinceEpoch;
+      final to = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 90)).millisecondsSinceEpoch;
+      final result = await importEvents(fromMs: from, toMs: to);
+      await prefs.setInt(_autoImportLastKey, now.millisecondsSinceEpoch);
+      return result.imported;
+    } catch (error) {
+      debugPrint('[CALENDARIO SISTEMA] Auto-importación omitida: $error');
+      return 0;
+    } finally {
+      _autoImportRunning = false;
+    }
   }
 }

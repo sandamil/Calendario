@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
@@ -21,6 +22,7 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
 
   bool? _hasPermission;
   bool _busy = false;
+  bool _autoImport = false;
   String? _message;
 
   bool get _supported => SystemCalendarService.isSupportedPlatform;
@@ -28,15 +30,34 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
   @override
   void initState() {
     super.initState();
-    if (_supported) _refreshPermission();
+    if (_supported) {
+      _refreshPermission();
+      unawaited(_loadAutoImport());
+    }
+  }
+
+  Future<void> _loadAutoImport() async {
+    final enabled = await SystemCalendarService.isAutoImportEnabled();
+    if (mounted) setState(() => _autoImport = enabled);
   }
 
   Future<void> _refreshPermission() async {
     try {
       final granted = await SystemCalendarService.hasPermission();
       if (mounted) setState(() => _hasPermission = granted);
+      if (granted) unawaited(_runAutoImportIfEnabled());
     } catch (_) {
       if (mounted) setState(() => _hasPermission = false);
+    }
+  }
+
+  Future<void> _runAutoImportIfEnabled() async {
+    final imported = await SystemCalendarService.tryAutoImport();
+    if (mounted && imported > 0) {
+      setState(
+        () => _message =
+            'Importación automática: $imported eventos nuevos como notas.',
+      );
     }
   }
 
@@ -60,61 +81,197 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
     }
   }
 
-  (int, int) _window() {
-    final now = DateTime.now();
-    final from = DateTime(now.year, now.month, now.day);
-    final to = from.add(const Duration(days: _windowDays));
-    return (from.millisecondsSinceEpoch, to.millisecondsSinceEpoch);
+  Future<({int days, Set<int> calendarIds})?> _showImportDialog() async {
+    List<SystemCalendarInfo> calendars = const [];
+    try {
+      calendars = await SystemCalendarService.listCalendars();
+    } catch (_) {
+      calendars = const [];
+    }
+    if (!mounted) return null;
+    var days = 90;
+    final selected = <int>{
+      for (final calendar in calendars)
+        if (!SystemCalendarService.isHolidayCalendarName(calendar.name))
+          calendar.id,
+    };
+    return showDialog<({int days, Set<int> calendarIds})>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Importar eventos'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Desmarca los calendarios que NO quieras importar como '
+                  'notas. Ojo con los calendarios de días festivos: si no '
+                  'los quieres como notas, déjalos desmarcados (o '
+                  'desactívalos antes en tu app de calendario). Los de '
+                  'festivos vienen desmarcados por defecto.',
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Periodo',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                for (final period in SystemCalendarService.importPeriods)
+                  RadioListTile<int>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(period.label),
+                    value: period.days,
+                    groupValue: days,
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => days = value);
+                    },
+                  ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Calendarios',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                if (calendars.isEmpty)
+                  const Text(
+                    'No se pudieron listar los calendarios: se importarán '
+                    'todos los del sistema.',
+                  )
+                else
+                  for (final calendar in calendars)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(calendar.name),
+                      value: selected.contains(calendar.id),
+                      onChanged: (checked) {
+                        setDialogState(() {
+                          if (checked == true) {
+                            selected.add(calendar.id);
+                          } else {
+                            selected.remove(calendar.id);
+                          }
+                        });
+                      },
+                    ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: calendars.isNotEmpty && selected.isEmpty
+                  ? null
+                  : () => Navigator.of(dialogContext).pop((
+                      days: days,
+                      calendarIds: calendars.isEmpty
+                          ? <int>{}
+                          : Set<int>.from(selected),
+                    )),
+              child: const Text('Importar'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _importFromSystem() async {
+    final config = await _showImportDialog();
+    if (config == null || !mounted) return;
     setState(() {
       _busy = true;
       _message = null;
     });
     try {
-      final (fromMs, toMs) = _window();
-      final events = await SystemCalendarService.listEvents(fromMs, toMs);
-      final existing = await NotasDB.instance.getNotesFromDB();
-      final seen = <String>{
-        for (final note in existing)
-          if (note.startTimeMilliseconds != null)
-            SystemCalendarService.importKey(
-              note.title ?? '',
-              note.startTimeMilliseconds!,
-            ),
-      };
-      var imported = 0;
-      var skipped = 0;
-      for (final event in events) {
-        final key = SystemCalendarService.importKey(event.title, event.startMs);
-        if (!seen.add(key)) {
-          skipped++;
-          continue;
-        }
-        await NotasDB.instance.insertNotas(
-          Task(
-            title: event.title,
-            notes: event.description,
-            site: 'Calendario del sistema',
-            startTimeMilliseconds: event.startMs,
-            endTimeMilliseconds: event.endMs > event.startMs
-                ? event.endMs
-                : event.startMs + 3600000,
-          ),
-        );
-        imported++;
-      }
+      final now = DateTime.now();
+      final from = DateTime(now.year, now.month, now.day);
+      final to = from.add(Duration(days: config.days));
+      final result = await SystemCalendarService.importEvents(
+        fromMs: from.millisecondsSinceEpoch,
+        toMs: to.millisecondsSinceEpoch,
+        calendarIds: config.calendarIds.isEmpty ? null : config.calendarIds,
+      );
       setState(
         () => _message =
-            'Importados $imported eventos (${events.length} en el sistema, '
-            '$skipped ya existían como notas).',
+            'Importados ${result.imported} eventos (${result.total} en el '
+            'periodo, ${result.skipped} ya existían como notas).',
       );
     } catch (error) {
       setState(() => _message = 'Error al importar: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _showHelp() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cómo traer otros calendarios aquí'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Todo lo que se importa aquí viene del calendario del sistema '
+            'de Android (la app «Calendario» del teléfono). Para que un '
+            'calendario aparezca ahí, primero hay que llevarlo al sistema:\n\n'
+            '1) Google Calendar\n'
+            '• En el teléfono: Ajustes del sistema → Contraseñas y cuentas '
+            '→ Añadir cuenta → Google. Activa la sincronización de '
+            '«Calendario» con tu cuenta.\n'
+            '• Si no entran los eventos: abre Google Calendar y en '
+            'Ajustes activa «Sincronizar» de esa cuenta/calendario.\n\n'
+            '2) Outlook, iCloud u otros servicios\n'
+            '• Añade la cuenta igual que la de Google (Ajustes → cuentas) '
+            'si el servicio lo permite.\n'
+            '• Si no: exporta el calendario a un archivo .ics desde la '
+            'web del servicio (en Google Calendar web: Ajustes → '
+            'Importar y exportar → Exportar). Descarga el .ics en el '
+            'teléfono y ábrelo con la app Calendario del sistema: se '
+            'importa a un calendario local y ya podrás traerlo aquí.\n\n'
+            '3) Calendarios que NO quieres importar\n'
+            'Los de días festivos («Fiestas en España», etc.) se ofrecen '
+            'desmarcados en el diálogo de importar. Si no quieres que '
+            'entren nunca, desmarca esos calendarios al importar o '
+            'desactívalos en tu app de calendario del sistema.\n\n'
+            'Con la importación automática activada, los eventos nuevos '
+            'que aparezcan en el calendario del sistema se convertirán '
+            'en notas cada vez que abras la app.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _onAutoImportChanged(bool value) async {
+    setState(() {
+      _autoImport = value;
+      _busy = true;
+      _message = null;
+    });
+    await SystemCalendarService.setAutoImportEnabled(value);
+    if (value) {
+      final imported = await SystemCalendarService.tryAutoImport();
+      if (mounted) {
+        setState(
+          () => _message = imported > 0
+              ? 'Importación automática activada: $imported eventos nuevos '
+                    'como notas.'
+              : 'Importación automática activada: sin eventos nuevos.',
+        );
+      }
+    }
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _exportToSystem() async {
@@ -179,6 +336,13 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
       appBar: AppBar(
         title: const Text('Calendario del sistema'),
         foregroundColor: PRIMARY_COLOR,
+        actions: [
+          IconButton(
+            tooltip: 'Cómo importar otros calendarios',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: _showHelp,
+          ),
+        ],
       ),
       body: ListView(
         padding: EdgeInsets.all(16.w),
@@ -207,9 +371,18 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
             FilledButton.icon(
               onPressed: (_busy || !granted) ? null : _importFromSystem,
               icon: const Icon(Icons.download_outlined),
-              label: const Text(
-                'Importar eventos del sistema como notas (90 días)',
+              label: const Text('Importar eventos del sistema como notas'),
+            ),
+            SizedBox(height: 12.h),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Importar automáticamente'),
+              subtitle: const Text(
+                'Convierte en notas los eventos nuevos del calendario del '
+                'sistema cada vez que abres la app.',
               ),
+              value: _autoImport,
+              onChanged: (_busy || !granted) ? null : _onAutoImportChanged,
             ),
             SizedBox(height: 12.h),
             FilledButton.icon(
