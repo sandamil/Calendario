@@ -3,6 +3,7 @@ import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
+import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/modules/notas/views/alarmas/views/widget/alarmTile.dart';
@@ -172,7 +173,19 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                       : null,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildGeneralFormField(notaNotifier.site, 'Ubicación', 2),
+                    _buildGeneralFormField(
+                      notaNotifier.site,
+                      'Ubicación',
+                      2,
+                      onChanged: (_) => notaNotifier.limpiarCoordenadas(),
+                      onLocationTap: () => pickLocationFor(
+                        context,
+                        initialText: notaNotifier.site.text,
+                        latitude: ref.read(addNotaProvider).latitude,
+                        longitude: ref.read(addNotaProvider).longitude,
+                        onPicked: notaNotifier.applyUbicacion,
+                      ),
+                    ),
                     SizedBox(height: 4.h),
                     _buildGeneralFormField(
                       notaNotifier.notes,
@@ -583,8 +596,10 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
   Widget _buildGeneralFormField(
     TextEditingController value,
     String label,
-    int lines,
-  ) {
+    int lines, {
+    ValueChanged<String>? onChanged,
+    VoidCallback? onLocationTap,
+  }) {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
     final lower = label.toLowerCase();
@@ -624,12 +639,21 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
           ),
           child: TextFormField(
             controller: value,
+            onChanged: onChanged,
             maxLines: lines,
             minLines: lines > 1 ? (lines < 3 ? lines : 3) : 1,
             textCapitalization: TextCapitalization.sentences,
             style: TextStyle(fontSize: 14.sp, color: textColor),
             decoration: InputDecoration(
               prefixIcon: Icon(icon, color: PRIMARY_COLOR, size: 20.sp),
+              suffixIcon: onLocationTap == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Buscar ubicación',
+                      icon: const Icon(Icons.location_searching),
+                      color: PRIMARY_COLOR,
+                      onPressed: onLocationTap,
+                    ),
               hintText: hint,
               hintStyle: TextStyle(
                 fontSize: 13.sp,

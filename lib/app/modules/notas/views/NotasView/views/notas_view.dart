@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
 
 class NotasView extends ConsumerStatefulWidget {
   const NotasView({Key? key, this.routeArguments}) : super(key: key);
@@ -90,26 +90,12 @@ class _NotasViewState extends ConsumerState<NotasView> {
   Future<void> _openLocation() async {
     final location = _note.site?.trim();
     if (location == null || location.isEmpty) return;
-
-    final url = Uri.https(
-      'www.google.com',
-      '/maps/search/',
-      {'api': '1', 'query': location},
+    await showNavigationOptions(
+      context,
+      text: location,
+      latitude: _note.latitude,
+      longitude: _note.longitude,
     );
-
-    try {
-      final opened = await launchUrl(
-        url,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!opened && mounted) {
-        Toast.toast(context, msg: 'No se ha podido abrir Google Maps.');
-      }
-    } catch (_) {
-      if (mounted) {
-        Toast.toast(context, msg: 'No se ha podido abrir Google Maps.');
-      }
-    }
   }
 
   Future<void> _shareNote() async {
@@ -118,7 +104,8 @@ class _NotasViewState extends ConsumerState<NotasView> {
 
     await SharePlus.instance.share(
       ShareParams(
-        text: 'Titulo: ${_note.title ?? ''}'
+        text:
+            'Titulo: ${_note.title ?? ''}'
             '\nNota: ${_note.notes ?? ''}'
             '\nInicio: ${_dateTime(start)} h. ${_date(start)}'
             '\nFin: ${_dateTime(end)} h. ${_date(end)}',
@@ -143,7 +130,9 @@ class _NotasViewState extends ConsumerState<NotasView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
         title: const Text('Borrar nota'),
         content: const Text('Se borrará permanentemente'),
         actions: [
@@ -196,14 +185,12 @@ class _NotasViewState extends ConsumerState<NotasView> {
     );
   }
 
-  Widget _infoCard({
-    required Widget child,
-    EdgeInsetsGeometry? padding,
-  }) {
+  Widget _infoCard({required Widget child, EdgeInsetsGeometry? padding}) {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: padding ?? EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+      padding:
+          padding ?? EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: .48),
         borderRadius: BorderRadius.circular(16.r),
@@ -216,7 +203,8 @@ class _NotasViewState extends ConsumerState<NotasView> {
   }
 
   Widget _dateCard(DateTime? start, DateTime? end) {
-    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: .62);
+    final muted = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: .62);
     return _infoCard(
       child: Column(
         children: [
@@ -228,11 +216,17 @@ class _NotasViewState extends ConsumerState<NotasView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Inicio', style: TextStyle(fontSize: 12.sp, color: muted)),
+                    Text(
+                      'Inicio',
+                      style: TextStyle(fontSize: 12.sp, color: muted),
+                    ),
                     SizedBox(height: 2.h),
                     Text(
                       '${_dateTime(start)} · ${_date(start)}',
-                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -241,21 +235,35 @@ class _NotasViewState extends ConsumerState<NotasView> {
           ),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 10.h),
-            child: Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .3)),
+            child: Divider(
+              height: 1,
+              color: Theme.of(context).colorScheme.outlineVariant
+                  .withValues(alpha: .3),
+            ),
           ),
           Row(
             children: [
-              Icon(Icons.event_available_rounded, color: PRIMARY_COLOR, size: 21.sp),
+              Icon(
+                Icons.event_available_rounded,
+                color: PRIMARY_COLOR,
+                size: 21.sp,
+              ),
               SizedBox(width: 10.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Fin', style: TextStyle(fontSize: 12.sp, color: muted)),
+                    Text(
+                      'Fin',
+                      style: TextStyle(fontSize: 12.sp, color: muted),
+                    ),
                     SizedBox(height: 2.h),
                     Text(
                       '${_dateTime(end)} · ${_date(end)}',
-                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -293,11 +301,19 @@ class _NotasViewState extends ConsumerState<NotasView> {
               color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
             ),
             SizedBox(width: 10.w),
-            Icon(Icons.notifications_active_outlined, color: PRIMARY_COLOR, size: 20.sp),
+            Icon(
+              Icons.notifications_active_outlined,
+              color: PRIMARY_COLOR,
+              size: 20.sp,
+            ),
             SizedBox(width: 7.w),
             Text(
               _note.alarmaActivadaString ?? 'Recordatorio',
-              style: TextStyle(fontSize: 12.sp, color: muted, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: muted,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ],
@@ -349,7 +365,11 @@ class _NotasViewState extends ConsumerState<NotasView> {
           ),
           IconButton(
             tooltip: 'Eliminar nota',
-            icon: Icon(Icons.delete_outline_rounded, color: PRIMARY_COLOR, size: 24.sp),
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              color: PRIMARY_COLOR,
+              size: 24.sp,
+            ),
             onPressed: _deleteNote,
           ),
           IconButton(
@@ -398,7 +418,11 @@ class _NotasViewState extends ConsumerState<NotasView> {
                   child: _infoCard(
                     child: Row(
                       children: [
-                        Icon(Icons.location_on_outlined, color: PRIMARY_COLOR, size: 21.sp),
+                        Icon(
+                          Icons.location_on_outlined,
+                          color: PRIMARY_COLOR,
+                          size: 21.sp,
+                        ),
                         SizedBox(width: 10.w),
                         Expanded(
                           child: Column(
@@ -409,23 +433,33 @@ class _NotasViewState extends ConsumerState<NotasView> {
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w600,
-                                  color: (_note.site == null || _note.site!.trim().isEmpty)
+                                  color:
+                                      (_note.site == null ||
+                                          _note.site!.trim().isEmpty)
                                       ? muted
                                       : theme.colorScheme.onSurface,
                                 ),
                               ),
-                              if (_note.site != null && _note.site!.trim().isNotEmpty) ...[
+                              if (_note.site != null &&
+                                  _note.site!.trim().isNotEmpty) ...[
                                 SizedBox(height: 4.h),
                                 Text(
-                                  'Tocar para abrir en Google Maps',
-                                  style: TextStyle(fontSize: 11.sp, color: muted),
+                                  'Tocar para abrir en mapas',
+                                  style: TextStyle(
+                                    fontSize: 11.sp,
+                                    color: muted,
+                                  ),
                                 ),
                               ],
                             ],
                           ),
                         ),
                         if (_note.site != null && _note.site!.trim().isNotEmpty)
-                          Icon(Icons.open_in_new_rounded, color: PRIMARY_COLOR, size: 19.sp),
+                          Icon(
+                            Icons.open_in_new_rounded,
+                            color: PRIMARY_COLOR,
+                            size: 19.sp,
+                          ),
                       ],
                     ),
                   ),
@@ -442,7 +476,8 @@ class _NotasViewState extends ConsumerState<NotasView> {
                       fontSize: 14.sp,
                       height: 1.45,
                       fontWeight: FontWeight.w500,
-                      color: (_note.notes == null || _note.notes!.trim().isEmpty)
+                      color:
+                          (_note.notes == null || _note.notes!.trim().isEmpty)
                           ? muted
                           : theme.colorScheme.onSurface,
                     ),

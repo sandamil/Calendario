@@ -8,6 +8,7 @@ class SystemCalendarEvent {
   final String id;
   final String title;
   final String? description;
+  final String? location;
   final int startMs;
   final int endMs;
   final int calendarId;
@@ -16,6 +17,7 @@ class SystemCalendarEvent {
     required this.id,
     required this.title,
     this.description,
+    this.location,
     required this.startMs,
     required this.endMs,
     required this.calendarId,
@@ -26,6 +28,7 @@ class SystemCalendarEvent {
       id: map['id']?.toString() ?? '',
       title: map['title']?.toString() ?? 'Sin título',
       description: map['description']?.toString(),
+      location: map['location']?.toString(),
       startMs: (map['startMs'] as num?)?.toInt() ?? 0,
       endMs: (map['endMs'] as num?)?.toInt() ?? 0,
       calendarId: (map['calendarId'] as num?)?.toInt() ?? 0,
@@ -142,12 +145,14 @@ abstract class SystemCalendarService {
   static Future<String?> createEvent({
     required String title,
     String? description,
+    String? location,
     required int startMs,
     required int endMs,
   }) async {
     final result = await _channel.invokeMethod<dynamic>('createEvent', {
       'title': title,
       'description': description,
+      'location': location,
       'startMs': startMs,
       'endMs': endMs,
     });
@@ -183,7 +188,9 @@ abstract class SystemCalendarService {
         Task(
           title: event.title,
           notes: event.description,
-          site: 'Calendario del sistema',
+          site: (event.location != null && event.location!.trim().isNotEmpty)
+              ? event.location!.trim()
+              : 'Calendario del sistema',
           startTimeMilliseconds: event.startMs,
           endTimeMilliseconds: event.endMs > event.startMs
               ? event.endMs

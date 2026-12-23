@@ -43,6 +43,7 @@ class MainActivity : FlutterActivity() {
                             createEvent(
                                 call.argument<String>("title") ?: "",
                                 call.argument<String>("description"),
+                                call.argument<String>("location"),
                                 call.argument<Number>("startMs")?.toLong() ?: 0L,
                                 call.argument<Number>("endMs")?.toLong() ?: 0L,
                             ),
@@ -98,6 +99,7 @@ class MainActivity : FlutterActivity() {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.CALENDAR_ID,
+            CalendarContract.Instances.EVENT_LOCATION,
         )
         val events = mutableListOf<Map<String, Any?>>()
         contentResolver.query(uri, projection, null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { cursor ->
@@ -110,6 +112,7 @@ class MainActivity : FlutterActivity() {
                         "startMs" to cursor.getLong(3),
                         "endMs" to cursor.getLong(4),
                         "calendarId" to cursor.getInt(5),
+                        "location" to (if (cursor.isNull(6)) null else cursor.getString(6)),
                     ),
                 )
                 if (events.size >= 500) break
@@ -171,13 +174,16 @@ class MainActivity : FlutterActivity() {
         return null
     }
 
-    private fun createEvent(title: String, description: String?, startMs: Long, endMs: Long): String? {
+    private fun createEvent(title: String, description: String?, location: String?, startMs: Long, endMs: Long): String? {
         if (title.isBlank() || startMs <= 0L) return null
         val calendarId = firstWritableCalendarId() ?: return null
         val values = ContentValues().apply {
             put(CalendarContract.Events.CALENDAR_ID, calendarId)
             put(CalendarContract.Events.TITLE, title)
             put(CalendarContract.Events.DESCRIPTION, description ?: "")
+            if (!location.isNullOrBlank()) {
+                put(CalendarContract.Events.EVENT_LOCATION, location)
+            }
             put(CalendarContract.Events.DTSTART, startMs)
             put(CalendarContract.Events.DTEND, if (endMs > startMs) endMs else startMs + 3600000L)
             put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)

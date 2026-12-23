@@ -36,7 +36,7 @@ class NotasDB {
   Database? _db;
   final String databaseName = 'notas_database.db';
   final String taskTable = 'Notas';
-  static const int _version = 7;
+  static const int _version = 8;
 
   Future<Database> get db async {
     if (_db != null) {
@@ -108,7 +108,8 @@ class NotasDB {
       'syncKey TEXT, '
       'syncRevision INTEGER NOT NULL DEFAULT 0, '
       'isCompleted INTEGER NOT NULL DEFAULT 0, '
-      'recurrence TEXT NOT NULL DEFAULT \'\')',
+      'recurrence TEXT NOT NULL DEFAULT \'\', '
+      'latitude REAL, longitude REAL)',
     );
   }
 
@@ -160,6 +161,12 @@ class NotasDB {
       await db.execute(
         "ALTER TABLE $taskTable ADD COLUMN recurrence TEXT NOT NULL DEFAULT ''",
       );
+    }
+    if (!columns.contains('latitude')) {
+      await db.execute('ALTER TABLE $taskTable ADD COLUMN latitude REAL');
+    }
+    if (!columns.contains('longitude')) {
+      await db.execute('ALTER TABLE $taskTable ADD COLUMN longitude REAL');
     }
     await _backfillMissingSyncKeys(db);
     await _ensureSyncInfrastructure(db);
@@ -442,6 +449,8 @@ class NotasDB {
             // Campos solo locales (aún no sincronizados): se conservan.
             'isCompleted': old['isCompleted'] ?? 0,
             'recurrence': old['recurrence'] ?? '',
+            'latitude': old['latitude'],
+            'longitude': old['longitude'],
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         return true;

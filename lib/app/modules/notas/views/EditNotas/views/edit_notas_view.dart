@@ -2,6 +2,7 @@ import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/modules/notas/providers/edit_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
+import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
@@ -47,8 +48,10 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
   Widget _buildGeneralFormField(
     TextEditingController controller,
     String label,
-    int lines,
-  ) {
+    int lines, {
+    ValueChanged<String>? onChanged,
+    VoidCallback? onLocationTap,
+  }) {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
     final lower = label.toLowerCase();
@@ -88,12 +91,21 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
           ),
           child: TextFormField(
             controller: controller,
+            onChanged: onChanged,
             maxLines: lines,
             minLines: lines > 1 ? (lines < 3 ? lines : 3) : 1,
             textCapitalization: TextCapitalization.sentences,
             style: TextStyle(fontSize: 14.sp, color: textColor),
             decoration: InputDecoration(
               prefixIcon: Icon(icon, color: PRIMARY_COLOR, size: 20.sp),
+              suffixIcon: onLocationTap == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Buscar ubicación',
+                      icon: const Icon(Icons.location_searching),
+                      color: PRIMARY_COLOR,
+                      onPressed: onLocationTap,
+                    ),
               hintText: hint,
               hintStyle: TextStyle(
                 fontSize: 13.sp,
@@ -282,7 +294,19 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                 SizedBox(height: 8.h),
                 Container(
                   margin: EdgeInsets.symmetric(horizontal: 6.w),
-                  child: _buildGeneralFormField(notifier.site, 'Ubicación', 2),
+                  child: _buildGeneralFormField(
+                    notifier.site,
+                    'Ubicación',
+                    2,
+                    onChanged: (_) => notifier.limpiarCoordenadas(),
+                    onLocationTap: () => pickLocationFor(
+                      context,
+                      initialText: notifier.site.text,
+                      latitude: state.latitude,
+                      longitude: state.longitude,
+                      onPicked: notifier.applyUbicacion,
+                    ),
+                  ),
                 ),
                 SizedBox(height: 8.h),
                 _buildGeneralFormField(notifier.notes, 'Observaciones', 8),

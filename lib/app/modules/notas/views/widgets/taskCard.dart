@@ -2,6 +2,7 @@ import 'package:calendario2/app/components/toast.dart';
 import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
+import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
 import 'package:flutter/material.dart';
@@ -163,6 +164,19 @@ class TaskCard extends ConsumerWidget {
                               icon: Icons.schedule_rounded,
                               text: DateFormat('HH:mm').format(start),
                             ),
+                            if ((noteData.site ?? '').trim().isNotEmpty)
+                              GestureDetector(
+                                onTap: () => showNavigationOptions(
+                                  context,
+                                  text: noteData.site,
+                                  latitude: noteData.latitude,
+                                  longitude: noteData.longitude,
+                                ),
+                                child: _NoteMeta(
+                                  icon: Icons.location_on_outlined,
+                                  text: noteData.site!.trim(),
+                                ),
+                              ),
                             if (noteData.isAlarmaCreated == true)
                               const _NoteMeta(
                                 icon: Icons.notifications_active_outlined,

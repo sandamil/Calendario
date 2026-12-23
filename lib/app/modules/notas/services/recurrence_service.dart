@@ -140,6 +140,8 @@ abstract class RecurrenceService {
       syncRevision: base.syncRevision,
       isCompleted: base.isCompleted,
       recurrence: base.recurrence,
+      latitude: base.latitude,
+      longitude: base.longitude,
     );
   }
 }

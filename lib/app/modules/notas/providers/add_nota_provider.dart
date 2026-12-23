@@ -6,7 +6,10 @@ import 'package:calendario2/config/util/constant.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
 import 'package:calendario2/app/modules/notas/services/notificaciones_service.dart';
 import 'package:flutter/material.dart';
+import 'package:calendario2/app/modules/notas/services/location_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+const Object _noCoordinateChange = Object();
 
 class AddNotaState {
   final DateTime startTime;
@@ -15,6 +18,8 @@ class AddNotaState {
   final String notificationMode;
   final bool alarmaCreada;
   final String recurrence;
+  final double? latitude;
+  final double? longitude;
   final DateTime alarmTime;
   final String alarmaHora;
   final String alarmaActivadaString;
@@ -29,6 +34,8 @@ class AddNotaState {
     required this.alarmaCreada,
     required this.alarmTime,
     this.recurrence = '',
+    this.latitude,
+    this.longitude,
     required this.alarmaHora,
     required this.alarmaActivadaString,
     required this.firstTime,
@@ -42,6 +49,8 @@ class AddNotaState {
     String? notificationMode,
     bool? alarmaCreada,
     String? recurrence,
+    Object? latitude = _noCoordinateChange,
+    Object? longitude = _noCoordinateChange,
     DateTime? alarmTime,
     String? alarmaHora,
     String? alarmaActivadaString,
@@ -55,6 +64,12 @@ class AddNotaState {
       notificationMode: notificationMode ?? this.notificationMode,
       alarmaCreada: alarmaCreada ?? this.alarmaCreada,
       recurrence: recurrence ?? this.recurrence,
+      latitude: identical(latitude, _noCoordinateChange)
+          ? this.latitude
+          : latitude as double?,
+      longitude: identical(longitude, _noCoordinateChange)
+          ? this.longitude
+          : longitude as double?,
       alarmTime: alarmTime ?? this.alarmTime,
       alarmaHora: alarmaHora ?? this.alarmaHora,
       alarmaActivadaString: alarmaActivadaString ?? this.alarmaActivadaString,
@@ -166,6 +181,21 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
     state = state.copyWith(alarmaCreada: value);
   }
 
+  /// Aplica una ubicación elegida en el selector (texto + coordenadas).
+  void applyUbicacion(SavedLocation location) {
+    site.text = location.displayText;
+    state = state.copyWith(
+      latitude: location.latitude,
+      longitude: location.longitude,
+    );
+  }
+
+  /// Al escribir manualmente se pierden las coordenadas anteriores.
+  void limpiarCoordenadas() {
+    if (state.latitude == null && state.longitude == null) return;
+    state = state.copyWith(latitude: null, longitude: null);
+  }
+
   void setRecurrence(String value) {
     state = state.copyWith(
       recurrence:
@@ -240,6 +270,8 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
         alarmaActivadaString: currentState.alarmaActivadaString,
         isAlarmaCreated: currentState.alarmaCreada,
         recurrence: currentState.recurrence,
+        latitude: currentState.latitude,
+        longitude: currentState.longitude,
       );
 
       var insertedId = await NotasDB.instance.insertNotas(nota);

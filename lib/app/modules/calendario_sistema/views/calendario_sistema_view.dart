@@ -312,6 +312,7 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
         final id = await SystemCalendarService.createEvent(
           title: title,
           description: occurrence.notes,
+          location: occurrence.site,
           startMs: startMs,
           endMs: occurrence.endTimeMilliseconds ?? startMs + 3600000,
         );
