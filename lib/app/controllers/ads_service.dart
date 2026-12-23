@@ -23,8 +23,7 @@ class CalendarioAdUnits {
   static const androidRewarded = 'ca-app-pub-5849370961147264/2889422481';
   static const iosRewarded = 'ca-app-pub-3940256099942544/1712485313';
 
-  static String? get homeBanner =>
-      _platform(androidHomeBanner, iosHomeBanner);
+  static String? get homeBanner => _platform(androidHomeBanner, iosHomeBanner);
 
   static String? get banner => _platform(androidBanner, iosBanner);
   static String? get interstitial =>
@@ -51,10 +50,10 @@ class CalendarioAds {
   static const _menuVisitsPreferenceKey =
       'ads_menu_visits_since_interstitial_policy_v1';
   static const _freeMenuVisits = 6;
-  static const _menuVisitsBetweenInterstitials = 4;
+  static const _menuVisitsBetweenInterstitials = 7;
 
   /// Primeras [_freeMenuVisits] entradas gratis; después, un intersticial
-  /// cada [_menuVisitsBetweenInterstitials] entradas (7ª, 11ª, 15ª…).
+  /// cada [_menuVisitsBetweenInterstitials] entradas (7ª, 14ª, 21ª…).
   @visibleForTesting
   static bool shouldShowMenuInterstitialForVisit(int menuVisits) =>
       menuVisits > _freeMenuVisits &&
@@ -63,8 +62,9 @@ class CalendarioAds {
   static Future<InitializationStatus>? _sdkInitialization;
   static Future<bool>? _consentPreparation;
   static final ValueNotifier<bool> _adsAllowed = ValueNotifier(false);
-  static final ValueNotifier<bool> _personalizedAdsConsent =
-      ValueNotifier(false);
+  static final ValueNotifier<bool> _personalizedAdsConsent = ValueNotifier(
+    false,
+  );
 
   static const MethodChannel _consentChannel = MethodChannel(
     'calendario/consent',
