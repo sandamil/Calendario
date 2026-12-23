@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'dart:convert';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
@@ -370,6 +371,13 @@ class NotasDB {
   });
 
   static const String categoriaImportacion = 'Importación';
+  static const String _categoriasOrdenKey = 'categorias_orden_v1';
+
+  /// Guarda el orden manual de la lista horizontal de categorías.
+  Future<void> setCategoriasOrden(List<String> nombres) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_categoriasOrdenKey, nombres);
+  }
 
   /// Categorías registradas, más las que aparezcan en notas sin registro
   /// (p. ej. tras restaurar una copia), con color por defecto.
@@ -401,9 +409,20 @@ class NotasDB {
           for (final nombre in huerfanas)
             CategoriaNota(nombre: nombre, color: CategoriaNota.defaultColor),
         ]);
-        resultado.sort(
-          (a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()),
-        );
+        // Orden manual persistido (prefs): primero las del orden guardado,
+        // el resto alfabético. Reordenar no toca notas ni asignaciones.
+        final prefs = await SharedPreferences.getInstance();
+        final ordenGuardado =
+            prefs.getStringList(_categoriasOrdenKey) ?? const [];
+        final indice = {
+          for (var i = 0; i < ordenGuardado.length; i++) ordenGuardado[i]: i,
+        };
+        resultado.sort((a, b) {
+          final ia = indice[a.nombre] ?? 1 << 30;
+          final ib = indice[b.nombre] ?? 1 << 30;
+          if (ia != ib) return ia.compareTo(ib);
+          return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+        });
         return resultado;
       });
 

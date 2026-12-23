@@ -363,17 +363,8 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if ((festivosPorDia[fecha]?.isNotEmpty ?? false))
-                Padding(
-                  padding: EdgeInsets.only(bottom: 1.h),
-                  child: Text(
-                    '●',
-                    style: TextStyle(
-                      color: const Color(0xFFD32F2F),
-                      fontSize: 8.sp,
-                    ),
-                  ),
-                ),
+              // Sin punto de festivo: el día festivo se reconoce por el
+              // número en rojo (y el nombre al abrir el popup del día).
               ...eventosVisibles.map(
                 (turno) => Padding(
                   padding: EdgeInsets.symmetric(
@@ -565,6 +556,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
 
     ///==      selectedBuilder:         ========================================
     selectedBuilder: (context, day, focusedDay) {
+      final esFestivo =
+          (festivosPorDia[DateTime(day.year, day.month, day.day)]?.isNotEmpty ??
+          false);
       return Padding(
         padding: EdgeInsets.all(0.h),
         child: Container(
@@ -588,7 +582,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
               style: CustomTextStyle.numberCalendar.copyWith(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
-                color: PRIMARY_COLOR,
+                color: esFestivo ? const Color(0xFFD32F2F) : PRIMARY_COLOR,
               ),
             ),
           ),
@@ -598,6 +592,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
 
     ///==      todayBuilder:         ========================================
     todayBuilder: (context, day, events) {
+      final esFestivo =
+          (festivosPorDia[DateTime(day.year, day.month, day.day)]?.isNotEmpty ??
+          false);
       return Padding(
         padding: EdgeInsets.all(0.h),
         child: Container(
@@ -617,7 +614,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                 fontSize: 15.sp,
                 fontWeight: FontWeight.bold,
                 // fontFamily: 'FiraCode',
-                color: PRIMARY_COLOR,
+                color: esFestivo ? const Color(0xFFD32F2F) : PRIMARY_COLOR,
               ),
             ),
           ),

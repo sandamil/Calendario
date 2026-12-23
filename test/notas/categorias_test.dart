@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:calendario2/app/data/local/taskDatabase.dart';
 import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
+import 'package:calendario2/app/modules/notas/views/widgets/category_filter_row.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -11,10 +13,12 @@ void main() {
   late NotasDB db;
 
   setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
   });
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     directory = await Directory.systemTemp.createTemp('categorias-');
     db = NotasDB.forTesting(
       factory: databaseFactoryFfi,
@@ -114,6 +118,32 @@ void main() {
       },
     );
 
+    test('el orden manual guardado se respeta al listar', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      await db.crearCategoria('Casa', 0xFF4CAF50);
+      await db.crearCategoria('Trabajo', 0xFF2196F3);
+      await db.crearCategoria('Ocio', 0xFFF44336);
+      await db.setCategoriasOrden(['Ocio', 'Trabajo', 'Casa']);
+
+      final categorias = await db.getCategorias();
+      expect(categorias.map((c) => c.nombre), ['Ocio', 'Trabajo', 'Casa']);
+    });
+
+    test('reordenar no modifica notas ni asignaciones', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      await db.crearCategoria('Casa', 0xFF4CAF50);
+      await db.crearCategoria('Trabajo', 0xFF2196F3);
+      final id = await db.insertNotas(nota('Reunión', categorias: ['Trabajo']));
+
+      await db.setCategoriasOrden(['Trabajo', 'Casa']);
+
+      final guardada = await db.select(id);
+      expect(guardada.categorias, ['Trabajo']);
+      expect(guardada.title, 'Reunión');
+    });
+
     test('notas antiguas sin categorías siguen funcionando', () async {
       final id = await db.insertNotas(nota('Sin categorías'));
       final guardada = await db.select(id);
@@ -131,6 +161,15 @@ void main() {
       expect(decodeCategorias('Trabajo'), ['Trabajo']);
       expect(decodeCategorias('Trabajo, Casa'), ['Trabajo', 'Casa']);
       expect(decodeCategorias(['A', 'B']), ['A', 'B']);
+    });
+  });
+
+  group('reordenar nombres (helper de la lista horizontal)', () {
+    test('mover adelante y atrás sigue el convenio de ReorderableListView', () {
+      expect(reorderCategoryNames(['A', 'B', 'C'], 0, 2), ['B', 'A', 'C']);
+      expect(reorderCategoryNames(['A', 'B', 'C'], 2, 0), ['C', 'A', 'B']);
+      expect(reorderCategoryNames(['A', 'B', 'C'], 1, 3), ['A', 'C', 'B']);
+      expect(reorderCategoryNames(['A'], 0, 1), ['A']);
     });
   });
 

@@ -16,6 +16,7 @@ class CalendarDaySheet extends StatelessWidget {
     required this.getCuadrante,
     required this.arrowX,
     required this.pointerOnTop,
+    this.festivoNombres = const [],
     super.key,
   });
 
@@ -23,6 +24,9 @@ class CalendarDaySheet extends StatelessWidget {
   final Future<Map<DateTime, List<CuadranteDay>>> getCuadrante;
   final double arrowX;
   final bool pointerOnTop;
+
+  /// Nombres de festividad del día (vacío si no es festivo).
+  final List<String> festivoNombres;
 
   String _weekday(DateTime date) {
     const days = <String>[
@@ -151,7 +155,9 @@ class CalendarDaySheet extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.w800,
-                                  color: PRIMARY_COLOR,
+                                  color: festivoNombres.isNotEmpty
+                                      ? const Color(0xFFD32F2F)
+                                      : PRIMARY_COLOR,
                                 ),
                               ),
                             ),
@@ -186,6 +192,29 @@ class CalendarDaySheet extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (festivoNombres.isNotEmpty) ...[
+                          SizedBox(height: 8.h),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.event_rounded,
+                                size: 16,
+                                color: Color(0xFFD32F2F),
+                              ),
+                              SizedBox(width: 6.w),
+                              Expanded(
+                                child: Text(
+                                  festivoNombres.join(' · '),
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFFD32F2F),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         SizedBox(height: 9.h),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(14.r),

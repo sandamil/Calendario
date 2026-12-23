@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart'
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
+import 'package:calendario2/app/modules/festivos/providers/festivos_provider.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/table_calendar.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
@@ -179,6 +180,16 @@ class _HomeViewState extends State<HomeView> {
                 constraints: BoxConstraints(maxHeight: popupMaxHeight),
                 child: CalendarDaySheet(
                   selectedDate: selectedDate,
+                  festivoNombres:
+                      ProviderScope.containerOf(
+                        context,
+                        listen: false,
+                      ).read(festivosPorDiaProvider).asData?.value[DateTime(
+                        selectedDate.year,
+                        selectedDate.month,
+                        selectedDate.day,
+                      )] ??
+                      const [],
                   getCuadrante: getCuadrante(),
                   arrowX: arrowX,
                   pointerOnTop: showBelow,
