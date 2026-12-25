@@ -144,6 +144,23 @@ void main() {
       expect(guardada.title, 'Reunión');
     });
 
+    test(
+      'la referencia al evento del sistema persiste y se lee en listados',
+      () async {
+        await db.insertNotas(
+          nota('Importada')
+            ..systemEventId = '12345'
+            ..systemCalendarId = 7
+            ..categorias = ['Importación'],
+        );
+
+        final notas = await db.getNotesFromDB();
+        expect(notas.single.systemEventId, '12345');
+        expect(notas.single.systemCalendarId, 7);
+        expect(notas.single.categorias, ['Importación']);
+      },
+    );
+
     test('notas antiguas sin categorías siguen funcionando', () async {
       final id = await db.insertNotas(nota('Sin categorías'));
       final guardada = await db.select(id);

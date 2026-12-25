@@ -184,9 +184,49 @@ abstract class SystemCalendarService {
     return result ?? false;
   }
 
-  /// Importa los eventos del rango como notas, evitando duplicados por
-  /// título + día. Si [calendarIds] no es null, solo de esos calendarios.
-  static Future<({int imported, int skipped, int total})> importEvents({
+  /// Busca la nota ya importada que corresponde a [event].
+  ///
+  /// Identidad principal: id del evento del sistema + calendario +
+  /// inicio (las ocurrencias de un evento recurrente comparten id pero
+  /// distinta hora de inicio). Si solo hay una nota con ese id y cambió
+  /// su hora, se considera el mismo evento movido. Compatibilidad: las
+  /// notas importadas antes de guardar la referencia (sin id) se
+  /// emparejan por título normalizado + día, una sola vez.
+  static Task? findImportMatch(List<Task> existing, SystemCalendarEvent event) {
+    final sameEvent = existing
+        .where(
+          (note) =>
+              note.systemEventId == event.id &&
+              note.systemCalendarId == event.calendarId,
+        )
+        .toList();
+    if (sameEvent.isNotEmpty) {
+      for (final note in sameEvent) {
+        if (note.startTimeMilliseconds == event.startMs) return note;
+      }
+      return sameEvent.length == 1 ? sameEvent.single : null;
+    }
+    final legacyKey = importKey(event.title, event.startMs);
+    for (final note in existing) {
+      if (note.systemEventId != null) continue;
+      if (note.startTimeMilliseconds != null &&
+          importKey(note.title ?? '', note.startTimeMilliseconds!) ==
+              legacyKey) {
+        return note;
+      }
+    }
+    return null;
+  }
+
+  /// Importa los eventos del rango como notas. La deduplicación usa la
+  /// referencia al evento de origen (id + calendario + inicio); las
+  /// notas ya importadas se actualizan si el evento cambió, conservando
+  /// categorías manuales, estado completado, recurrencia, coordenadas
+  /// y alarmas. Los eventos que desaparecen del sistema NO borran la
+  /// nota (ya es del usuario). Si [calendarIds] no es null, solo de
+  /// esos calendarios.
+  static Future<({int imported, int updated, int skipped, int total})>
+  importEvents({
     required int fromMs,
     required int toMs,
     Set<int>? calendarIds,
@@ -197,41 +237,88 @@ abstract class SystemCalendarService {
         : all.where((event) => calendarIds.contains(event.calendarId)).toList();
     // El calendario del sistema no ofrece categorías de usuario (solo
     // nombre/color del calendario, que NO se convierten en categorías):
-    // toda nota importada recibe la categoría Importación. Si la nota ya
-    // existía (duplicada) no se toca, para no pisar categorías manuales.
+    // toda nota importada nueva recibe la categoría Importación.
     final categoriaImportacion = await NotasDB.instance
         .asegurarCategoriaImportacion();
     final existing = await NotasDB.instance.getNotesFromDB();
-    final seen = <String>{
-      for (final note in existing)
-        if (note.startTimeMilliseconds != null)
-          importKey(note.title ?? '', note.startTimeMilliseconds!),
-    };
     var imported = 0;
+    var updated = 0;
     var skipped = 0;
     for (final event in events) {
-      final key = importKey(event.title, event.startMs);
-      if (!seen.add(key)) {
-        skipped++;
+      final endMs = event.endMs > event.startMs
+          ? event.endMs
+          : event.startMs + 3600000;
+      final site = (event.location != null && event.location!.trim().isNotEmpty)
+          ? event.location!.trim()
+          : 'Calendario del sistema';
+      final match = findImportMatch(existing, event);
+      if (match != null) {
+        final changed =
+            match.systemEventId != event.id ||
+            match.systemCalendarId != event.calendarId ||
+            match.title != event.title ||
+            match.notes != event.description ||
+            match.site != site ||
+            match.startTimeMilliseconds != event.startMs ||
+            match.endTimeMilliseconds != endMs;
+        final necesitaImportacion =
+            match.categorias.isEmpty && match.systemEventId == null;
+        if (!changed && !necesitaImportacion) {
+          skipped++;
+          continue;
+        }
+        final actualizada = Task(
+          id: match.id,
+          title: event.title,
+          site: site,
+          notes: event.description,
+          startTimeMilliseconds: event.startMs,
+          endTimeMilliseconds: endMs,
+          isImportant: match.isImportant,
+          idAlarma: match.idAlarma,
+          alarmaHora: match.alarmaHora,
+          alarmaTimestamp: match.alarmaTimestamp,
+          alarmaActivadaString: match.alarmaActivadaString,
+          isAlarmaCreated: match.isAlarmaCreated,
+          notificationMode: match.notificationMode,
+          syncKey: match.syncKey,
+          syncRevision: match.syncRevision,
+          isCompleted: match.isCompleted,
+          recurrence: match.recurrence,
+          latitude: match.latitude,
+          longitude: match.longitude,
+          categorias: match.categorias.isNotEmpty
+              ? match.categorias
+              : [categoriaImportacion],
+          systemEventId: event.id,
+          systemCalendarId: event.calendarId,
+        );
+        await NotasDB.instance.update(actualizada);
+        final index = existing.indexOf(match);
+        if (index >= 0) existing[index] = actualizada;
+        updated++;
         continue;
       }
-      await NotasDB.instance.insertNotas(
-        Task(
-          title: event.title,
-          notes: event.description,
-          site: (event.location != null && event.location!.trim().isNotEmpty)
-              ? event.location!.trim()
-              : 'Calendario del sistema',
-          categorias: [categoriaImportacion],
-          startTimeMilliseconds: event.startMs,
-          endTimeMilliseconds: event.endMs > event.startMs
-              ? event.endMs
-              : event.startMs + 3600000,
-        ),
+      final nueva = Task(
+        title: event.title,
+        notes: event.description,
+        site: site,
+        categorias: [categoriaImportacion],
+        startTimeMilliseconds: event.startMs,
+        endTimeMilliseconds: endMs,
+        systemEventId: event.id,
+        systemCalendarId: event.calendarId,
       );
+      await NotasDB.instance.insertNotas(nueva);
+      existing.add(nueva);
       imported++;
     }
-    return (imported: imported, skipped: skipped, total: events.length);
+    return (
+      imported: imported,
+      updated: updated,
+      skipped: skipped,
+      total: events.length,
+    );
   }
 
   static const _autoImportKey = 'calendario_sistema_auto_import';

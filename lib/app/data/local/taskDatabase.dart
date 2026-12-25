@@ -37,7 +37,7 @@ class NotasDB {
   Database? _db;
   final String databaseName = 'notas_database.db';
   final String taskTable = 'Notas';
-  static const int _version = 9;
+  static const int _version = 10;
 
   Future<Database> get db async {
     if (_db != null) {
@@ -111,7 +111,8 @@ class NotasDB {
       'isCompleted INTEGER NOT NULL DEFAULT 0, '
       'recurrence TEXT NOT NULL DEFAULT \'\', '
       'latitude REAL, longitude REAL, '
-      'categorias TEXT NOT NULL DEFAULT \'[]\')',
+      'categorias TEXT NOT NULL DEFAULT \'[]\', '
+      'systemEventId TEXT, systemCalendarId INTEGER)',
     );
     await _createCategoriesTable(db);
   }
@@ -184,6 +185,14 @@ class NotasDB {
     if (!columns.contains('categorias')) {
       await db.execute(
         "ALTER TABLE $taskTable ADD COLUMN categorias TEXT NOT NULL DEFAULT '[]'",
+      );
+    }
+    if (!columns.contains('systemEventId')) {
+      await db.execute('ALTER TABLE $taskTable ADD COLUMN systemEventId TEXT');
+    }
+    if (!columns.contains('systemCalendarId')) {
+      await db.execute(
+        'ALTER TABLE $taskTable ADD COLUMN systemCalendarId INTEGER',
       );
     }
     await _createCategoriesTable(db);
@@ -346,6 +355,8 @@ class NotasDB {
         'latitude',
         'longitude',
         'categorias',
+        'systemEventId',
+        'systemCalendarId',
       ],
     );
     if (maps.isNotEmpty) {
@@ -658,6 +669,8 @@ class NotasDB {
             'latitude': old['latitude'],
             'longitude': old['longitude'],
             'categorias': old['categorias'] ?? '[]',
+            'systemEventId': old['systemEventId'],
+            'systemCalendarId': old['systemCalendarId'],
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         return true;

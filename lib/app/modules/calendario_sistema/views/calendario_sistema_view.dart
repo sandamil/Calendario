@@ -208,8 +208,9 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
       );
       setState(
         () => _message =
-            'Importados ${result.imported} eventos (${result.total} en el '
-            'periodo, ${result.skipped} ya existían como notas).',
+            'Importados ${result.imported} eventos nuevos, '
+            '${result.updated} actualizados (${result.total} en el '
+            'periodo, ${result.skipped} sin cambios).',
       );
     } catch (error) {
       setState(() => _message = 'Error al importar: $error');

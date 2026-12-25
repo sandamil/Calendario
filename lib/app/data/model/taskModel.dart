@@ -75,6 +75,12 @@ class Task {
   double? latitude;
   double? longitude;
 
+  /// Referencia al evento del calendario del sistema del que se importó
+  /// esta nota (id del evento + su calendario). Local, solo para
+  /// deduplicar la importación; null en notas creadas en la app.
+  String? systemEventId;
+  int? systemCalendarId;
+
   /// Nombres de categorías asignadas a la nota (varias posibles).
   /// Campo local: no viaja en la sincronización compartida.
   List<String> categorias;
@@ -101,6 +107,8 @@ class Task {
     this.latitude,
     this.longitude,
     this.categorias = const [],
+    this.systemEventId,
+    this.systemCalendarId,
   });
 
   Map<String, Object?> toMap() {
@@ -126,6 +134,8 @@ class Task {
       'latitude': latitude,
       'longitude': longitude,
       'categorias': jsonEncode(categorias),
+      'systemEventId': systemEventId,
+      'systemCalendarId': systemCalendarId,
     };
   }
 
@@ -142,7 +152,9 @@ class Task {
       recurrence = map['recurrence']?.toString() ?? '',
       latitude = (map['latitude'] as num?)?.toDouble(),
       longitude = (map['longitude'] as num?)?.toDouble(),
-      categorias = decodeCategorias(map['categorias']) {
+      categorias = decodeCategorias(map['categorias']),
+      systemEventId = map['systemEventId']?.toString(),
+      systemCalendarId = (map['systemCalendarId'] as num?)?.toInt() {
     id = map['id'];
     title = map['title'];
     site = map['site'];
@@ -185,7 +197,9 @@ class Task {
       recurrence = json['recurrence']?.toString() ?? '',
       latitude = (json['latitude'] as num?)?.toDouble(),
       longitude = (json['longitude'] as num?)?.toDouble(),
-      categorias = decodeCategorias(json['categorias']);
+      categorias = decodeCategorias(json['categorias']),
+      systemEventId = json['systemEventId']?.toString(),
+      systemCalendarId = (json['systemCalendarId'] as num?)?.toInt();
 
   Map<String, dynamic> toJson() {
     return {
@@ -209,6 +223,8 @@ class Task {
       'latitude': latitude,
       'longitude': longitude,
       'categorias': categorias,
+      'systemEventId': systemEventId,
+      'systemCalendarId': systemCalendarId,
     };
   }
 

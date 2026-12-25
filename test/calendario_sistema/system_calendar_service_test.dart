@@ -1,3 +1,4 @@
+import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -82,6 +83,90 @@ void main() {
       expect(
         SystemCalendarService.isHolidayCalendarName('Cumpleaños'),
         isFalse,
+      );
+    });
+  });
+
+  group('findImportMatch: identidad del evento del sistema', () {
+    final start = DateTime(2026, 12, 22, 10).millisecondsSinceEpoch;
+
+    Task importedNote({
+      required String eventId,
+      int calendarId = 1,
+      String title = 'Reunión',
+      int? startMs,
+    }) => Task(
+      id: 1,
+      title: title,
+      startTimeMilliseconds: startMs ?? start,
+      systemEventId: eventId,
+      systemCalendarId: calendarId,
+    );
+
+    SystemCalendarEvent event({
+      required String id,
+      int calendarId = 1,
+      String title = 'Reunión',
+      int? startMs,
+    }) => SystemCalendarEvent(
+      id: id,
+      title: title,
+      startMs: startMs ?? start,
+      endMs: (startMs ?? start) + 3600000,
+      calendarId: calendarId,
+    );
+
+    test('mismo título y día pero distinto id NO es duplicado', () {
+      final existing = [importedNote(eventId: '99')];
+      expect(
+        SystemCalendarService.findImportMatch(existing, event(id: '100')),
+        isNull,
+      );
+    });
+
+    test('mismo id, calendario e inicio: coincidencia exacta', () {
+      final note = importedNote(eventId: '99');
+      expect(
+        SystemCalendarService.findImportMatch([note], event(id: '99')),
+        same(note),
+      );
+    });
+
+    test('mismo id con la hora movida: se empareja la única ocurrencia', () {
+      final note = importedNote(eventId: '99');
+      final moved = event(id: '99', startMs: start + 86400000);
+      expect(SystemCalendarService.findImportMatch([note], moved), same(note));
+    });
+
+    test('serie recurrente: otra ocurrencia del mismo id es nueva', () {
+      final existing = [
+        importedNote(eventId: '99'),
+        importedNote(eventId: '99', startMs: start + 604800000),
+      ];
+      final other = event(id: '99', startMs: start + 1209600000);
+      expect(SystemCalendarService.findImportMatch(existing, other), isNull);
+    });
+
+    test('mismo id en otro calendario no coincide', () {
+      final existing = [importedNote(eventId: '99', calendarId: 1)];
+      expect(
+        SystemCalendarService.findImportMatch(
+          existing,
+          event(id: '99', calendarId: 2),
+        ),
+        isNull,
+      );
+    });
+
+    test('legado sin referencia: empareja por título+día para adoptarla', () {
+      final legacy = Task(
+        id: 7,
+        title: 'Reunión',
+        startTimeMilliseconds: start,
+      );
+      expect(
+        SystemCalendarService.findImportMatch([legacy], event(id: '99')),
+        same(legacy),
       );
     });
   });
