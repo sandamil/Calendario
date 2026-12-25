@@ -142,8 +142,14 @@ abstract class RecurrenceService {
       recurrence: base.recurrence,
       latitude: base.latitude,
       longitude: base.longitude,
-      systemEventId: base.systemEventId,
       systemCalendarId: base.systemCalendarId,
+      systemCalendarEventId: base.systemCalendarEventId,
+      systemCalendarOccurrenceStartMs: base.systemCalendarOccurrenceStartMs,
+      systemCalendarTitle: base.systemCalendarTitle,
+      systemCalendarDescription: base.systemCalendarDescription,
+      systemCalendarLocation: base.systemCalendarLocation,
+      systemCalendarSourceStartMs: base.systemCalendarSourceStartMs,
+      systemCalendarSourceEndMs: base.systemCalendarSourceEndMs,
     );
   }
 }

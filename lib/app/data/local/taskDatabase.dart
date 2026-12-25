@@ -112,7 +112,10 @@ class NotasDB {
       'recurrence TEXT NOT NULL DEFAULT \'\', '
       'latitude REAL, longitude REAL, '
       'categorias TEXT NOT NULL DEFAULT \'[]\', '
-      'systemEventId TEXT, systemCalendarId INTEGER)',
+      'systemCalendarId INTEGER, systemCalendarEventId TEXT, '
+      'systemCalendarOccurrenceStartMs INTEGER, systemCalendarTitle TEXT, '
+      'systemCalendarDescription TEXT, systemCalendarLocation TEXT, '
+      'systemCalendarSourceStartMs INTEGER, systemCalendarSourceEndMs INTEGER)',
     );
     await _createCategoriesTable(db);
   }
@@ -187,13 +190,22 @@ class NotasDB {
         "ALTER TABLE $taskTable ADD COLUMN categorias TEXT NOT NULL DEFAULT '[]'",
       );
     }
-    if (!columns.contains('systemEventId')) {
-      await db.execute('ALTER TABLE $taskTable ADD COLUMN systemEventId TEXT');
-    }
-    if (!columns.contains('systemCalendarId')) {
-      await db.execute(
-        'ALTER TABLE $taskTable ADD COLUMN systemCalendarId INTEGER',
-      );
+    final systemColumns = <String, String>{
+      'systemCalendarId': 'INTEGER',
+      'systemCalendarEventId': 'TEXT',
+      'systemCalendarOccurrenceStartMs': 'INTEGER',
+      'systemCalendarTitle': 'TEXT',
+      'systemCalendarDescription': 'TEXT',
+      'systemCalendarLocation': 'TEXT',
+      'systemCalendarSourceStartMs': 'INTEGER',
+      'systemCalendarSourceEndMs': 'INTEGER',
+    };
+    for (final entry in systemColumns.entries) {
+      if (!columns.contains(entry.key)) {
+        await db.execute(
+          'ALTER TABLE $taskTable ADD COLUMN ' + entry.key + ' ' + entry.value,
+        );
+      }
     }
     await _createCategoriesTable(db);
     await _backfillMissingSyncKeys(db);
@@ -354,9 +366,10 @@ class NotasDB {
         'recurrence',
         'latitude',
         'longitude',
-        'categorias',
-        'systemEventId',
-        'systemCalendarId',
+        'categorias', 'systemCalendarId', 'systemCalendarEventId',
+        'systemCalendarOccurrenceStartMs', 'systemCalendarTitle',
+        'systemCalendarDescription', 'systemCalendarLocation',
+        'systemCalendarSourceStartMs', 'systemCalendarSourceEndMs',
       ],
     );
     if (maps.isNotEmpty) {
@@ -669,8 +682,15 @@ class NotasDB {
             'latitude': old['latitude'],
             'longitude': old['longitude'],
             'categorias': old['categorias'] ?? '[]',
-            'systemEventId': old['systemEventId'],
             'systemCalendarId': old['systemCalendarId'],
+            'systemCalendarEventId': old['systemCalendarEventId'],
+            'systemCalendarOccurrenceStartMs':
+                old['systemCalendarOccurrenceStartMs'],
+            'systemCalendarTitle': old['systemCalendarTitle'],
+            'systemCalendarDescription': old['systemCalendarDescription'],
+            'systemCalendarLocation': old['systemCalendarLocation'],
+            'systemCalendarSourceStartMs': old['systemCalendarSourceStartMs'],
+            'systemCalendarSourceEndMs': old['systemCalendarSourceEndMs'],
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         return true;

@@ -4,7 +4,9 @@ import 'package:calendario2/app/data/local/calendarDatabase.dart';
 import 'package:calendario2/app/data/local/taskDatabase.dart';
 import 'package:calendario2/app/data/model/cuadranteDay.dart';
 import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -13,10 +15,12 @@ void main() {
   late NotasDB notes;
 
   setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
   });
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     directory = await Directory.systemTemp.createTemp(
       'calendario-sync-outbox-',
     );
@@ -189,6 +193,133 @@ void main() {
       expect(await notes.pendingSyncChanges(), isEmpty);
       expect((await calendar.getCuadranteList()).single.title, 'Tarde');
       expect((await notes.getNotesFromDB()).single.title, 'Cita');
+    },
+  );
+
+  test('la identidad de eventos del sistema persiste en SQLite', () async {
+    final task = Task(
+      title: 'Consulta',
+      systemCalendarId: 7,
+      systemCalendarEventId: 'event-42',
+      systemCalendarOccurrenceStartMs: 1798000000000,
+      systemCalendarTitle: 'Consulta',
+      systemCalendarDescription: 'Revision',
+      systemCalendarLocation: 'Centro',
+      systemCalendarSourceStartMs: 1798000000000,
+      systemCalendarSourceEndMs: 1798003600000,
+    );
+    final id = await notes.insertNotas(task);
+    final loaded = await notes.select(id);
+    expect(loaded.systemCalendarId, 7);
+    expect(loaded.systemCalendarEventId, 'event-42');
+    expect(loaded.systemCalendarOccurrenceStartMs, 1798000000000);
+    expect(loaded.systemCalendarDescription, 'Revision');
+    expect(
+      (await notes.getNotesFromDB()).single.systemCalendarEventId,
+      'event-42',
+    );
+  });
+
+  test(
+    'importar dos ocurrencias recurrentes del mismo evento no las fusiona',
+    () async {
+      final first = DateTime(2026, 12, 24, 9).millisecondsSinceEpoch;
+      final second = DateTime(2026, 12, 31, 9).millisecondsSinceEpoch;
+      final result = await SystemCalendarService.importEventsForTesting(
+        database: notes,
+        events: [
+          SystemCalendarEvent(
+            id: 'rec-1',
+            calendarId: 5,
+            title: 'Turno',
+            startMs: first,
+            endMs: first + 3600000,
+          ),
+          SystemCalendarEvent(
+            id: 'rec-1',
+            calendarId: 5,
+            title: 'Turno',
+            startMs: second,
+            endMs: second + 3600000,
+          ),
+        ],
+      );
+      expect(result.imported, 2);
+      final saved = await notes.getNotesFromDB();
+      expect(saved, hasLength(2));
+      expect(saved.map((n) => n.systemCalendarOccurrenceStartMs).toSet(), {
+        first,
+        second,
+      });
+      final repeated = await SystemCalendarService.importEventsForTesting(
+        database: notes,
+        events: [
+          SystemCalendarEvent(
+            id: 'rec-1',
+            calendarId: 5,
+            title: 'Turno',
+            startMs: first,
+            endMs: first + 3600000,
+          ),
+          SystemCalendarEvent(
+            id: 'rec-1',
+            calendarId: 5,
+            title: 'Turno',
+            startMs: second,
+            endMs: second + 3600000,
+          ),
+        ],
+      );
+      expect(repeated.imported, 0);
+      expect((await notes.getNotesFromDB()), hasLength(2));
+    },
+  );
+
+  test(
+    'reimportar evento unico actualiza origen sin pisar contenido local',
+    () async {
+      final start = DateTime(2026, 12, 24, 9).millisecondsSinceEpoch;
+      await SystemCalendarService.importEventsForTesting(
+        database: notes,
+        events: [
+          SystemCalendarEvent(
+            id: 'single-1',
+            calendarId: 8,
+            title: 'Cita inicial',
+            description: 'Texto original',
+            location: 'Centro',
+            startMs: start,
+            endMs: start + 3600000,
+          ),
+        ],
+      );
+      final note = (await notes.getNotesFromDB()).single;
+      note.notes = 'Mi anotacion personal';
+      note.categorias = ['Personal'];
+      await notes.update(note);
+
+      final moved = start + 30 * 60000;
+      final result = await SystemCalendarService.importEventsForTesting(
+        database: notes,
+        events: [
+          SystemCalendarEvent(
+            id: 'single-1',
+            calendarId: 8,
+            title: 'Cita modificada',
+            description: 'Texto actualizado',
+            location: 'Hospital',
+            startMs: moved,
+            endMs: moved + 7200000,
+          ),
+        ],
+      );
+      expect(result.updated, 1);
+      final saved = (await notes.getNotesFromDB()).single;
+      expect(saved.title, 'Cita modificada');
+      expect(saved.startTimeMilliseconds, moved);
+      expect(saved.endTimeMilliseconds, moved + 7200000);
+      expect(saved.notes, 'Mi anotacion personal');
+      expect(saved.categorias, ['Personal']);
     },
   );
 }

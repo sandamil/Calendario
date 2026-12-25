@@ -1,4 +1,7 @@
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'dart:io';
+
+import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +23,20 @@ void main() {
         isNot(SystemCalendarService.importKey('Reunión equipo', nextDay)),
       );
     });
+
+    test(
+      'occurrenceKey distinguishes calendar, provider event and occurrence',
+      () {
+        final key = SystemCalendarService.occurrenceKey(3, '42', start);
+        expect(key, '3|42|$start');
+        expect(SystemCalendarService.occurrenceKey(4, '42', start), isNot(key));
+        expect(SystemCalendarService.occurrenceKey(3, '43', start), isNot(key));
+        expect(
+          SystemCalendarService.occurrenceKey(3, '42', start + 1),
+          isNot(key),
+        );
+      },
+    );
 
     test('exportKey distingue el instante exacto', () {
       final oneMinuteLater = start + 60000;
@@ -87,87 +104,102 @@ void main() {
     });
   });
 
-  group('findImportMatch: identidad del evento del sistema', () {
+  group('importación con identidad (integración BD)', () {
+    late Directory directory;
+    late NotasDB database;
     final start = DateTime(2026, 12, 22, 10).millisecondsSinceEpoch;
 
-    Task importedNote({
-      required String eventId,
-      int calendarId = 1,
-      String title = 'Reunión',
-      int? startMs,
-    }) => Task(
-      id: 1,
-      title: title,
-      startTimeMilliseconds: startMs ?? start,
-      systemEventId: eventId,
-      systemCalendarId: calendarId,
-    );
-
-    SystemCalendarEvent event({
+    SystemCalendarEvent ev({
       required String id,
-      int calendarId = 1,
       String title = 'Reunión',
+      String? description,
       int? startMs,
     }) => SystemCalendarEvent(
       id: id,
       title: title,
+      description: description,
       startMs: startMs ?? start,
       endMs: (startMs ?? start) + 3600000,
-      calendarId: calendarId,
+      calendarId: 1,
     );
 
-    test('mismo título y día pero distinto id NO es duplicado', () {
-      final existing = [importedNote(eventId: '99')];
-      expect(
-        SystemCalendarService.findImportMatch(existing, event(id: '100')),
-        isNull,
+    setUpAll(() {
+      sqfliteFfiInit();
+    });
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      directory = await Directory.systemTemp.createTemp('import-ident-');
+      database = NotasDB.forTesting(
+        factory: databaseFactoryFfi,
+        path: '${directory.path}/notes.db',
       );
     });
 
-    test('mismo id, calendario e inicio: coincidencia exacta', () {
-      final note = importedNote(eventId: '99');
-      expect(
-        SystemCalendarService.findImportMatch([note], event(id: '99')),
-        same(note),
-      );
+    tearDown(() async {
+      await database.close();
+      if (await directory.exists()) await directory.delete(recursive: true);
     });
 
-    test('mismo id con la hora movida: se empareja la única ocurrencia', () {
-      final note = importedNote(eventId: '99');
-      final moved = event(id: '99', startMs: start + 86400000);
-      expect(SystemCalendarService.findImportMatch([note], moved), same(note));
+    test('mismo título y día con distinto id: se importan ambos', () async {
+      final result = await SystemCalendarService.importEventsForTesting(
+        events: [
+          ev(id: '99'),
+          ev(id: '100'),
+        ],
+        database: database,
+      );
+      expect(result.imported, 2);
+      expect(await database.getNotesFromDB(), hasLength(2));
     });
 
-    test('serie recurrente: otra ocurrencia del mismo id es nueva', () {
-      final existing = [
-        importedNote(eventId: '99'),
-        importedNote(eventId: '99', startMs: start + 604800000),
-      ];
-      final other = event(id: '99', startMs: start + 1209600000);
-      expect(SystemCalendarService.findImportMatch(existing, other), isNull);
+    test('reimportar sin cambios no duplica ni cuenta actualizadas', () async {
+      await SystemCalendarService.importEventsForTesting(
+        events: [ev(id: '99', description: 'a')],
+        database: database,
+      );
+      final second = await SystemCalendarService.importEventsForTesting(
+        events: [ev(id: '99', description: 'a')],
+        database: database,
+      );
+      expect(second.imported, 0);
+      expect(second.updated, 0);
+      expect(second.skipped, 1);
+      expect(await database.getNotesFromDB(), hasLength(1));
     });
 
-    test('mismo id en otro calendario no coincide', () {
-      final existing = [importedNote(eventId: '99', calendarId: 1)];
-      expect(
-        SystemCalendarService.findImportMatch(
-          existing,
-          event(id: '99', calendarId: 2),
-        ),
-        isNull,
+    test('cambio en origen se aplica si el usuario no tocó el campo', () async {
+      await SystemCalendarService.importEventsForTesting(
+        events: [ev(id: '99', title: 'Reunión', description: 'a')],
+        database: database,
       );
+      final result = await SystemCalendarService.importEventsForTesting(
+        events: [ev(id: '99', title: 'Reunión nueva', description: 'b')],
+        database: database,
+      );
+      expect(result.updated, 1);
+      final note = (await database.getNotesFromDB()).single;
+      expect(note.title, 'Reunión nueva');
+      expect(note.notes, 'b');
+      expect(note.categorias, ['Importación']);
     });
 
-    test('legado sin referencia: empareja por título+día para adoptarla', () {
-      final legacy = Task(
-        id: 7,
-        title: 'Reunión',
-        startTimeMilliseconds: start,
+    test('edición del usuario se conserva cuando el origen cambia', () async {
+      await SystemCalendarService.importEventsForTesting(
+        events: [ev(id: '99', title: 'Reunión', description: 'a')],
+        database: database,
       );
-      expect(
-        SystemCalendarService.findImportMatch([legacy], event(id: '99')),
-        same(legacy),
+      final stored = (await database.getNotesFromDB()).single;
+      stored.title = 'Mi título';
+      await database.update(stored);
+
+      await SystemCalendarService.importEventsForTesting(
+        events: [ev(id: '99', title: 'Otro título', description: 'b')],
+        database: database,
       );
+      final reread = (await database.getNotesFromDB()).single;
+      expect(reread.title, 'Mi título');
+      expect(reread.notes, 'b');
     });
   });
 

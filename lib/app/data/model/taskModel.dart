@@ -75,15 +75,17 @@ class Task {
   double? latitude;
   double? longitude;
 
-  /// Referencia al evento del calendario del sistema del que se importó
-  /// esta nota (id del evento + su calendario). Local, solo para
-  /// deduplicar la importación; null en notas creadas en la app.
-  String? systemEventId;
-  int? systemCalendarId;
-
   /// Nombres de categorías asignadas a la nota (varias posibles).
   /// Campo local: no viaja en la sincronización compartida.
   List<String> categorias;
+  int? systemCalendarId;
+  String? systemCalendarEventId;
+  int? systemCalendarOccurrenceStartMs;
+  String? systemCalendarTitle;
+  String? systemCalendarDescription;
+  String? systemCalendarLocation;
+  int? systemCalendarSourceStartMs;
+  int? systemCalendarSourceEndMs;
 
   Task({
     this.id,
@@ -107,8 +109,14 @@ class Task {
     this.latitude,
     this.longitude,
     this.categorias = const [],
-    this.systemEventId,
     this.systemCalendarId,
+    this.systemCalendarEventId,
+    this.systemCalendarOccurrenceStartMs,
+    this.systemCalendarTitle,
+    this.systemCalendarDescription,
+    this.systemCalendarLocation,
+    this.systemCalendarSourceStartMs,
+    this.systemCalendarSourceEndMs,
   });
 
   Map<String, Object?> toMap() {
@@ -134,8 +142,14 @@ class Task {
       'latitude': latitude,
       'longitude': longitude,
       'categorias': jsonEncode(categorias),
-      'systemEventId': systemEventId,
       'systemCalendarId': systemCalendarId,
+      'systemCalendarEventId': systemCalendarEventId,
+      'systemCalendarOccurrenceStartMs': systemCalendarOccurrenceStartMs,
+      'systemCalendarTitle': systemCalendarTitle,
+      'systemCalendarDescription': systemCalendarDescription,
+      'systemCalendarLocation': systemCalendarLocation,
+      'systemCalendarSourceStartMs': systemCalendarSourceStartMs,
+      'systemCalendarSourceEndMs': systemCalendarSourceEndMs,
     };
   }
 
@@ -153,8 +167,17 @@ class Task {
       latitude = (map['latitude'] as num?)?.toDouble(),
       longitude = (map['longitude'] as num?)?.toDouble(),
       categorias = decodeCategorias(map['categorias']),
-      systemEventId = map['systemEventId']?.toString(),
-      systemCalendarId = (map['systemCalendarId'] as num?)?.toInt() {
+      systemCalendarId = (map['systemCalendarId'] as num?)?.toInt(),
+      systemCalendarEventId = map['systemCalendarEventId']?.toString(),
+      systemCalendarOccurrenceStartMs =
+          (map['systemCalendarOccurrenceStartMs'] as num?)?.toInt(),
+      systemCalendarTitle = map['systemCalendarTitle']?.toString(),
+      systemCalendarDescription = map['systemCalendarDescription']?.toString(),
+      systemCalendarLocation = map['systemCalendarLocation']?.toString(),
+      systemCalendarSourceStartMs = (map['systemCalendarSourceStartMs'] as num?)
+          ?.toInt(),
+      systemCalendarSourceEndMs = (map['systemCalendarSourceEndMs'] as num?)
+          ?.toInt() {
     id = map['id'];
     title = map['title'];
     site = map['site'];
@@ -198,8 +221,17 @@ class Task {
       latitude = (json['latitude'] as num?)?.toDouble(),
       longitude = (json['longitude'] as num?)?.toDouble(),
       categorias = decodeCategorias(json['categorias']),
-      systemEventId = json['systemEventId']?.toString(),
-      systemCalendarId = (json['systemCalendarId'] as num?)?.toInt();
+      systemCalendarId = (json['systemCalendarId'] as num?)?.toInt(),
+      systemCalendarEventId = json['systemCalendarEventId']?.toString(),
+      systemCalendarOccurrenceStartMs =
+          (json['systemCalendarOccurrenceStartMs'] as num?)?.toInt(),
+      systemCalendarTitle = json['systemCalendarTitle']?.toString(),
+      systemCalendarDescription = json['systemCalendarDescription']?.toString(),
+      systemCalendarLocation = json['systemCalendarLocation']?.toString(),
+      systemCalendarSourceStartMs =
+          (json['systemCalendarSourceStartMs'] as num?)?.toInt(),
+      systemCalendarSourceEndMs = (json['systemCalendarSourceEndMs'] as num?)
+          ?.toInt();
 
   Map<String, dynamic> toJson() {
     return {
@@ -223,8 +255,14 @@ class Task {
       'latitude': latitude,
       'longitude': longitude,
       'categorias': categorias,
-      'systemEventId': systemEventId,
       'systemCalendarId': systemCalendarId,
+      'systemCalendarEventId': systemCalendarEventId,
+      'systemCalendarOccurrenceStartMs': systemCalendarOccurrenceStartMs,
+      'systemCalendarTitle': systemCalendarTitle,
+      'systemCalendarDescription': systemCalendarDescription,
+      'systemCalendarLocation': systemCalendarLocation,
+      'systemCalendarSourceStartMs': systemCalendarSourceStartMs,
+      'systemCalendarSourceEndMs': systemCalendarSourceEndMs,
     };
   }
 

@@ -149,13 +149,13 @@ void main() {
       () async {
         await db.insertNotas(
           nota('Importada')
-            ..systemEventId = '12345'
+            ..systemCalendarEventId = '12345'
             ..systemCalendarId = 7
             ..categorias = ['Importación'],
         );
 
         final notas = await db.getNotesFromDB();
-        expect(notas.single.systemEventId, '12345');
+        expect(notas.single.systemCalendarEventId, '12345');
         expect(notas.single.systemCalendarId, 7);
         expect(notas.single.categorias, ['Importación']);
       },
