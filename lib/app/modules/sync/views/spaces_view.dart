@@ -1,0 +1,1004 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../services/spaces.dart';
+import '../../../data/local/calendarDatabase.dart';
+import '../../../data/local/taskDatabase.dart';
+
+const colors = [
+  '#9672EF',
+  '#298CD8',
+  '#299966',
+  '#DE7835',
+  '#CF5180',
+  '#008B91',
+];
+Future<T?> dialog<T>(
+  BuildContext context,
+  String title,
+  Widget body,
+  T value, {
+  String action = 'Guardar',
+}) => showDialog<T>(
+  context: context,
+  builder: (ctx) => AlertDialog(
+    title: Text(title),
+    content: SingleChildScrollView(child: body),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(ctx),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(ctx, value),
+        child: Text(action),
+      ),
+    ],
+  ),
+);
+void message(BuildContext context, String text) {
+  if (context.mounted)
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+}
+
+String reason(Object e) {
+  if (e is PostgrestException) {
+    if (e.code == '40001')
+      return 'El evento ha cambiado. Actualiza la agenda antes de editar.';
+    if (e.code == '23505') return 'Ya existe un vínculo con esa cuenta.';
+    if (e.message.contains('expired_invitation') || e.code == '22P02')
+      return 'Código incorrecto, caducado o ya utilizado.';
+    if (e.code == '42501' || e.message.contains('required'))
+      return 'No tienes permiso para esta operación.';
+  }
+  return 'No se pudo confirmar el cambio. Comprueba la conexión y actualiza.';
+}
+
+class SpacesView extends ConsumerStatefulWidget {
+  final Widget legacy;
+  const SpacesView(this.legacy, {super.key});
+  @override
+  ConsumerState<SpacesView> createState() => _SpacesViewState();
+}
+
+class _SpacesViewState extends ConsumerState<SpacesView> {
+  bool busy = false, legacy = false;
+  String? preview;
+  Future<void> run(Future<void> Function() task) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await task();
+    } catch (e) {
+      if (mounted) message(context, reason(e));
+    } finally {
+      if (mounted) {
+        ref.invalidate(spacesProvider);
+        setState(() => busy = false);
+      }
+    }
+  }
+
+  Future<void> action(String op, RowData args) => run(() async {
+    final result = await Spaces.call(op, args);
+    if (!mounted) return;
+    if (result['code'] != null) {
+      final code = result['code'] as String;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Invitación personal'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Entrega este código solo a la persona indicada. La primera cuenta que lo acepte quedará vinculada. Caduca en 48 horas.',
+              ),
+              const SizedBox(height: 14),
+              SelectableText(code),
+              const SizedBox(height: 8),
+              const Text(
+                'Después comprueba la vinculación y elige qué calendarios compartir.',
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cerrar'),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: code));
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              icon: const Icon(Icons.copy),
+              label: const Text('Copiar código'),
+            ),
+          ],
+        ),
+      );
+    } else if (op == 'accept') {
+      message(
+        context,
+        'Vínculo aceptado. Verás los calendarios que te asignen.',
+      );
+    }
+  });
+  Future<void> add(String op) async {
+    String name = '', color = colors.first;
+    final ok = await dialog(
+      context,
+      {
+        'person': 'Invitar a una persona',
+        'accept': 'Aceptar invitación',
+        'create': 'Nuevo calendario',
+        'group': 'Nuevo grupo',
+      }[op]!,
+      StatefulBuilder(
+        builder: (ctx, update) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              maxLength: 80,
+              decoration: InputDecoration(
+                labelText: op == 'accept'
+                    ? 'Código de invitación'
+                    : op == 'person'
+                    ? 'Nombre para reconocerla'
+                    : 'Nombre',
+              ),
+              onChanged: (v) => name = v.trim(),
+            ),
+            if (op == 'create') ...[
+              const Text(
+                'Solo tú tendrás acceso al crearlo. Para añadir un evento, selecciona el día en la agenda y pulsa Añadir a mis calendarios.',
+              ),
+              Wrap(
+                children: [
+                  for (final col in colors)
+                    IconButton(
+                      tooltip: col,
+                      onPressed: () => update(() => color = col),
+                      icon: Icon(
+                        col == color ? Icons.check_circle : Icons.circle,
+                        color: tint({'color': col}),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (op == 'person')
+              const Text(
+                'Se generará un código de un solo uso. Vincular una persona no le da acceso por sí solo.',
+              ),
+          ],
+        ),
+      ),
+      true,
+      action: op == 'accept' ? 'Aceptar' : 'Crear',
+    );
+    if (ok != true || !mounted) return;
+    if (name.isEmpty) {
+      message(context, 'Completa el campo.');
+      return;
+    }
+    await action(
+      op,
+      op == 'accept' ? {'code': name} : {'name': name, 'color': color},
+    );
+  }
+
+  Future<void> remove(RowData a) async {
+    if (await dialog(
+              context,
+              'Retirar ${a['name']}',
+              const Text(
+                'Se quitarán los permisos asociados a este vínculo. Se conservan los eventos y los demás permisos.',
+              ),
+              true,
+              action: 'Retirar',
+            ) ==
+            true &&
+        mounted)
+      await action('remove', {'audience': a['id']});
+  }
+
+  Widget audience(Spaces s, RowData a) {
+    final group = a['kind'] == 'group';
+    return Card(
+      child: ExpansionTile(
+        key: PageStorageKey(a['id']),
+        leading: Icon(group ? Icons.groups_outlined : Icons.person_outline),
+        title: Text(a['name']),
+        subtitle: Text(
+          group
+              ? '${(a['people'] as List? ?? []).length} personas'
+              : a['account'] == null
+              ? 'Invitación pendiente'
+              : 'Cuenta vinculada · ${a['account'].substring(0, 8)}',
+        ),
+        children: [
+          if (!group && a['account'] == null)
+            TextButton(
+              onPressed: () => action('invite', {'audience': a['id']}),
+              child: const Text('Sustituir código de invitación'),
+            ),
+          if (group) ...[
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'Cada integrante recibe los permisos del grupo en todos sus calendarios.',
+              ),
+            ),
+            for (final p in s.audiences.where((e) => e['kind'] == 'person'))
+              CheckboxListTile(
+                value: (a['people'] as List? ?? []).contains(p['id']),
+                title: Text(p['name']),
+                subtitle: p['account'] == null
+                    ? const Text('Pendiente de aceptar')
+                    : null,
+                onChanged: p['account'] == null
+                    ? null
+                    : (v) => action('membership', {
+                        'audience': a['id'],
+                        'person': p['id'],
+                        'enabled': v,
+                      }),
+              ),
+          ],
+          TextButton(
+            onPressed: () => remove(a),
+            child: Text(group ? 'Eliminar grupo' : 'Desvincular persona'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget calendar(Spaces s, RowData c, RowData? as) {
+    final owner = c['level'] == 3;
+    final rights = c['rights'] as Map? ?? {};
+    final access = as == null ? c['level'] : effective(c, as, s.audiences);
+    final names = s.audiences
+        .where((a) => rights.containsKey(a['id']))
+        .map((a) => a['name'])
+        .join(', ');
+    final count = (c['members'] as List? ?? []).length;
+    return Card(
+      child: ExpansionTile(
+        key: PageStorageKey(c['id']),
+        leading: Icon(Icons.circle, color: tint(c), size: 18),
+        title: Text(c['name']),
+        subtitle: Text(
+          [
+            if (s.calendars
+                    .where((other) => other['name'] == c['name'])
+                    .length >
+                1)
+              c['id'].substring(0, 6),
+            if (c['legacy'] == true) 'Sincronización anterior',
+            if (!owner || as != null)
+              levels[access]
+            else if (names.isEmpty && count == 0)
+              'Solo yo'
+            else ...[
+              if (names.isNotEmpty) names,
+              if (count > 0) '$count miembros anteriores',
+            ],
+          ].join(' · '),
+        ),
+        initiallyExpanded: false,
+        children: as != null
+            ? [ListTile(title: Text(levels[access]))]
+            : [
+                SwitchListTile(
+                  title: const Text('Mostrar en mi agenda'),
+                  subtitle: const Text('Solo cambia este dispositivo'),
+                  value: !s.hidden.contains(c['id']),
+                  onChanged: (v) => run(() => s.visible(c['id'], v)),
+                ),
+                if (c['level'] >= 2 && c['legacy'] != true)
+                  ListTile(
+                    leading: const Icon(Icons.library_add_outlined),
+                    title: const Text('Copiar un cuadrante o notas'),
+                    onTap: () => run(() => copyLocal(context, c)),
+                  ),
+                if (owner) ...[
+                  const Divider(),
+                  const ListTile(
+                    title: Text('Gestionar acceso'),
+                    subtitle: Text(
+                      'Los permisos de los grupos se suman a los individuales.',
+                    ),
+                  ),
+                  if (s.audiences.isEmpty)
+                    TextButton(
+                      onPressed: () => add('person'),
+                      child: const Text('Invitar a una persona'),
+                    ),
+                  for (final a in s.audiences)
+                    ListTile(
+                      title: Text(a['name']),
+                      subtitle: Text(
+                        a['kind'] == 'group'
+                            ? 'Grupo'
+                            : a['account'] == null
+                            ? 'Pendiente'
+                            : 'Efectivo · ${levels[effective(c, a, s.audiences)]}',
+                      ),
+                      trailing: DropdownButton<int>(
+                        value: rights[a['id']] ?? 0,
+                        items: [
+                          for (int i = 0; i < 3; i++)
+                            DropdownMenuItem(
+                              value: i,
+                              child: Text(i == 0 ? 'Sin asignar' : levels[i]),
+                            ),
+                        ],
+                        onChanged: a['kind'] == 'person' && a['account'] == null
+                            ? null
+                            : (v) => action('access', {
+                                'calendar': c['id'],
+                                'audience': a['id'],
+                                'level': v,
+                              }),
+                      ),
+                    ),
+                  for (final id in c['members'] ?? [])
+                    ListTile(
+                      title: Text('Miembro anterior · ${id.substring(0, 8)}'),
+                      trailing: TextButton(
+                        onPressed: () async {
+                          if (await dialog(
+                                    context,
+                                    'Retirar permiso anterior',
+                                    const Text(
+                                      'También se invalidará el código anterior de este calendario. Se conservan los demás permisos.',
+                                    ),
+                                    true,
+                                    action: 'Retirar',
+                                  ) ==
+                                  true &&
+                              mounted)
+                            await action('remove_legacy', {
+                              'calendar': c['id'],
+                              'person': id,
+                            });
+                        },
+                        child: const Text('Retirar'),
+                      ),
+                    ),
+                ],
+              ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (legacy)
+      return Column(
+        children: [
+          TextButton.icon(
+            onPressed: () => setState(() => legacy = false),
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Mis calendarios'),
+          ),
+          Expanded(child: widget.legacy),
+        ],
+      );
+    final state = ref.watch(spacesProvider);
+    final s = ref.watch(activeSpacesProvider);
+    if (s == null)
+      return Column(
+        children: [
+          if (state.isLoading)
+            const LinearProgressIndicator()
+          else
+            ListTile(
+              title: const Text('No se pudieron cargar los calendarios'),
+              trailing: IconButton(
+                onPressed: () => ref.invalidate(spacesProvider),
+                icon: const Icon(Icons.refresh),
+              ),
+            ),
+          Expanded(child: widget.legacy),
+        ],
+      );
+    final as = s.audiences.where((e) => e['id'] == preview).firstOrNull;
+    final visible = s.calendars.where(
+      (c) => as == null || effective(c, as, s.audiences) > 0,
+    );
+    return AbsorbPointer(
+      absorbing: busy,
+      child: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(spacesProvider);
+          try {
+            await ref.read(spacesProvider.future);
+          } catch (_) {
+            /* Error shown by the panel */
+          }
+        },
+        child: ListView(
+          padding: const EdgeInsets.all(14),
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            if (busy || state.isLoading) const LinearProgressIndicator(),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Mis calendarios',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Actualizar',
+                  onPressed: () => ref.invalidate(spacesProvider),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            if (s.audiences.isNotEmpty)
+              DropdownButton<String>(
+                isExpanded: true,
+                value: as?['id'] ?? '',
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Ver como yo')),
+                  for (final a in s.audiences)
+                    DropdownMenuItem(
+                      value: a['id'],
+                      child: Text(
+                        'Ver como ${a['name']} · ${a['kind'] == 'group' ? 'grupo' : 'persona'}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => preview = v),
+              ),
+            if (as != null)
+              const Text(
+                'Vista previa de los permisos que has concedido. No muestra los calendarios privados de otras personas.',
+              ),
+            if (visible.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text('Sin calendarios asignados.'),
+              ),
+            for (final c in visible) calendar(s, c, as),
+            if (as == null) ...[
+              FilledButton.icon(
+                onPressed: () => add('create'),
+                icon: const Icon(Icons.add),
+                label: const Text('Nuevo calendario'),
+              ),
+              OutlinedButton(
+                onPressed: () => add('accept'),
+                child: const Text('Aceptar código personal'),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Grupos y personas',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              for (final a in s.audiences) audience(s, a),
+              Wrap(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => add('group'),
+                    icon: const Icon(Icons.group_add_outlined),
+                    label: const Text('Nuevo grupo'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => add('person'),
+                    icon: const Icon(Icons.person_add_outlined),
+                    label: const Text('Invitar persona'),
+                  ),
+                ],
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.sync),
+                title: const Text('Sincronización anterior'),
+                subtitle: const Text(
+                  'Cuadrante local vinculado y códigos de 12 caracteres',
+                ),
+                onTap: () => setState(() => legacy = true),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> copyLocal(BuildContext context, RowData c) async {
+  final shifts = await CalendarioDB.db.getCuadranteList();
+  final notes = await NotasDB.instance.getNotesFromDB();
+  if (!context.mounted) return;
+  final names = shifts.map((e) => e.cuadranteName).whereType<String>().toSet();
+  String? name;
+  final selected = <int>{};
+  final ok = await dialog(
+    context,
+    'Copiar a ${c['name']}',
+    StatefulBuilder(
+      builder: (ctx, update) => SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Se crea una copia independiente, visible para quienes tengan acceso. Las notas incluyen ubicación y texto. Las series se copian solo en su fecha inicial.',
+            ),
+            DropdownButton<String>(
+              isExpanded: true,
+              value: name,
+              hint: const Text('Sin cuadrante'),
+              items: [
+                const DropdownMenuItem(
+                  value: null,
+                  child: Text('Sin cuadrante'),
+                ),
+                for (final n in names)
+                  DropdownMenuItem(value: n, child: Text(n)),
+              ],
+              onChanged: (v) => update(() => name = v),
+            ),
+            Text(
+              '${shifts.where((e) => name != null && e.cuadranteName == name).length} turnos · ${selected.length} notas',
+            ),
+            for (final n in notes)
+              if (n.id != null && n.startTimeMilliseconds != null)
+                CheckboxListTile(
+                  value: selected.contains(n.id),
+                  title: Text(n.title ?? 'Nota'),
+                  subtitle: Text(
+                    civil(
+                      DateTime.fromMillisecondsSinceEpoch(
+                        n.startTimeMilliseconds!,
+                      ),
+                    ),
+                  ),
+                  onChanged: (v) => update(() {
+                    if (v == true) {
+                      selected.add(n.id!);
+                    } else {
+                      selected.remove(n.id);
+                    }
+                  }),
+                ),
+          ],
+        ),
+      ),
+    ),
+    true,
+    action: 'Copiar',
+  );
+  if (ok != true) return;
+  final items = [
+    for (final t in shifts)
+      if (name != null && t.cuadranteName == name && t.dateTime != null)
+        {
+          'kind': 'shift',
+          'key': t.syncKey ?? 'local-${t.id}-${civil(t.dateTime!)}',
+          'day': civil(t.dateTime!),
+          'title': t.title,
+          'description': t.description,
+          'start': t.startHour,
+          'end': t.endHour,
+          'color': t.color,
+        },
+    for (final n in notes)
+      if (selected.contains(n.id))
+        {
+          'kind': 'note',
+          'key': n.syncKey ?? 'local-${n.id}-${n.startTimeMilliseconds}',
+          'day': civil(
+            DateTime.fromMillisecondsSinceEpoch(n.startTimeMilliseconds!),
+          ),
+          'title': n.title,
+          'content': n.notes,
+          'site': n.site,
+          'start': n.startTimeMilliseconds,
+          'end': n.endTimeMilliseconds,
+        },
+  ];
+  final count = await Spaces.client.rpc(
+    'calendar_copy',
+    params: {'destination': c['id'], 'items': items},
+  );
+  if (context.mounted)
+    message(
+      context,
+      '$count registros añadidos. Se omitieron las copias existentes.',
+    );
+}
+
+class SpaceDay extends ConsumerWidget {
+  final DateTime day;
+  const SpaceDay(this.day, {super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spaces = ref.watch(activeSpacesProvider);
+    if (ref.watch(spacesProvider).hasError)
+      return TextButton(
+        onPressed: () => ref.invalidate(spacesProvider),
+        child: const Text('Calendarios sin conexión · Reintentar'),
+      );
+    if (spaces == null) return const SizedBox.shrink();
+    final events = ref
+        .watch(cloudEventsProvider)
+        .where((e) => e.day == civil(day));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (ref.watch(cloudMonthProvider).hasError)
+          TextButton(
+            onPressed: () => ref.invalidate(cloudMonthProvider),
+            child: const Text('Sin conexión · Reintentar'),
+          ),
+        for (final e in events)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              e.note ? Icons.sticky_note_2_outlined : Icons.work_outline,
+              color: tint(e.calendar),
+            ),
+            title: Text(e.title),
+            subtitle: Text('${e.calendar['name']} · ${e.time}'),
+            onTap: () => openEvent(context, ref, day, e),
+          ),
+        if (spaces.writable.isNotEmpty)
+          TextButton.icon(
+            onPressed: () => openEvent(context, ref, day, null),
+            icon: const Icon(Icons.add_circle_outline),
+            label: const Text('Añadir a mis calendarios'),
+          ),
+      ],
+    );
+  }
+}
+
+Future<void> chooseDestination(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime day,
+  bool note,
+  Future<void> Function() local,
+) async {
+  final spaces = ref.read(activeSpacesProvider);
+  final list = spaces?.writable.toList() ?? [];
+  if (list.isEmpty) {
+    await local();
+    return;
+  }
+  final id = await showDialog<String>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      title: Text(note ? 'Guardar nota en…' : 'Guardar turno en…'),
+      children: [
+        ListTile(
+          leading: const Icon(Icons.phone_android),
+          title: const Text('Agenda del dispositivo'),
+          subtitle: const Text('Usar el formulario habitual'),
+          onTap: () => Navigator.pop(ctx, ''),
+        ),
+        for (final c in list)
+          ListTile(
+            leading: Icon(Icons.circle, color: tint(c)),
+            title: Text(c['name']),
+            subtitle: Text(
+              '${levels[c['level']]} · ${c['id'].substring(0, 6)}',
+            ),
+            onTap: () => Navigator.pop(ctx, c['id']),
+          ),
+      ],
+    ),
+  );
+  if (id == null || !context.mounted) return;
+  if (id.isEmpty) {
+    await local();
+    return;
+  }
+  final saved = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => EventForm(
+        day,
+        null,
+        list.where((v) => v['id'] == id).toList(),
+        initialNote: note,
+      ),
+    ),
+  );
+  if (saved == true && context.mounted) ref.invalidate(cloudMonthProvider);
+}
+
+Future<void> openEvent(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime day,
+  CloudEvent? event,
+) async {
+  final spaces = ref.read(activeSpacesProvider);
+  if (spaces == null) return;
+  final list = spaces.writable.toList();
+  if (event == null && list.length > 1) {
+    final id = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('¿En qué calendario?'),
+        children: [
+          for (final c in list)
+            ListTile(
+              leading: Icon(Icons.circle, color: tint(c)),
+              title: Text(c['name']),
+              subtitle: Text(
+                '${levels[c['level']]} · ${c['id'].substring(0, 6)}',
+              ),
+              onTap: () => Navigator.pop(ctx, c['id']),
+            ),
+        ],
+      ),
+    );
+    if (id == null || !context.mounted) return;
+    list.insert(0, list.removeAt(list.indexWhere((v) => v['id'] == id)));
+  }
+  if (event == null && list.isEmpty) return;
+  final saved = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(builder: (_) => EventForm(day, event, list)),
+  );
+  if (saved == true && context.mounted) ref.invalidate(cloudMonthProvider);
+}
+
+class EventForm extends StatefulWidget {
+  final DateTime day;
+  final CloudEvent? event;
+  final List<RowData> calendars;
+  final bool initialNote;
+  const EventForm(
+    this.day,
+    this.event,
+    this.calendars, {
+    super.key,
+    this.initialNote = false,
+  });
+  @override
+  State<EventForm> createState() => _EventFormState();
+}
+
+class _EventFormState extends State<EventForm> {
+  late final e = widget.event;
+  late RowData c = e?.calendar ?? widget.calendars.first;
+  late bool note = e?.note ?? widget.initialNote;
+  late DateTime day = widget.day;
+  late String title = e?.title ?? '',
+      detail = e?.row[note ? 'content' : 'description'] ?? '',
+      site = e?.row['site'] ?? '';
+  late String start = (e?.time.isNotEmpty ?? false) ? e!.time : '08:00',
+      end = e == null
+          ? '16:00'
+          : note
+          ? e!.row['end_time_ms'] == null
+                ? start
+                : DateTime.fromMillisecondsSinceEpoch(e!.row['end_time_ms'])
+                      .toIso8601String()
+                      .substring(11, 16)
+          : (e!.row['end_hour']?.toString().isNotEmpty ?? false)
+          ? e!.row['end_hour']
+          : '16:00';
+  final key = eventKey();
+  bool saving = false;
+  bool get edit => c['level'] >= 2;
+  Future<void> clock(bool first) async {
+    final p = (first ? start : end).split(':');
+    final v = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: int.tryParse(p.first) ?? 8,
+        minute: int.tryParse(p.last) ?? 0,
+      ),
+    );
+    if (v == null || !mounted) return;
+    final h =
+        '${v.hour.toString().padLeft(2, '0')}:${v.minute.toString().padLeft(2, '0')}';
+    setState(() {
+      if (first) {
+        start = h;
+      } else {
+        end = h;
+      }
+    });
+  }
+
+  Future<void> save({bool remove = false}) async {
+    if (!edit || saving) return;
+    if (remove &&
+        await dialog(
+              context,
+              'Eliminar evento',
+              Text('Se eliminará de ${c['name']} para todas las personas.'),
+              true,
+              action: 'Eliminar',
+            ) !=
+            true)
+      return;
+    if (!mounted) return;
+    if (!remove && title.trim().isEmpty) {
+      message(context, 'Escribe un título.');
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      if (remove) {
+        await e!.remove();
+      } else {
+        final date = civil(day);
+        final from = DateTime.parse('${date}T$start');
+        var to = DateTime.parse('${date}T$end');
+        if (to.isBefore(from))
+          to = DateTime(to.year, to.month, to.day + 1, to.hour, to.minute);
+        if (note && e != null && date == e!.day) {
+          final originalEnd = e!.row['end_time_ms'];
+          if (originalEnd != null) {
+            final d = DateTime.fromMillisecondsSinceEpoch(originalEnd);
+            if (civil(d).compareTo(date) > 0)
+              to = DateTime(d.year, d.month, d.day, to.hour, to.minute);
+          }
+        }
+        await Spaces.client.rpc(
+          'save_shared_calendar_${note ? 'note' : 'shift'}',
+          params: {
+            'p_calendar_id': c['id'],
+            'p_sync_key': e?.row['sync_key'] ?? key,
+            'p_expected_revision': e?.row['revision'] ?? 0,
+            'p_title': title.trim(),
+            if (note) ...{
+              'p_note_date': date,
+              'p_content': detail,
+              'p_site': site,
+              'p_start_time_ms': from.millisecondsSinceEpoch,
+              'p_end_time_ms': to.millisecondsSinceEpoch,
+              'p_is_important': e?.row['is_important'] ?? false,
+              'p_notification_mode':
+                  e?.row['notification_mode'] ?? 'notificacion',
+            } else ...{
+              'p_shift_date': date,
+              'p_start_hour': start,
+              'p_end_hour': end,
+              'p_description': detail,
+              'p_color': e?.row['color'] ?? c['color'],
+            },
+          },
+        );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        setState(() => saving = false);
+        message(context, reason(error));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(
+        edit
+            ? e == null
+                  ? 'Nuevo evento'
+                  : 'Editar evento'
+            : 'Solo lectura',
+      ),
+    ),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          if (e == null) ...[
+            DropdownButton<String>(
+              value: c['id'],
+              isExpanded: true,
+              items: [
+                for (final v in widget.calendars)
+                  DropdownMenuItem(
+                    value: v['id'],
+                    child: Text('${v['name']} · ${levels[v['level']]}'),
+                  ),
+              ],
+              onChanged: (id) => setState(
+                () => c = widget.calendars.firstWhere((v) => v['id'] == id),
+              ),
+            ),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Turno')),
+                ButtonSegment(value: true, label: Text('Nota')),
+              ],
+              selected: {note},
+              onSelectionChanged: (v) => setState(() => note = v.first),
+            ),
+          ] else
+            ListTile(
+              leading: Icon(Icons.circle, color: tint(c)),
+              title: Text(c['name']),
+              subtitle: Text(note ? 'Nota' : 'Turno'),
+            ),
+          TextFormField(
+            readOnly: !edit,
+            initialValue: title,
+            decoration: const InputDecoration(labelText: 'Título'),
+            onChanged: (v) => title = v,
+          ),
+          ListTile(
+            title: Text(civil(day)),
+            leading: const Icon(Icons.date_range),
+            onTap: !edit
+                ? null
+                : () async {
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: day,
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime(2200),
+                    );
+                    if (d != null && mounted) setState(() => day = d);
+                  },
+          ),
+          Wrap(
+            children: [
+              TextButton(
+                onPressed: edit ? () => clock(true) : null,
+                child: Text('Inicio $start'),
+              ),
+              TextButton(
+                onPressed: edit ? () => clock(false) : null,
+                child: Text(
+                  'Fin $end${end.compareTo(start) < 0 ? " (+1 día)" : ""}',
+                ),
+              ),
+            ],
+          ),
+          TextFormField(
+            readOnly: !edit,
+            initialValue: detail,
+            minLines: 3,
+            maxLines: null,
+            decoration: const InputDecoration(labelText: 'Descripción'),
+            onChanged: (v) => detail = v,
+          ),
+          if (note)
+            TextFormField(
+              readOnly: !edit,
+              initialValue: site,
+              decoration: const InputDecoration(labelText: 'Ubicación'),
+              onChanged: (v) => site = v,
+            ),
+          const SizedBox(height: 18),
+          if (edit) ...[
+            Text('Visible para quienes tienen acceso a ${c['name']}.'),
+            FilledButton(
+              onPressed: saving ? null : () => save(),
+              child: const Text('Guardar'),
+            ),
+            if (e != null)
+              TextButton(
+                onPressed: saving ? null : () => save(remove: true),
+                child: const Text('Eliminar'),
+              ),
+          ],
+        ],
+      ),
+    ),
+  );
+}

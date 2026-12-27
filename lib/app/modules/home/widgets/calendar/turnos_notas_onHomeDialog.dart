@@ -1,3 +1,5 @@
+import '../../../sync/services/spaces.dart';
+
 import 'package:calendario2/config/util/dateUtils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -7,6 +9,7 @@ import '../../../../../config/theme/my_colors.dart';
 import '../../../../../config/util/hexColor.dart';
 import '../../../../components/custom_dialog.dart';
 import '../../../../data/local/calendarDatabase.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 
@@ -23,9 +26,7 @@ class _TurnosNotasOnHomeDialogState
   Future<void> _reloadCuadrante(DateTime selectedDate) async {
     final container = ProviderScope.containerOf(context, listen: false);
     await container.read(cuadranteMapProvider.notifier).reload();
-    container
-        .read(focusedMonthProvider.notifier)
-        .setFocusedDay(selectedDate);
+    container.read(focusedMonthProvider.notifier).setFocusedDay(selectedDate);
   }
 
   Future<void> _deleteTurno(int? id, DateTime? selectedDate) async {
@@ -38,12 +39,23 @@ class _TurnosNotasOnHomeDialogState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final turnos = ref.watch(selectedDayTurnosProvider);
+    final spaces = ref.watch(activeSpacesProvider);
+    final hidden = spaces?.hiddenLegacy;
+    final turnos = ref
+        .watch(selectedDayTurnosProvider)
+        .where((t) => hidden == null || t.cuadranteName != hidden)
+        .toList();
     final selectedDate = ref.watch(selectedDayProvider);
     final selectedDayNotas = selectedDate == null
         ? const []
-        : ref.read(notasProvider.notifier).getNotasOfDay(selectedDate);
-    final surface = theme.colorScheme.surfaceContainerHighest.withValues(alpha: .48);
+        : ref
+              .read(notasProvider.notifier)
+              .getNotasOfDay(selectedDate)
+              .where((n) => spaces?.showNote(n.syncKey, n.syncRevision) ?? true)
+              .toList();
+    final surface = theme.colorScheme.surfaceContainerHighest.withValues(
+      alpha: .48,
+    );
     final textColor = theme.colorScheme.onSurface;
 
     if (turnos.isEmpty && selectedDayNotas.isEmpty) {
@@ -56,8 +68,11 @@ class _TurnosNotasOnHomeDialogState
         ),
         child: Column(
           children: [
-            Icon(Icons.event_available_rounded,
-                size: 28.sp, color: PRIMARY_COLOR.withValues(alpha: .8)),
+            Icon(
+              Icons.event_available_rounded,
+              size: 28.sp,
+              color: PRIMARY_COLOR.withValues(alpha: .8),
+            ),
             SizedBox(height: 6.h),
             Text(
               'No hay turnos ni notas para este día',
@@ -87,8 +102,9 @@ class _TurnosNotasOnHomeDialogState
               SizedBox(height: 5.h),
               ...turnos.map((turno) {
                 final turnoColor = HexColor(turno.color ?? '#607D8B');
-                final foreground =
-                    turnoColor.computeLuminance() > .52 ? Colors.black87 : Colors.white;
+                final foreground = turnoColor.computeLuminance() > .52
+                    ? Colors.black87
+                    : Colors.white;
                 return Padding(
                   padding: EdgeInsets.only(bottom: 6.h),
                   child: Slidable(
@@ -103,7 +119,8 @@ class _TurnosNotasOnHomeDialogState
                           foregroundColor: Colors.white,
                           borderRadius: BorderRadius.circular(12.r),
                           icon: Icons.delete_outline_rounded,
-                          onPressed: (_) => _deleteTurno(turno.id, selectedDate),
+                          onPressed: (_) =>
+                              _deleteTurno(turno.id, selectedDate),
                         ),
                       ],
                     ),
@@ -116,7 +133,9 @@ class _TurnosNotasOnHomeDialogState
                       decoration: BoxDecoration(
                         color: turnoColor.withValues(alpha: .16),
                         borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(color: turnoColor.withValues(alpha: .6)),
+                        border: Border.all(
+                          color: turnoColor.withValues(alpha: .6),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -143,18 +162,23 @@ class _TurnosNotasOnHomeDialogState
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                if (turno.startHour != null && turno.endHour != null) ...[
+                                if (turno.startHour != null &&
+                                    turno.endHour != null) ...[
                                   SizedBox(height: 3.h),
                                   Row(
                                     children: [
-                                      Icon(Icons.schedule_rounded,
-                                          size: 13.sp,
-                                          color: textColor.withValues(alpha: .65)),
+                                      Icon(
+                                        Icons.schedule_rounded,
+                                        size: 13.sp,
+                                        color: textColor.withValues(alpha: .65),
+                                      ),
                                       SizedBox(width: 4.w),
                                       Text(
                                         '${turno.startHour} – ${turno.endHour}',
                                         style: TextStyle(
-                                          color: textColor.withValues(alpha: .7),
+                                          color: textColor.withValues(
+                                            alpha: .7,
+                                          ),
                                           fontSize: 11.sp,
                                         ),
                                       ),
@@ -164,10 +188,16 @@ class _TurnosNotasOnHomeDialogState
                               ],
                             ),
                           ),
-                          Icon(Icons.drag_indicator_rounded,
-                              size: 18.sp, color: foreground.withValues(alpha: .65)),
-                          Icon(Icons.chevron_left_rounded,
-                              size: 18.sp, color: textColor.withValues(alpha: .5)),
+                          Icon(
+                            Icons.drag_indicator_rounded,
+                            size: 18.sp,
+                            color: foreground.withValues(alpha: .65),
+                          ),
+                          Icon(
+                            Icons.chevron_left_rounded,
+                            size: 18.sp,
+                            color: textColor.withValues(alpha: .5),
+                          ),
                         ],
                       ),
                     ),
@@ -187,7 +217,8 @@ class _TurnosNotasOnHomeDialogState
                 final start = nota.startTimeMilliseconds == null
                     ? null
                     : DateTime.fromMillisecondsSinceEpoch(
-                        nota.startTimeMilliseconds!);
+                        nota.startTimeMilliseconds!,
+                      );
                 return Padding(
                   padding: EdgeInsets.only(bottom: 6.h),
                   child: Material(
@@ -262,8 +293,10 @@ class _TurnosNotasOnHomeDialogState
                                 ],
                               ),
                             ),
-                            Icon(Icons.chevron_right_rounded,
-                                color: textColor.withValues(alpha: .45)),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: textColor.withValues(alpha: .45),
+                            ),
                           ],
                         ),
                       ),
@@ -292,7 +325,8 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface.withValues(alpha: .65);
+    final color = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: .65);
     return Row(
       children: [
         Icon(icon, size: 15.sp, color: color),

@@ -61,9 +61,9 @@ class MenuView extends StatelessWidget {
         '/informes',
       ),
       _MenuItemData(
-        'Sincronización',
-        'Comparte cuadrantes entre dispositivos',
-        Icons.sync_rounded,
+        'Mis calendarios',
+        'Visibilidad, grupos y permisos',
+        Icons.calendar_month_outlined,
         '/sincronizacion',
       ),
       if (!kIsWeb)

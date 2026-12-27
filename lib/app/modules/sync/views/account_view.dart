@@ -1,3 +1,5 @@
+import '../services/spaces.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -151,48 +153,21 @@ class _AccountViewState extends ConsumerState<AccountView> {
         ),
       ),
       const SizedBox(height: 16),
-      FutureBuilder<SharedCalendarInfo?>(
-        future: SupabaseSyncService.instance.currentGroup(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Card(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            );
-          }
-          final group = snapshot.data;
+      Consumer(
+        builder: (ctx, ref, _) {
+          final s = ref.watch(activeSpacesProvider);
+          if (s == null) return const SizedBox.shrink();
           return Card(
-            child: group == null
-                ? const ListTile(
-                    leading: Icon(Icons.group_off_outlined),
-                    title: Text('Sin calendario compartido'),
-                    subtitle: Text(
-                      'Todavía no tienes un calendario compartido vinculado.',
-                    ),
-                  )
-                : Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.calendar_month_outlined),
-                        title: const Text('Calendario compartido'),
-                        subtitle: Text(group.calendarName),
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.admin_panel_settings_outlined),
-                        title: const Text('Tu rol'),
-                        subtitle: Text(
-                          group.isOwner ? 'Propietario' : 'Miembro',
-                        ),
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.people_outline),
-                        title: const Text('Miembros'),
-                        subtitle: Text('${group.memberCount}'),
-                      ),
-                    ],
+            child: Column(
+              children: [
+                for (final c in s.calendars)
+                  ListTile(
+                    leading: Icon(Icons.circle, color: tint(c)),
+                    title: Text(c['name']),
+                    subtitle: Text(levels[c['level']]),
                   ),
+              ],
+            ),
           );
         },
       ),

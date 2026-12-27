@@ -1,3 +1,5 @@
+import '../../../sync/services/spaces.dart';
+
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,7 +182,13 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
   @override
   Widget build(BuildContext context) {
     final cuadranteMap = ref.watch(cuadranteMapProvider);
-    final notas = ref.watch(notasProvider);
+    final spaces = ref.watch(activeSpacesProvider);
+    final allNotes = ref.watch(notasProvider);
+    final notas = spaces?.hiddenLegacy == null
+        ? allNotes
+        : allNotes
+              .where((n) => spaces!.showNote(n.syncKey, n.syncRevision))
+              .toList();
     final DateTime selectedDay =
         ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider);
     final viewMode = ref.watch(calendarViewModeProvider);
@@ -204,7 +212,25 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
       expandedWindowStart,
       expandedWindowEnd,
     );
-    final turnosPorDia = _cachedTurnosPorDia;
+    final hidden = spaces?.hiddenLegacy;
+    final cloud = ref.watch(cloudEventsProvider);
+    final turnosPorDia = <DateTime, List<CuadranteDay>>{
+      for (final entry in _cachedTurnosPorDia.entries)
+        entry.key: entry.value
+            .where((v) => hidden == null || v.cuadranteName != hidden)
+            .toList(),
+    };
+    for (final e in cloud) {
+      final d = DateTime.parse(e.day);
+      (turnosPorDia[d] ??= []).add(
+        CuadranteDay(
+          dateTime: d,
+          title: e.title,
+          color: e.calendar['color'],
+          cuadranteName: e.calendar['name'],
+        ),
+      );
+    }
     final notasPorDia = _cachedNotasPorDia;
     final festivosPorDia =
         ref.watch(festivosPorDiaProvider).asData?.value ??

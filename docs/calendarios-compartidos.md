@@ -1,0 +1,31 @@
+# Mis calendarios · Android y PWA
+
+Entra en **Menú → Mis calendarios** e inicia sesión. Para usar los calendarios nuevos necesitas conexión. La agenda habitual del dispositivo sigue disponible sin red.
+
+1. Pulsa **Nuevo calendario** y crea Personal, Trabajo y Familia. Elige un color para cada uno. Empiezan privados y se guardan en la cuenta.
+2. En **Grupos y personas**, pulsa **Invitar persona**. Asigna un nombre que te permita reconocerla y entrega su código por un canal privado. Caduca en 48 horas. Solo la primera cuenta que lo acepte queda vinculada. Si todavía no se ha usado puedes sustituirlo.
+3. La otra persona entra con su propia cuenta en **Mis calendarios → Aceptar código personal**. Comprueba con ella los primeros ocho caracteres del ID de su cuenta antes de dar acceso. Si no coinciden, desvincula esa persona y genera otra invitación.
+4. Crea los grupos Familia y Trabajo. Abre cada grupo y marca a sus integrantes. Se aplican todos los permisos que ya tenga ese grupo.
+5. Abre cada calendario y usa **Gestionar acceso**. Puedes elegir **Puede ver** o **Puede editar** para una persona o un grupo. Editar permite crear, cambiar y eliminar eventos. Solo el propietario gestiona permisos. En **Ver como…** comprueba el resultado de tus permisos.
+
+| Calendario | Tú | Grupo Familia | Grupo Trabajo |
+|---|---|---|---|
+| Personal | Propietario | Puede ver | Sin asignar |
+| Familia | Propietario | Puede editar | Sin asignar |
+| Trabajo | Propietario | Sin asignar | Puede ver |
+
+Los permisos se suman. Una persona que pertenece a dos grupos verá lo concedido a ambos. Para retirar el acceso revisa tanto sus permisos individuales como sus grupos y cualquier vínculo anterior. **Mostrar en mi agenda** solo cambia tu dispositivo. Retirar un permiso impide las siguientes consultas al servidor. El contenido ya mostrado puede permanecer en pantalla hasta actualizar. No se pueden retirar copias independientes.
+
+## Turnos y notas
+
+En la agenda, selecciona el día y usa **Añadir a mis calendarios**. En los botones de turno y nota de la semana o del día también puedes elegir entre el formulario local y los calendarios en línea editables. Los eventos en línea se ven en el mes, la semana y la agenda. Pulsa un evento para consultar o editar. El servidor comprueba la revisión antes de aceptar cambios.
+
+Para llevar un cuadrante existente a un calendario nuevo, abre el calendario de destino y pulsa **Copiar un cuadrante o notas**. Confirma los datos que quieres enviar. Es una copia independiente, con fecha inicial para series y ubicación de texto para notas. Repetir la copia de las mismas claves no reemplaza los cambios del destino. Los recordatorios, la recurrencia, los widgets y las copias JSON locales siguen siendo funciones de la agenda del dispositivo.
+
+La sincronización anterior conserva su vínculo y sus códigos de 12 caracteres. Los miembros antiguos tienen permiso de edición. Retirar un miembro anterior invalida el código antiguo del calendario. El cliente nuevo consulta los permisos al entrar y periódicamente mientras la pantalla está activa. Puedes actualizar manualmente. El acceso a los calendarios nuevos requiere el cliente actualizado.
+
+## Validación técnica
+
+Supabase registró la migración calendar_spaces como 20261227230147. El SQL aprobado inicialmente como 20261227233000 es idéntico. No volver a aplicarlo. Se conservaron los recuentos y las huellas agregadas de las cinco tablas originales, excluyendo la nueva columna de color. No se crearon cuentas ni eventos de prueba en producción.
+
+Desde la raíz del proyecto, ejecutar las pruebas de PostgreSQL aisladas con npm ci --prefix tool/calendar_spaces y node tool/calendar_spaces/run.mjs. Ejecutar flutter test, flutter analyze y flutter build web --release --base-href /Calendario/ seguido de python3 tool/prepare_pwa.py. Antes de distribuir, verificar con cuentas de prueba la recepción de una invitación en otro dispositivo y los cambios de permisos con la app abierta y al reconectar.

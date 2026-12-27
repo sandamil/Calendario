@@ -1,3 +1,6 @@
+import '../../../sync/services/spaces.dart';
+import '../../../sync/views/spaces_view.dart';
+
 import 'package:calendario2/app/modules/home/widgets/calendar/calendar_add_note_sheet.dart';
 import 'package:flutter/material.dart';
 
@@ -522,13 +525,24 @@ class CalendarAgendaView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final DateTime selectedDate =
         ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider);
-    final shifts = getTurnosOfDayFromMap(
-      selectedDate,
-      ref.watch(cuadranteMapProvider),
-    )..sort((a, b) => (a.startHour ?? '').compareTo(b.startHour ?? ''));
+    final spaces = ref.watch(activeSpacesProvider);
+    final hidden = spaces?.hiddenLegacy;
+    final shared = ref
+        .watch(cloudEventsProvider)
+        .where((e) => e.day == civil(selectedDate));
+    final shifts =
+        getTurnosOfDayFromMap(
+            selectedDate,
+            ref.watch(cuadranteMapProvider),
+          ).where((v) => hidden == null || v.cuadranteName != hidden).toList()
+          ..sort((a, b) => (a.startHour ?? '').compareTo(b.startHour ?? ''));
     final notes =
         RecurrenceService.expandAll(
-          ref.watch(notasProvider),
+          ref
+              .watch(notasProvider)
+              .where(
+                (n) => spaces?.showNote(n.syncKey, n.syncRevision) ?? true,
+              ),
           selectedDate,
           selectedDate.add(const Duration(days: 1)),
         )..sort(
@@ -567,7 +581,7 @@ class CalendarAgendaView extends ConsumerWidget {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      '${shifts.length} ${shifts.length == 1 ? 'turno' : 'turnos'} · ${notes.length} ${notes.length == 1 ? 'nota' : 'notas'}',
+                      '${shifts.length} ${shifts.length == 1 ? 'turno' : 'turnos'} · ${notes.length} ${notes.length == 1 ? 'nota' : 'notas'}${shared.isEmpty ? '' : ' · ${shared.length} en línea'}',
                       style: TextStyle(
                         fontSize: 11.sp,
                         color: theme.colorScheme.onSurface.withValues(
@@ -596,22 +610,46 @@ class CalendarAgendaView extends ConsumerWidget {
                 _WeekAction(
                   tooltip: 'Añadir turno',
                   icon: Icons.more_time_rounded,
-                  onPressed: () => _addShift(context, ref, selectedDate),
+                  onPressed: () => chooseDestination(
+                    context,
+                    ref,
+                    selectedDate,
+                    false,
+                    () => _addShift(context, ref, selectedDate),
+                  ),
                 ),
                 _WeekAction(
                   tooltip: 'Añadir nota',
                   icon: Icons.note_add_outlined,
-                  onPressed: () => _addNote(context, ref, selectedDate),
+                  onPressed: () => chooseDestination(
+                    context,
+                    ref,
+                    selectedDate,
+                    true,
+                    () => _addNote(context, ref, selectedDate),
+                  ),
                 ),
               ] else if (showAddActions) ...[
                 FilledButton.tonalIcon(
-                  onPressed: () => _addShift(context, ref, selectedDate),
+                  onPressed: () => chooseDestination(
+                    context,
+                    ref,
+                    selectedDate,
+                    false,
+                    () => _addShift(context, ref, selectedDate),
+                  ),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Turno'),
                 ),
                 SizedBox(width: 6.w),
                 FilledButton.tonalIcon(
-                  onPressed: () => _addNote(context, ref, selectedDate),
+                  onPressed: () => chooseDestination(
+                    context,
+                    ref,
+                    selectedDate,
+                    true,
+                    () => _addNote(context, ref, selectedDate),
+                  ),
                   icon: const Icon(Icons.note_add_outlined),
                   label: const Text('Nota'),
                 ),
@@ -620,7 +658,13 @@ class CalendarAgendaView extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: shifts.isEmpty && notes.isEmpty
+          child:
+              shifts.isEmpty &&
+                  notes.isEmpty &&
+                  shared.isEmpty &&
+                  !ref.watch(spacesProvider).hasError &&
+                  !ref.watch(cloudMonthProvider).hasError &&
+                  (spaces == null || spaces.writable.isEmpty)
               ? ListView(
                   controller: scrollController,
                   padding: EdgeInsets.all(24.w),
@@ -665,6 +709,7 @@ class CalendarAgendaView extends ConsumerWidget {
                   controller: scrollController,
                   padding: EdgeInsets.fromLTRB(12.w, 3.h, 12.w, 16.h),
                   children: [
+                    SpaceDay(selectedDate),
                     if (shifts.isNotEmpty) ...[
                       _AgendaSectionHeader(
                         title: 'TURNOS',

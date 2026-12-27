@@ -1,3 +1,4 @@
+import 'spaces_view.dart';
 import '../../../data/local/taskDatabase.dart';
 
 import 'dart:async';
@@ -458,7 +459,7 @@ class _SyncViewState extends State<SyncView> {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.go('/menu'),
         ),
-        title: const Text('Sincronización'),
+        title: const Text('Calendarios y acceso'),
       ),
       body: !_supabaseReady
           ? _supabaseUnavailable()
@@ -470,7 +471,11 @@ class _SyncViewState extends State<SyncView> {
                     user == null) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (user != null) return _sharedPanel(theme, user);
+                if (user != null)
+                  return SpacesView(
+                    _sharedPanel(theme, user),
+                    key: ValueKey(user.id),
+                  );
                 if (_checkingAccess) {
                   return const Center(child: CircularProgressIndicator());
                 }

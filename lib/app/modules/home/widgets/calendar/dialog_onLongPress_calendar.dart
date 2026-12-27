@@ -1,3 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../sync/views/spaces_view.dart';
+
 import 'package:calendario2/app/modules/home/widgets/calendar/calendar_add_note_sheet.dart';
 import 'package:flutter/material.dart';
 
@@ -10,7 +14,7 @@ import '../../../../data/model/cuadranteDay.dart';
 import 'dialog_addTurnosTo_calendar.dart';
 import 'turnos_notas_onHomeDialog.dart';
 
-class CalendarDaySheet extends StatelessWidget {
+class CalendarDaySheet extends ConsumerWidget {
   const CalendarDaySheet({
     required this.selectedDate,
     required this.getCuadrante,
@@ -109,7 +113,7 @@ class CalendarDaySheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
     const pointerHeight = 10.0;
@@ -216,6 +220,7 @@ class CalendarDaySheet extends StatelessWidget {
                           ),
                         ],
                         SizedBox(height: 9.h),
+                        SpaceDay(selectedDate),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(14.r),
                           child: const TurnosNotasOnHomeDialog(),
@@ -227,7 +232,13 @@ class CalendarDaySheet extends StatelessWidget {
                               child: _ActionTile(
                                 icon: Icons.add_rounded,
                                 title: 'Añadir turno',
-                                onTap: () => _openAddShift(context),
+                                onTap: () => chooseDestination(
+                                  context,
+                                  ref,
+                                  selectedDate,
+                                  false,
+                                  () => _openAddShift(context),
+                                ),
                               ),
                             ),
                             SizedBox(width: 8.w),
@@ -235,7 +246,13 @@ class CalendarDaySheet extends StatelessWidget {
                               child: _ActionTile(
                                 icon: Icons.note_add_outlined,
                                 title: 'Añadir nota',
-                                onTap: () => _openAddNote(context),
+                                onTap: () => chooseDestination(
+                                  context,
+                                  ref,
+                                  selectedDate,
+                                  true,
+                                  () => _openAddNote(context),
+                                ),
                               ),
                             ),
                           ],

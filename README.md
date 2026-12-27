@@ -10,7 +10,7 @@ Aplicación de calendario y gestión de turnos/cuadrantes para uso personal y co
 - Gestión de **turnos** y **cuadrantes** (creación/edición y asignación).
 - Notas asociadas al calendario y utilidades de productividad (p. ej. apertura de ubicaciones en Google Maps cuando aplica).
 - **Recuperación y copias de seguridad** locales (manifest/almacenamiento de recuperación y pruebas de integración asociadas).
-- **Sincronización compartida opcional** con Firebase/Supabase (autenticación por correo, grupos con código de invitación, sincronización manual de turnos del cuadrante seleccionado y resolución de conflictos). Las notas/preferencias personales no se suben.
+- [Calendarios compartidos en Android y PWA](docs/calendarios-compartidos.md) con Supabase, grupos, invitaciones personales y permisos de lectura o edición.
 - PWA/web con soporte de inicialización específica (p. ej. `sqflite_common_ffi_web`).
 - Notificaciones locales y servicios auxiliares (anuncios, temas/ajustes, onboarding/ayuda).
 
@@ -78,7 +78,7 @@ Para probar sin conexión, sirve `build/web` bajo `/Calendario/` en localhost o 
 
 ## Configuración de sincronización (Firebase/Supabase)
 
-La app funciona en **modo local** si la inicialización remota no está disponible. Para habilitar sync compartido revisa y sigue `docs/firebase-sync-setup.md` (activar Email/Password, crear Firestore, desplegar reglas con Firebase CLI autenticada, y validar con datos de prueba). No despliegues reglas ni cambies backend sin autorización explícita.
+La agenda local funciona sin conexión. Los calendarios en línea utilizan Supabase y las migraciones de `supabase/migrations`. Consulta la [guía de calendario y validación](docs/calendarios-compartidos.md).
 
 ## Notas importantes
 

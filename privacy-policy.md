@@ -39,14 +39,13 @@ y quedan bajo tu control.
 
 ## 3. Cuenta y sincronización opcional (Supabase)
 
-Si creas una cuenta y compartes un cuadrante, la aplicación utiliza
+Si utilizas calendarios en línea o compartes un cuadrante, la aplicación utiliza
 **Supabase** (autenticación por correo electrónico, base de datos
 PostgreSQL con reglas de acceso por usuario/grupo y actualizaciones en
 tiempo real). **No** se utiliza Firebase Authentication ni Cloud
 Firestore para la cuenta ni para los datos compartidos.
 
-Se transmiten y almacenan en Supabase, únicamente para los calendarios
-que compartes:
+Se transmiten y almacenan en Supabase, para los calendarios en línea, incluidos los privados:
 
 - Correo electrónico de la cuenta e identificador interno de usuario.
 - Pertenencia al grupo/calendario compartido (miembros y rol).
@@ -56,10 +55,12 @@ que compartes:
 - **Notas del calendario compartido:** título, contenido, ubicación
   (texto), fechas de inicio y fin, si es importante y modo de
   notificación.
-- Código de invitación almacenado únicamente como hash (SHA-256); el
-  código original solo se muestra a quien lo crea para compartirlo.
+- Hash del código de invitación anterior, nombres asignados a personas y grupos, permisos y colores.
+- Códigos personales guardados en una tabla privada. Caducan en 48 horas y se invalidan al usarlos o reemplazarlos. La primera cuenta que acepte el código queda vinculada.
 
-La sincronización, una vez configurada por el usuario, **se reanuda
+Los nuevos calendarios requieren conexión. Ocultar un calendario solo cambia la vista del dispositivo. Retirar permisos no elimina las copias independientes que un destinatario ya haya guardado.
+
+La sincronización anterior, una vez configurada por el usuario, **se reanuda
 automáticamente al abrir la aplicación** y sube los cambios locales con
 un breve retardo (debounce); las actualizaciones de otros dispositivos
 llegan en tiempo real. Si hay un conflicto de versiones, la app no
@@ -152,7 +153,7 @@ del backend (RLS: cada usuario solo puede acceder a sus calendarios).
 ## 8. Seguridad
 
 Se aplican controles de acceso por usuario y pertenencia al grupo (RLS
-en Supabase) y los códigos de invitación se guardan como hashes. Ningún
+en Supabase) y los códigos anteriores se guardan como hashes. Ningún
 sistema conectado a Internet puede garantizar seguridad absoluta; el
 usuario debe proteger sus credenciales y códigos de invitación.
 
