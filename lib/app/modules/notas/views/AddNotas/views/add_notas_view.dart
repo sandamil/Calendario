@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
@@ -321,58 +322,73 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                 ),
                 SizedBox(height: 2.h),
                 LineWidget(),
-                TextButton(
-                  onPressed: () async {
-                    final result = await showRecordatorioDialog(
-                      context: context,
-                      enabled: notaState.alarmaCreada,
-                      initialTime: notaState.alarmaCreada
-                          ? notaState.alarmTime
-                          : notaState.startTime,
-                      initialMode: notaState.notificationMode,
-                      eventDate: notaState.startTime,
-                    );
-                    if (!context.mounted || result == null) return;
-                    notaNotifier.setAlarmaCreada(result.enabled);
-                    notaNotifier.setNotificationMode(result.mode);
-                    if (result.enabled) {
-                      notaNotifier.setAlarmaTime(result.time);
-                      notaNotifier.setAlarmaActivadaString(
-                        'A las ${TimeOfDay(hour: result.time.hour, minute: result.time.minute).format(context)}',
-                      );
-                    } else {
-                      notaNotifier.setAlarmaActivadaString('Sin recordatorio');
-                    }
-                  },
-                  child: Row(
+                if (kIsWeb)
+                  ListTile(
                     key: notaState.firstTime
                         ? tutorialController.keyButton15
                         : null,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: <Widget>[
-                      Text('Recordatorio', style: CustomTextStyle.rowButomText),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: <Widget>[
-                          Text(
-                            notaState.alarmaActivadaString,
-                            style: TextStyle(
-                              color: MyColors.textButtomBlack,
-                              fontSize: 16.sp,
+                    title: const Text(
+                      'Los recordatorios no están disponibles en la web.',
+                    ),
+                  )
+                else
+                  TextButton(
+                    onPressed: () async {
+                      final result = await showRecordatorioDialog(
+                        context: context,
+                        enabled: notaState.alarmaCreada,
+                        initialTime: notaState.alarmaCreada
+                            ? notaState.alarmTime
+                            : notaState.startTime,
+                        initialMode: notaState.notificationMode,
+                        eventDate: notaState.startTime,
+                      );
+                      if (!context.mounted || result == null) return;
+                      notaNotifier.setAlarmaCreada(result.enabled);
+                      notaNotifier.setNotificationMode(result.mode);
+                      if (result.enabled) {
+                        notaNotifier.setAlarmaTime(result.time);
+                        notaNotifier.setAlarmaActivadaString(
+                          'A las ${TimeOfDay(hour: result.time.hour, minute: result.time.minute).format(context)}',
+                        );
+                      } else {
+                        notaNotifier.setAlarmaActivadaString(
+                          'Sin recordatorio',
+                        );
+                      }
+                    },
+                    child: Row(
+                      key: notaState.firstTime
+                          ? tutorialController.keyButton15
+                          : null,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          'Recordatorio',
+                          style: CustomTextStyle.rowButomText,
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: <Widget>[
+                            Text(
+                              notaState.alarmaActivadaString,
+                              style: TextStyle(
+                                color: MyColors.textButtomBlack,
+                                fontSize: 16.sp,
+                              ),
                             ),
-                          ),
-                          Icon(
-                            Icons.arrow_forward_ios,
-                            size: 16.sp,
-                            color: PRIMARY_COLOR,
-                          ),
-                        ],
-                      ),
-                    ],
+                            Icon(
+                              Icons.arrow_forward_ios,
+                              size: 16.sp,
+                              color: PRIMARY_COLOR,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 notaState.alarmaCreada
                     ? ExampleAlarmTile(
                         key: Key(notaState.alarmTime.toString()),

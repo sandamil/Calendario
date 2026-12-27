@@ -56,10 +56,13 @@ Builds:
 ```bash
 flutter build apk
 flutter build ios      # requiere entorno macOS/Xcode configurado
-flutter build web --release --base-href /Calendario/
+flutter build web --release --base-href /Calendario/ --no-web-resources-cdn
+python3 tool/prepare_pwa.py
 ```
 
-> La PWA se publica en GitHub Pages desde la rama `migracion-riverpod` (workflow `.github/workflows/deploy-pwa.yml`) con `--base-href /Calendario/` y copia `app-ads.txt` a `build/web/`.
+> La PWA se publica en GitHub Pages desde las ramas `main` y `migracion-riverpod` (workflow `.github/workflows/deploy-pwa.yml`) con `--base-href /Calendario/` y copia `app-ads.txt` a `build/web/`.
+
+Para probar sin conexión, sirve `build/web` bajo `/Calendario/` en localhost o HTTPS. Abre la PWA con red, espera a que se active `offline.js`, guarda una nota, cierra las pestañas de Calendario y vuelve a abrirla sin red. La primera descarga necesita conexión. El cambio de versión se activa al cerrar las pestañas anteriores. La caché incluye solo recursos estáticos locales. Las funciones de red requieren conexión.
 
 ## Estructura del proyecto (resumen)
 

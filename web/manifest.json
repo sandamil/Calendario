@@ -1,11 +1,11 @@
 {
-    "name": "calendario2",
-    "short_name": "calendario2",
+    "name": "Calendario",
+    "short_name": "Calendario",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "FF9800FF",
-    "theme_color": "FF9800FF",
-    "description": "A new Flutter calendar with Getx.",
+    "background_color": "#ff9800",
+    "theme_color": "#ff9800",
+    "description": "Organiza tus turnos, cuadrantes y notas.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

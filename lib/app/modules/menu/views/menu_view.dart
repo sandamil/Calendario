@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:flutter/material.dart';
@@ -65,12 +66,13 @@ class MenuView extends StatelessWidget {
         Icons.sync_rounded,
         '/sincronizacion',
       ),
-      _MenuItemData(
-        'Recompensas',
-        'Consigue puntos viendo vídeos',
-        Icons.stars_rounded,
-        '/recompensas',
-      ),
+      if (!kIsWeb)
+        _MenuItemData(
+          'Recompensas',
+          'Consigue puntos viendo vídeos',
+          Icons.stars_rounded,
+          '/recompensas',
+        ),
     ];
     return Scaffold(
       appBar: AppBar(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -81,6 +82,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/recompensas',
+      redirect: (context, state) => kIsWeb ? '/sincronizacion' : null,
       builder: (context, state) => const RewardsView(),
     ),
     GoRoute(path: '/cuenta', builder: (context, state) => const AccountView()),

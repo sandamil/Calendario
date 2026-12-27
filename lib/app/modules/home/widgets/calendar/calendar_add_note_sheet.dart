@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
 import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
@@ -196,6 +197,12 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
   }
 
   Widget _reminderTile(AddNotaState state, AddNotaNotifier notifier) {
+    if (kIsWeb) {
+      return const ListTile(
+        leading: Icon(Icons.notifications_off_outlined),
+        title: Text('Los recordatorios no están disponibles en la web.'),
+      );
+    }
     final color = Theme.of(context).colorScheme.onSurface;
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainerHighest

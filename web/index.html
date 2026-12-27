@@ -18,42 +18,38 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter calendar with Getx.">
+  <meta name="description" content="Organiza tus turnos, cuadrantes y notas.">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="calendario2">
+  <meta name="apple-mobile-web-app-title" content="Calendario">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>calendario</title>
+  <title>Calendario</title>
   <link rel="manifest" href="manifest.json">
 
-  <script>
-    // The value below is injected by flutter build, do not touch.
-    var serviceWorkerVersion = null;
-  </script>
-  <!-- This script adds the flutter initialization JS code -->
-  <script src="flutter.js" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ff9800">
+  <style>
+    body { margin: 0; background: #191919; }
+    #calendar {
+      position: relative;
+      margin: auto;
+      width: min(100%, 480px);
+      height: 100vh;
+      height: 100dvh;
+    }
+    @media (min-width: 540px), (orientation: landscape) and (max-height: 500px) {
+      #calendar { min-height: 800px; max-height: 960px; }
+    }
+  </style>
 </head>
 <body>
-  <script>
-    window.addEventListener('load', function(ev) {
-      // Download main.dart.js
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
-    });
-  </script>
+  <main id="calendar"></main>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

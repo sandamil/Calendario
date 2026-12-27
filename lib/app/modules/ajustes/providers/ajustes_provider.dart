@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/components/custom_snackbar.dart';
 import 'package:calendario2/app/data/local/backup_service.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
@@ -133,24 +134,36 @@ class AjustesNotifier extends Notifier<AjustesState> {
   Future<bool> _confirmCompleteJsonRestore(
     BuildContext context,
   ) async {
+    final actionStyle = kIsWeb
+        ? TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+          )
+        : null;
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Restaurar copia completa'),
-        content: const Text(
-          'Esta operación sustituirá los datos actuales del calendario, '
-          'los tipos de turno, el tema y las notas por los incluidos '
-          'en la copia seleccionada.\\n\\n'
-          'Se recomienda conservar una copia reciente de los datos actuales. '
-          '¿Quieres continuar?',
-        ),
+        content: kIsWeb
+            ? const Text(
+                'La copia sustituirá tus turnos, cuadrantes, notas y tema actuales. '
+                'Guarda una copia reciente antes de continuar.',
+              )
+            : const Text(
+                'Esta operación sustituirá los datos actuales del calendario, '
+                'los tipos de turno, el tema y las notas por los incluidos '
+                'en la copia seleccionada.\\n\\n'
+                'Se recomienda conservar una copia reciente de los datos actuales. '
+                '¿Quieres continuar?',
+              ),
         actions: [
           TextButton(
+            style: actionStyle,
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancelar'),
           ),
           TextButton(
+            style: actionStyle,
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Continuar'),
           ),

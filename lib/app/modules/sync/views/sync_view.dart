@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../config/supabase_config.dart';
@@ -101,6 +102,8 @@ class _SyncViewState extends State<SyncView> {
       _accessUnlocked = unlocked;
       _message = unlocked
           ? 'Acceso activado en este dispositivo.'
+          : kIsWeb
+          ? 'Código no válido. Revísalo o solicita otro al administrador.'
           : 'Código no válido. Comprueba que lo has copiado completo o consigue uno nuevo con recompensas.';
     });
   }
@@ -117,14 +120,17 @@ class _SyncViewState extends State<SyncView> {
       ),
       const SizedBox(height: 8),
       Text(
-        'Para iniciar sesión o crear una cuenta necesitas un código de acceso. '
-        'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
-        'o pide un código al administrador de la app. '
-        'El acceso ganado con recompensas dura 1 mes y se renueva ganando otros '
-        '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.',
+        kIsWeb
+            ? 'Para iniciar sesión o crear una cuenta en la web, pide un código '
+                  'de acceso al administrador de Calendario.'
+            : 'Para iniciar sesión o crear una cuenta necesitas un código de acceso. '
+              'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
+              'o pide un código al administrador de la app. '
+              'El acceso ganado con recompensas dura 1 mes y se renueva ganando otros '
+              '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.',
         textAlign: TextAlign.center,
       ),
-      if (!CalendarioAds.hasPersonalizedAdsConsent) ...[
+      if (!kIsWeb && !CalendarioAds.hasPersonalizedAdsConsent) ...[
         const SizedBox(height: 12),
         const Text(
           'Aviso: para acceder a los vídeos de recompensas —y con ello al registro— el consentimiento de anuncios tiene que estar activado (ON). Si está en «No», puede que no se sirvan vídeos; cámbialo en Opciones de privacidad (Ajustes o Recompensas).',
@@ -147,12 +153,14 @@ class _SyncViewState extends State<SyncView> {
         icon: const Icon(Icons.lock_open_outlined),
         label: const Text('Desbloquear acceso'),
       ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : () => context.push('/recompensas'),
-        icon: const Icon(Icons.stars_rounded),
-        label: const Text('Ganar puntos en Recompensas'),
-      ),
+      if (!kIsWeb) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : () => context.push('/recompensas'),
+          icon: const Icon(Icons.stars_rounded),
+          label: const Text('Ganar puntos en Recompensas'),
+        ),
+      ],
       _messagePanel(theme),
     ],
   );

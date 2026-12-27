@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/components/custom_dialog.dart';
 import 'package:calendario2/app/data/model/turnoType.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
@@ -586,6 +587,9 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
     Color textColor,
     Color mutedColor,
   ) {
+    if (kIsWeb) {
+      return const Text('Los avisos de turno no están disponibles en la web.');
+    }
     const opciones = <int, String>{
       0: 'Al comenzar el turno',
       5: '5 minutos antes',

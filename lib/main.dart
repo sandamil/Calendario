@@ -84,17 +84,11 @@ Future<void> _initializeBeforeApp() async {
     },
   );
 
-  try {
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-    }
-  } catch (error, stackTrace) {
-    debugPrint(
-      '[FIREBASE] Sin servicios cloud; se mantiene el modo local: $error',
-    );
-    debugPrintStack(stackTrace: stackTrace);
+  // The Firebase web SDK may never finish loading on a disconnected device.
+  if (kIsWeb) {
+    unawaited(_initializeOptionalFirebase());
+  } else {
+    await _initializeOptionalFirebase();
   }
 
   try {
@@ -142,6 +136,21 @@ Future<void> _initializeBeforeApp() async {
         },
       ),
     );
+  }
+}
+
+Future<void> _initializeOptionalFirebase() async {
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+  } catch (error, stackTrace) {
+    debugPrint(
+      '[FIREBASE] Sin servicios cloud; se mantiene el modo local: $error',
+    );
+    debugPrintStack(stackTrace: stackTrace);
   }
 }
 

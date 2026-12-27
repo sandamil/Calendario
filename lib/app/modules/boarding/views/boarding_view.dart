@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -31,7 +32,7 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
   List<PageViewModel> get listPagesViewModel => [
         PageViewModel(
           decoration: pageDecoration,
-          title: 'Calendario 2.0',
+          title: kIsWeb ? 'Calendario' : 'Calendario 2.0',
           body: "Bienvenidos a la aplicación\n\n"
               "En esta app podrás llevar un control de tus turnos y horarios de trabajo y anotar todo lo que necesites."
               "\n\nPonte en contacto con nosotros ante cualquier duda o sugerencia.\nANTES DE UNA VALORACION NEGATIVA CONTACTA CON NOSOTROS¡\nResolveremos cualquier problema."

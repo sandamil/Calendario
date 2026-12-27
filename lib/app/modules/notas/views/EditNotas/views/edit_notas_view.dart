@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/modules/notas/providers/edit_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
@@ -173,6 +174,12 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
   }
 
   Widget _reminderTile(EditNotaState state, EditNotaNotifier notifier) {
+    if (kIsWeb) {
+      return const ListTile(
+        leading: Icon(Icons.notifications_off_outlined),
+        title: Text('Los recordatorios no están disponibles en la web.'),
+      );
+    }
     final color = Theme.of(context).colorScheme.onSurface;
     final reminderTime = state.alarmaCreada
         ? TimeOfDay(
