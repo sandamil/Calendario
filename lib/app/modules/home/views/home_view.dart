@@ -1,3 +1,4 @@
+import '../../ayuda/views/release_news.dart';
 import '../../notas/services/android_calendar.dart';
 import '../../../data/local/taskDatabase.dart';
 import '../../../data/local/calendarDatabase.dart';
@@ -867,9 +868,13 @@ class _HomeViewState extends State<HomeView> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      AndroidCalendar.instance.start(_openTarget);
+      final firstVisit = MySharedPref.getTutoHomeFirst();
+      await AndroidCalendar.instance.start(_openTarget);
+      if (!mounted) return;
+      await ReleaseNews.check(context, firstVisit: firstVisit);
+      if (!mounted) return;
       ProviderScope.containerOf(
         context,
         listen: false,

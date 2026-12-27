@@ -1,3 +1,4 @@
+import 'release_news.dart';
 import 'package:calendario2/config/util/app_link.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +86,11 @@ class AyudaView extends StatelessWidget {
                 SettingsGroup(
                   title: "Wiki",
                   children: [
+                    AyudaRowWidget(
+                      title: "Novedades",
+                      subtitle: "Vuelve a ver los cambios de la última actualización.",
+                      onTap: () => ReleaseNews.show(context),
+                    ),
                     AyudaRowWidget(
                       title: "Consultar la Wiki",
                       subtitle: "Documentación completa y buscable de todas las funciones de la app, sin conexión.",

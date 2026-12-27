@@ -117,6 +117,8 @@ List<WikiEntry> searchWiki(String query) {
 
 /// Términos frecuentes para ofrecer sugerencias sin resultados.
 const wikiSuggestions = [
+  'mis calendarios',
+  'novedades',
   'completar nota',
   'importar calendario',
   'festivos',
@@ -153,11 +155,11 @@ const wikiEntries = <WikiEntry>[
     ],
     opciones: [
       'Vista mensual, semanal o de agenda.',
-      'Botones «Turno» y «Nota» en la agenda del día seleccionado.',
+      'En la semana, los botones compactos de reloj y nota permiten añadir eventos. Los días contiguos de otros meses aparecen atenuados junto con sus turnos y notas.',
       'El resumen de tiempo aparece junto a la fecha de la agenda.',
     ],
     limitaciones: [
-      'Los festivos no llevan punto indicador; se distinguen por el número rojo.',
+      'En Android la vista está pensada para usar el teléfono en vertical y respeta el tamaño de texto del sistema. Los festivos no llevan punto indicador; se distinguen por el número rojo.',
     ],
     relacionadas: ['turnos', 'notas', 'festivos', 'tiempo', 'widgets'],
     keywords: ['inicio', 'portada', 'mes', 'semana', 'agenda', 'dia', 'popup'],
@@ -397,7 +399,10 @@ const wikiEntries = <WikiEntry>[
     ],
     opciones: ['Avisar al instante o N minutos antes.'],
     limitaciones: [
-      'En Android pueden hacer falta los permisos de notificaciones y alarmas exactas.',
+      'Android pide permiso al activar los avisos. Si lo deniegas, la nota queda guardada. Activa las notificaciones en Ajustes del teléfono y vuelve a la app para recuperar avisos futuros.',
+      'En el detalle, Pendiente indica que falta programar el aviso, Aproximado que Android puede retrasarlo, Programado que se registró y Vencido que ya pasó la hora.',
+      'Toca el aviso para abrir la nota o el día del turno. Para algunas series futuras o de fin de mes se preparan hasta 16 avisos. Vuelve a abrir la app para renovarlos.',
+      'Las notas nuevas conservan la hora local del día elegido. Comprueba manualmente las notas antiguas si tenían una hora desplazada.',
     ],
     relacionadas: ['notas'],
     keywords: ['aviso', 'alarma', 'notificacion', 'antes'],
@@ -454,7 +459,8 @@ const wikiEntries = <WikiEntry>[
     comoAcceder: 'Botón ⋮ de la barra superior de Notas: «Importar .ics» / «Exportar .ics».',
     pasos: [
       'Exportar: elige notas y comparte/descarga el archivo generado.',
-      'Importar: selecciona un .ics del teléfono y confirma.',
+      'Selecciona el archivo y comprueba la vista previa antes de importar. Se reconocen zonas horarias conocidas y repeticiones simples por día, semana, mes o año.',
+      'Las series siguen la hora local. Si hay excepciones o reglas complejas, lee el aviso antes de importar solo la fecha indicada.',
     ],
     ejemplos: [
       'Exportar citas médicas recibidas en un .ics.',
@@ -555,9 +561,9 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Ajustes → Calendario del sistema',
     comoAcceder: 'Ajustes → «Calendario del sistema» → «Dar permiso de calendario». Botón ❓ arriba para la ayuda guiada.',
     pasos: [
-      'Concede el permiso de calendario.',
+      'Concede permiso de lectura para importar. La escritura se solicita al exportar.',
       'Importar: elige periodo (7 días a todo el calendario) y desmarca los calendarios que NO quieras como notas (los de festivos vienen desmarcados).',
-      'Exportar: tus notas próximas y recurrentes se crean/actualizan en el sistema sin duplicar.',
+      'Al exportar, elige un calendario con permiso de escritura. Los eventos del destino con el mismo título e instante se actualizan para evitar duplicados.',
       'Opcional: activa «Importar automáticamente» y los eventos nuevos se convertirán en notas al abrir la app.',
     ],
     ejemplos: [
@@ -586,36 +592,92 @@ const wikiEntries = <WikiEntry>[
     ],
   ),
   WikiEntry(
+    id: 'novedades',
+    title: 'Novedades de Calendario',
+    section: 'Ayuda',
+    subsection: 'Actualizaciones',
+    description: 'Los avisos de novedades se muestran dentro de la app al llegar al calendario después de una actualización con noticias. No necesitan permiso de notificaciones.',
+    pantalla: 'Menú → Ayuda → Novedades',
+    comoAcceder: 'Pulsa Novedades para volver a abrir el resumen. Sigue los enlaces de esta ficha para ver los pasos de cada función.',
+    pasos: [
+      'Crea varios calendarios y comparte cada uno con personas o grupos diferentes.',
+      'Regístrate sin puntos ni códigos. Puedes seguir acumulando recompensas.',
+      'Revisa las altas, cambios y bajas antes de restaurar una copia.',
+      'En Android, comprueba los avisos pendientes y abre fechas desde los widgets.',
+    ],
+    limitaciones: ['El aviso automático se muestra una vez por edición y dispositivo. Al instalar desde cero verás primero la bienvenida. Borrar los datos del navegador también borra el historial del aviso.'],
+    relacionadas: ['sincronizacion','permisos','agenda-compartida','cuenta-recompensas','backup','notas-recordatorios','widgets','pwa'],
+    keywords: ['popup','actualizar','version','aviso','cambios'],
+  ),
+  WikiEntry(
     id: 'sincronizacion',
-    title: 'Sincronización y cuenta',
+    title: 'Mis calendarios y cuenta',
     section: 'Integraciones',
     subsection: 'Sincronización',
-    description:
-        'Calendario compartido con cuenta de correo: turnos y notas se '
-        'sincronizan entre tus dispositivos y con las personas invitadas.',
-    paraQueSirve: 'Compartir el cuadrante con familia o compañeros.',
-    pantalla: 'Ajustes → Cuenta / Login / Registro',
-    comoAcceder: 'Sin sesión: «Login» o «Registro». Con sesión: «Cuenta» muestra email, tu calendario compartido y los miembros.',
+    description: 'Puedes consultar varios calendarios en una sola agenda. Cada calendario nuevo comienza privado en tu cuenta y tiene su propio color y permisos.',
+    pantalla: 'Menú → Mis calendarios',
+    comoAcceder: 'Usa Ajustes → Registro o Login. Puedes registrarte sin ver anuncios. Para usar la misma cuenta en otro dispositivo inicia sesión con el mismo correo.',
     pasos: [
-      'Regístrate con un correo (sin contraseña de Google).',
-      'Crea o únete a un calendario compartido con invitación.',
-      'Los cambios se suben solos; si hay conflicto eliges qué copia conservar.',
+      'Pulsa Nuevo calendario, escribe el nombre y elige un color. Repite para Trabajo, Personal y Familia.',
+      'Abre cada calendario y activa Mostrar en mi agenda para verlo en este dispositivo.',
+      'Desliza la lista hacia abajo o pulsa Actualizar para consultar los últimos cambios.',
+      'Para el cuadrante local ya vinculado y los códigos antiguos de 12 caracteres, abre Sincronización anterior. Allí también puedes elegir qué notas enviar y resolver conflictos.',
     ],
-    opciones: ['Ver miembros y rol, salir de la cuenta.'],
-    limitaciones: [
-      'Notas personales como categorías, recurrencia, completadas y coordenadas son locales por dispositivo.',
-      'El registro está abierto. Para ver calendarios de otras personas necesitas su permiso.',
+    limitaciones: ['Ocultar un calendario solo cambia tu vista. Para retirar permisos abre Gestionar acceso.', 'Los calendarios nuevos necesitan conexión. Puedes seguir usando la agenda local sin red.'],
+    relacionadas: ['permisos','agenda-compartida','cuenta-recompensas','pwa','backup'],
+    keywords: ['sincronizar','supabase','login','registro','familia','trabajo','otro movil','nube','colores'],
+  ),
+  WikiEntry(
+    id: 'permisos',
+    title: 'Invitar personas y gestionar permisos',
+    section: 'Integraciones',
+    subsection: 'Mis calendarios',
+    description: 'El propietario decide quién puede ver o editar cada calendario. Un editor puede crear, cambiar y eliminar eventos compartidos.',
+    pantalla: 'Mis calendarios → Grupos y personas',
+    comoAcceder: 'Pulsa Invitar persona y asigna un nombre para reconocer a quien recibirá el código.',
+    pasos: [
+      'Envía el código en privado. La primera cuenta que lo acepte quedará vinculada. Solo sirve una vez y caduca en 48 horas.',
+      'La otra persona debe entrar con su propia cuenta y pulsar Aceptar código personal. Comprueba con ella los primeros ocho caracteres del ID que aparece en Cuenta antes de dar acceso.',
+      'Pulsa Nuevo grupo y marca a los integrantes. Recibirán todos los permisos del grupo, incluidos los que ya tenía.',
+      'Abre un calendario y entra en Gestionar acceso. Elige Puede ver o Puede editar para cada grupo o persona.',
+      'Usa Ver como… para comprobar qué calendarios tuyos tiene asignados. Vuelve a Ver como yo para hacer cambios.',
+      'Para retirar el acceso selecciona Sin asignar y revisa también los grupos y los miembros anteriores. Si retiras un miembro anterior se invalida el código antiguo del calendario.',
     ],
-    relacionadas: ['cuenta-recompensas', 'calendario-sistema'],
-    keywords: [
-      'compartir',
-      'supabase',
-      'nube',
-      'invitar',
-      'familia',
-      'discos',
-      'otro movil',
+    ejemplos: ['Da a Familia permiso para editar Familia y ver Personal. Asigna Trabajo solo al grupo de compañeros. Tú podrás ver los tres.'],
+    limitaciones: ['Los permisos se suman. Un permiso individual de lectura no anula la edición concedida por un grupo. Retirar acceso no elimina copias independientes ya guardadas.'],
+    relacionadas: ['sincronizacion','agenda-compartida'],
+    keywords: ['grupo','compartir','invitacion','codigo','revocar','solo lectura','ver como','privacidad'],
+  ),
+  WikiEntry(
+    id: 'agenda-compartida',
+    title: 'Añadir turnos y notas a un calendario compartido',
+    section: 'Integraciones',
+    subsection: 'Mis calendarios',
+    description: 'Elige dónde guardar cada evento. Los demás miembros podrán consultarlo desde su cuenta según sus permisos.',
+    pantalla: 'Agenda del día → Añadir a mis calendarios',
+    comoAcceder: 'Selecciona el día. Si tienes calendarios editables también puedes elegir el destino desde los botones de turno y nota.',
+    pasos: [
+      'Elige Agenda del dispositivo para el formulario habitual o un calendario en línea para compartir. Revisa el nombre antes de guardar.',
+      'Elige Turno o Nota, introduce el título y las horas. Si el fin es anterior al inicio se interpreta como el día siguiente.',
+      'Pulsa un evento para consultarlo. Si puedes editarlo, los cambios y la eliminación afectan a todos los participantes.',
+      'Para llevar datos locales al calendario, abre Mis calendarios, elige el destino y pulsa Copiar un cuadrante o notas. Revisa la selección antes de confirmar.',
     ],
+    limitaciones: ['La copia es independiente. Repetirla no actualiza los registros ya copiados. Las notas incluyen texto y ubicación. De las series se copia la fecha inicial.', 'Los widgets, alarmas personales, recurrencias y copias JSON pertenecen a la agenda local.', 'Si alguien cambia el evento mientras lo editas, vuelve a cargar la agenda antes de intentarlo otra vez.'],
+    relacionadas: ['sincronizacion','permisos','turnos','notas'],
+    keywords: ['destino','copiar','cuadrante','duplicados','compartir','conflicto'],
+  ),
+  WikiEntry(
+    id: 'pwa',
+    title: 'Calendario en iPhone y navegador',
+    section: 'Ayuda',
+    subsection: 'Instalación',
+    description: 'La versión web instalable permite consultar la agenda local sin conexión después de la primera carga completa.',
+    pantalla: 'Safari → Compartir → Añadir a pantalla de inicio',
+    comoAcceder: 'Abre Calendario con conexión y añade la aplicación a la pantalla de inicio. Abre el nuevo icono y deja que se complete la carga.',
+    pasos: ['Para recibir una actualización, abre la aplicación con conexión, cierra las ventanas de Calendario y vuelve a entrar.', 'Consulta Ayuda → Novedades para repasar los cambios.'],
+    limitaciones: ['Los calendarios en línea requieren conexión. Los widgets y la integración con el calendario de Android no están disponibles en la web.', 'Antes de borrar los datos del sitio guarda una copia JSON. Los datos locales pueden ser distintos entre navegadores y dispositivos.'],
+    relacionadas: ['novedades','backup','sincronizacion'],
+    keywords: ['pwa','ios','iphone','safari','offline','sin internet','actualizar'],
   ),
   WikiEntry(
     id: 'cuenta-recompensas',
@@ -632,7 +694,7 @@ const wikiEntries = <WikiEntry>[
     limitaciones: [
       'Los vídeos requieren consentimiento para los anuncios personalizados. Puedes registrarte sin verlos.',
     ],
-    relacionadas: ['sincronizacion', 'privacidad-anuncios'],
+    relacionadas: ['sincronizacion', 'privacidad-anuncios','novedades'],
     keywords: [
       'videos',
       'puntos',
@@ -672,10 +734,11 @@ const wikiEntries = <WikiEntry>[
     comoAcceder: 'Ajustes → «Backup».',
     pasos: [
       'Exporta la copia y guárdala en un lugar seguro (nube o PC).',
-      'Para restaurar: impórtala desde Backup en el dispositivo destino.',
+      'Elige el archivo JSON y revisa las altas, los cambios y las bajas antes de continuar. Si hay una sincronización en curso, espera a que termine.',
+      'Para deshacer la última restauración, vuelve a restaurar y elige Recuperar el estado anterior a la última restauración.',
     ],
     limitaciones: [
-      'La restauración reemplaza los datos actuales del dispositivo: haz copia antes si dudas.',
+      'La restauración sustituye los datos locales sin generar borrados para el grupo. La copia interna anterior no sustituye a una copia externa. Los calendarios nuevos en línea no forman parte del JSON.',
       'Las categorías definidas viajan con las notas, pero consérvalas también en Ajustes → Categorías.',
     ],
     relacionadas: ['sincronizacion', 'informes'],
@@ -700,7 +763,7 @@ const wikiEntries = <WikiEntry>[
     pasos: [
       'Elige Calendario día (turnos y notas de hoy), semana o mes.',
       'O elige un tamaño de Notas para ver las próximas.',
-      'Toca el widget para abrir la app.',
+      'Pulsa un día o una nota del widget para abrirlo directamente.',
     ],
     opciones: [
       'Los festivos se ven por el número en rojo y las notas por su punto.',
@@ -708,7 +771,7 @@ const wikiEntries = <WikiEntry>[
     ],
     limitaciones: [
       'Tras reinstalar la app hay que volver a colocar los widgets.',
-      'Se actualizan periódicamente y al abrir la app.',
+      'Se actualizan tras cambios locales, restauraciones y sincronización. Muestran la agenda local de Android.',
     ],
     relacionadas: ['calendario-principal', 'notas', 'tiempo'],
     keywords: [

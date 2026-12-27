@@ -34,3 +34,9 @@ pendientes como disponibles.
 Edita los campos de la ficha existente (no crees una segunda para la
 misma función). Si una función deja de estar disponible, retírala de
 la Wiki en el mismo cambio, no la dejes documentada.
+
+## Avisos de actualización
+
+Edita el resumen en `lib/app/modules/ayuda/views/release_news.dart`, incrementa `ReleaseNews.edition` y actualiza la ficha `novedades` y las fichas relacionadas. Una edición corresponde a un aviso y es independiente del número de versión del paquete. Sin incrementar la edición, quienes hayan visto el aviso no lo recibirán otra vez.
+
+Los datos se guardan por instalación o navegador. Se omite la primera visita con tutorial. Ayuda → Novedades permite consultarlo de nuevo. No se envían notificaciones externas y el texto se distribuye con el cliente. Comprueba el comportamiento con `flutter test test/ayuda`.
