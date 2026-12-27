@@ -22,7 +22,7 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Calendario">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -32,16 +32,27 @@
   <title>Calendario</title>
   <link rel="manifest" href="manifest.json">
 
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ff9800">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#303030">
   <style>
-    body { margin: 0; background: #191919; }
+    :root {
+      --calendar-bg: #303030;
+      --top: env(safe-area-inset-top, 0px);
+      --bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--calendar-bg);
+    }
+    body {
+      margin: 0;
+      background: var(--calendar-bg);
+      padding: var(--top) env(safe-area-inset-right, 0px)
+               var(--bottom) env(safe-area-inset-left, 0px);
+    }
     #calendar {
       position: relative;
       margin: auto;
       width: min(100%, 480px);
-      height: 100vh;
-      height: 100dvh;
+      height: calc(100vh - var(--top) - var(--bottom));
+      height: calc(100dvh - var(--top) - var(--bottom));
     }
     @media (min-width: 540px), (orientation: landscape) and (max-height: 500px) {
       #calendar { min-height: 800px; max-height: 960px; }

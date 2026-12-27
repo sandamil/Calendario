@@ -537,6 +537,9 @@ class CalendarAgendaView extends ConsumerWidget {
           ),
         );
     final theme = Theme.of(context);
+    final compactActions =
+        showAddActions &&
+        ref.watch(calendarViewModeProvider) == CalendarViewMode.week;
     final dateLabel = DateFormat('EEEE d MMMM y', 'es_ES').format(selectedDate);
     final weatherForecast = ref
         .watch(weatherProvider)
@@ -589,7 +592,18 @@ class CalendarAgendaView extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (showAddActions) ...[
+              if (compactActions) ...[
+                _WeekAction(
+                  tooltip: 'Añadir turno',
+                  icon: Icons.more_time_rounded,
+                  onPressed: () => _addShift(context, ref, selectedDate),
+                ),
+                _WeekAction(
+                  tooltip: 'Añadir nota',
+                  icon: Icons.note_add_outlined,
+                  onPressed: () => _addNote(context, ref, selectedDate),
+                ),
+              ] else if (showAddActions) ...[
                 FilledButton.tonalIcon(
                   onPressed: () => _addShift(context, ref, selectedDate),
                   icon: const Icon(Icons.add_rounded),
@@ -699,6 +713,39 @@ class CalendarAgendaView extends ConsumerWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _WeekAction extends StatelessWidget {
+  const _WeekAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        iconSize: 20,
+        foregroundColor: primary,
+        backgroundColor: primary.withValues(alpha: .10),
+        padding: EdgeInsets.zero,
+        minimumSize: const Size.square(36),
+        fixedSize: const Size.square(36),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
     );
   }
 }
@@ -828,39 +875,50 @@ class _ShiftAgendaCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: 3.h),
-                  Row(
+                  Wrap(
+                    spacing: 6.w,
+                    runSpacing: 2.h,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 13.sp,
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: .6),
-                      ),
-                      SizedBox(width: 4.w),
-                      Text(
-                        '$start – $end',
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          color: Theme.of(context).colorScheme.onSurface
-                              .withValues(alpha: .68),
-                        ),
-                      ),
-                      if (overnight) ...[
-                        SizedBox(width: 6.w),
-                        Icon(
-                          Icons.nights_stay_outlined,
-                          size: 13.sp,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        Text(
-                          '+1 día',
-                          style: TextStyle(
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.primary,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 13.sp,
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: .6),
                           ),
+                          SizedBox(width: 4.w),
+                          Text(
+                            '$start – $end',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: .68),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (overnight)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.nights_stay_outlined,
+                              size: 13.sp,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            Text(
+                              '+1 día',
+                              style: TextStyle(
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
                     ],
                   ),
                 ],

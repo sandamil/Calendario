@@ -78,6 +78,53 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Semana mantiene acciones compactas y táctiles en pantalla estrecha',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 680);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final container = ProviderContainer(
+        overrides: [
+          cuadranteMapProvider.overrideWith(_CalendarMapNotifier.new),
+          focusedMonthProvider.overrideWith(_FocusedDayNotifier.new),
+          notasProvider.overrideWith(_SampleNotesNotifier.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final mode = container.read(calendarViewModeProvider.notifier);
+      mode.setMode(CalendarViewMode.week);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: ScreenUtilInit(
+            designSize: const Size(390, 844),
+            builder: (_, child) => MaterialApp(home: Scaffold(body: child)),
+            child: const CalendarAgendaView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Turno'), findsNothing);
+      expect(find.text('Nota'), findsNothing);
+      for (final label in ['Añadir turno', 'Añadir nota']) {
+        final button = find.widgetWithIcon(
+          IconButton,
+          label == 'Añadir turno'
+              ? Icons.more_time_rounded
+              : Icons.note_add_outlined,
+        );
+        expect(find.byTooltip(label), findsOneWidget);
+        expect(tester.getSize(button), const Size.square(48));
+      }
+      mode.setMode(CalendarViewMode.agenda);
+      await tester.pumpAndSettle();
+      expect(find.text('Turno'), findsOneWidget);
+      expect(find.text('Nota'), findsOneWidget);
+    },
+  );
+
   testWidgets('el panel de mes muestra eventos sin duplicar botones de alta', (
     tester,
   ) async {

@@ -259,12 +259,6 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                   headerVisible: false,
                   calendarStyle: CalendarStyle(
                     outsideDaysVisible: true,
-                    outsideTextStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface
-                          .withValues(alpha: .20),
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w400,
-                    ),
                     cellMargin: EdgeInsets.symmetric(
                       horizontal: 2.w,
                       vertical: 2.h,
@@ -329,6 +323,8 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                     notasPorDia,
                     selectedDay,
                     festivosPorDia,
+                    focusedMonth,
+                    viewMode,
                   ),
                 ),
               ),
@@ -339,13 +335,56 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     );
   }
 
-  _calendarBuilders(
+  static const _outsideOpacity = .38;
+
+  bool _isOutsideMonth(
+    DateTime day,
+    DateTime focusedMonth,
+    CalendarViewMode mode,
+  ) =>
+      mode == CalendarViewMode.month &&
+      !DateUtils.isSameMonth(day, focusedMonth);
+
+  Widget _regularDay(DateTime day, Map<DateTime, List<String>> festivosPorDia) {
+    final holiday =
+        festivosPorDia[DateUtils.dateOnly(day)]?.isNotEmpty ?? false;
+    return Container(
+      alignment: Alignment.topCenter,
+      padding: EdgeInsets.symmetric(vertical: 1.h),
+      decoration: BoxDecoration(
+        color: MyColors.cellColor,
+        border: Border.all(
+          width: .7.w,
+          color: MyColors.borderCellColor.withAlpha(150),
+        ),
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      child: Text(
+        day.day.toString(),
+        style: CustomTextStyle.numberCalendar.copyWith(
+          color: holiday ? const Color(0xFFD32F2F) : MyColors.cellTextColor,
+        ),
+      ),
+    );
+  }
+
+  CalendarBuilders<CuadranteDay> _calendarBuilders(
     Map<DateTime, List<Task>> notasPorDia,
     DateTime selectedDay,
     Map<DateTime, List<String>> festivosPorDia,
-  ) => CalendarBuilders(
-    /// =       markerBuilder:          =======================================
+    DateTime focusedMonth,
+    CalendarViewMode viewMode,
+  ) => CalendarBuilders<CuadranteDay>(
+    // Atenuar también los días con notas, el día de hoy y la selección.
+    prioritizedBuilder: (context, day, _) =>
+        _isOutsideMonth(day, focusedMonth, viewMode)
+        ? Opacity(
+            opacity: _outsideOpacity,
+            child: _regularDay(day, festivosPorDia),
+          )
+        : null,
 
+    /// =       markerBuilder:          =======================================
     markerBuilder: (context, day, List<CuadranteDay> events) {
       final fecha = DateTime(day.year, day.month, day.day);
       final notasDelDia = notasPorDia[fecha] ?? const <Task>[];
@@ -356,7 +395,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
           notasDelDia.length -
           eventosVisibles.length -
           notasVisibles.length;
-      return Container(
+      final markers = Container(
         alignment: Alignment.topCenter,
         margin: EdgeInsets.only(top: 23.h),
         child: SingleChildScrollView(
@@ -465,6 +504,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
           ),
         ),
       );
+      return _isOutsideMonth(day, focusedMonth, viewMode)
+          ? Opacity(opacity: _outsideOpacity, child: markers)
+          : markers;
     },
 
     ///==      holidayBuilder:         ========================================
@@ -513,46 +555,10 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
       );
     },
 
-    ///==      outsideBuilder:         ========================================
-    // outsideBuilder: (context, date, events) =>
-    //     DayBuilderWidget(date: date, dayType: 'outside'),
-
-    ///==      defaultBuilder:         ========================================
-    defaultBuilder: (context, day, focusedDay) {
-      final esFestivo =
-          (festivosPorDia[DateTime(day.year, day.month, day.day)]?.isNotEmpty ??
-          false);
-      return Padding(
-        padding: EdgeInsets.all(0.h),
-        child: Container(
-          width: double.maxFinite,
-          height: double.maxFinite,
-          decoration: BoxDecoration(
-            color: MyColors.cellColor,
-            border: Border.all(
-              width: 0.7.w,
-              color: MyColors.borderCellColor.withAlpha(150),
-            ),
-            borderRadius: BorderRadius.circular(8.r),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
-            child: Column(
-              children: [
-                Text(
-                  day.day.toString(),
-                  style: CustomTextStyle.numberCalendar.copyWith(
-                    color: esFestivo
-                        ? const Color(0xFFD32F2F)
-                        : MyColors.cellTextColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    },
+    defaultBuilder: (context, day, focusedDay) =>
+        _regularDay(day, festivosPorDia),
+    outsideBuilder: (context, day, focusedDay) =>
+        _regularDay(day, festivosPorDia),
 
     ///==      selectedBuilder:         ========================================
     selectedBuilder: (context, day, focusedDay) {
