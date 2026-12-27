@@ -1,3 +1,11 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+import '../../../components/custom_snackbar.dart';
+import '../../../data/model/taskModel.dart';
+import 'recurrence_service.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -31,28 +39,17 @@ class NotificacionesService {
 
     tz.initializeTimeZones();
     _zonasHorariasInicializadas = true;
+    await actualizarZona();
 
     if (kIsWeb) {
       _inicializado = true;
       return;
     }
 
-    const android = AndroidInitializationSettings('ic_stat_notification');
-    final iOS = DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
-    );
-
-    await _plugin.initialize(
-      settings: InitializationSettings(
-        android: android,
-        iOS: iOS,
-      ),
-    );
-
-    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     if (androidPlugin != null) {
       await androidPlugin.createNotificationChannel(
@@ -74,28 +71,84 @@ class NotificacionesService {
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
-          vibrationPattern: Int64List.fromList(
-            const <int>[0, 700, 300, 700, 300, 1000],
-          ),
+          vibrationPattern: Int64List.fromList(const <int>[
+            0,
+            700,
+            300,
+            700,
+            300,
+            1000,
+          ]),
           enableLights: true,
           audioAttributesUsage: AudioAttributesUsage.alarm,
         ),
       );
-
-      if (await androidPlugin.areNotificationsEnabled() == false) {
-        await androidPlugin.requestNotificationsPermission();
-      }
     }
-
-    final iOSPlugin = _plugin.resolvePlatformSpecificImplementation<
-        IOSFlutterLocalNotificationsPlugin>();
-    await iOSPlugin?.requestPermissions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
     _inicializado = true;
+  }
+
+  bool _zonaLocal = false;
+  Future<void> actualizarZona() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final zone = await const MethodChannel('calendario/widgets')
+          .invokeMethod<String>('zone');
+      if (zone != null) {
+        tz.setLocalLocation(tz.getLocation(zone));
+        _zonaLocal = true;
+      }
+    } catch (_) {
+      _zonaLocal = false;
+    }
+  }
+
+  static DateTimeComponents? repeticion(
+    String regla,
+    DateTime fecha,
+    DateTime ahora,
+  ) {
+    final prior = switch (regla) {
+      'daily' => DateTime(
+        fecha.year,
+        fecha.month,
+        fecha.day - 1,
+        fecha.hour,
+        fecha.minute,
+        fecha.second,
+      ),
+      'weekly' => DateTime(
+        fecha.year,
+        fecha.month,
+        fecha.day - 7,
+        fecha.hour,
+        fecha.minute,
+        fecha.second,
+      ),
+      'monthly' when fecha.day <= 28 => DateTime(
+        fecha.year,
+        fecha.month - 1,
+        fecha.day,
+        fecha.hour,
+        fecha.minute,
+        fecha.second,
+      ),
+      'yearly' when !(fecha.month == 2 && fecha.day == 29) => DateTime(
+        fecha.year - 1,
+        fecha.month,
+        fecha.day,
+        fecha.hour,
+        fecha.minute,
+        fecha.second,
+      ),
+      _ => null,
+    };
+    if (prior == null || prior.isAfter(ahora)) return null;
+    return switch (regla) {
+      'daily' => DateTimeComponents.time,
+      'weekly' => DateTimeComponents.dayOfWeekAndTime,
+      'monthly' => DateTimeComponents.dayOfMonthAndTime,
+      _ => DateTimeComponents.dateAndTime,
+    };
   }
 
   Future<void> inicializarZonasHorarias() async {
@@ -105,14 +158,12 @@ class NotificacionesService {
   }
 
   Future<AndroidScheduleMode> _obtenerModoProgramacionAndroid() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     if (android == null) return AndroidScheduleMode.exactAllowWhileIdle;
-
-    if (await android.areNotificationsEnabled() == false) {
-      await android.requestNotificationsPermission();
-    }
 
     if (await android.areNotificationsEnabled() == false) {
       throw StateError('Las notificaciones de Android están desactivadas.');
@@ -122,23 +173,129 @@ class NotificacionesService {
       return AndroidScheduleMode.exactAllowWhileIdle;
     }
 
-    // Android puede abrir Ajustes para conceder alarmas exactas. Si el
-    // usuario no las concede, seguimos con una alarma inexacta para no
-    // perder el recordatorio.
-    await android.requestExactAlarmsPermission();
-
-    if (await android.canScheduleExactNotifications() == true) {
-      return AndroidScheduleMode.exactAllowWhileIdle;
-    }
-
     return AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
+  final estados = ValueNotifier<Map<int, String>>({});
+  void estado(int id, String value) {
+    estados.value = {...estados.value, id: value};
+  }
+
+  Future<bool> pedirPermiso() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await android?.areNotificationsEnabled() == true ||
+        await android?.requestNotificationsPermission() == true;
+  }
+
+  void advertir(String mensaje) {
+    CustomSnackBar.messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        action: SnackBarAction(
+          label: 'Ajustes',
+          onPressed: () {
+            openAppSettings();
+          },
+        ),
+      ),
+    );
+  }
+
+  static List<DateTime> proximas(DateTime fecha, String regla, DateTime ahora) {
+    if (regla.isEmpty || !RecurrenceService.options.containsKey(regla))
+      return [if (fecha.isAfter(ahora)) fecha];
+    final base = Task(
+      startTimeMilliseconds: fecha.millisecondsSinceEpoch,
+      recurrence: regla,
+    );
+    final fechas = <DateTime>[];
+    var desde = ahora;
+    for (int i = 0; i < 16; i++) {
+      final next = RecurrenceService.nextOccurrenceStart(
+        base,
+        desde.add(const Duration(milliseconds: 1)),
+      );
+      if (next == null) break;
+      fechas.add(next);
+      desde = next;
+    }
+    return fechas;
+  }
+
+  Future<void> programarNota({
+    required int id,
+    required String titulo,
+    required String mensaje,
+    required DateTime fechaRecordatorio,
+    required String modoAviso,
+    required String recurrence,
+    bool interactivo = false,
+  }) async {
+    if (kIsWeb) return;
+    try {
+      final fechas = proximas(fechaRecordatorio, recurrence, DateTime.now());
+      await cancelar(id);
+      if (fechas.isEmpty) {
+        estado(id, 'Vencido');
+        if (interactivo)
+          advertir('Nota guardada sin aviso. La hora ya ha pasado.');
+        return;
+      }
+      if (interactivo) await pedirPermiso();
+      final modo = await _obtenerModoProgramacionAndroid();
+      final repeat =
+          _zonaLocal &&
+              !(recurrence == 'monthly' && fechaRecordatorio.day > 28) &&
+              !(recurrence == 'yearly' &&
+                  fechaRecordatorio.month == 2 &&
+                  fechaRecordatorio.day == 29)
+          ? repeticion(recurrence, fechas.first, DateTime.now())
+          : null;
+      if (repeat != null) fechas.removeRange(1, fechas.length);
+      final usados = fechas.length > 1
+          ? (await pendientes()).map((e) => e.id).toSet()
+          : <int>{};
+      int extra = -2000000000;
+      for (var i = 0; i < fechas.length; i++) {
+        while (usados.contains(extra)) {
+          extra++;
+        }
+        final ok = await programar(
+          id: i == 0 ? id : extra++,
+          titulo: titulo,
+          mensaje: mensaje,
+          fechaRecordatorio: fechas[i],
+          modoAviso: modoAviso,
+          payload: 'nota:$id',
+          match: repeat,
+        );
+        if (!ok) throw StateError('Aviso vencido');
+        if (i == 0)
+          estado(
+            id,
+            modo == AndroidScheduleMode.inexactAllowWhileIdle
+                ? 'Aproximado'
+                : 'Programado',
+          );
+      }
+    } catch (error) {
+      estado(id, 'Pendiente');
+      if (interactivo)
+        advertir('Nota guardada. Hay avisos pendientes. Revisa los permisos.');
+      debugPrint('Aviso pendiente: $error');
+    }
   }
 
   NotificationDetails _detalles({required bool esAlarma}) {
     final channelId = esAlarma ? _alarmChannelId : _channelId;
     final channelName = esAlarma ? _alarmChannelName : _channelName;
-    final channelDescription =
-        esAlarma ? _alarmChannelDescription : _channelDescription;
+    final channelDescription = esAlarma
+        ? _alarmChannelDescription
+        : _channelDescription;
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channelId,
@@ -171,6 +328,8 @@ class NotificacionesService {
     required String titulo,
     required String mensaje,
     required DateTime fechaRecordatorio,
+    String? payload,
+    DateTimeComponents? match,
     String modoAviso = 'notificacion',
   }) async {
     if (kIsWeb) return false;
@@ -183,10 +342,7 @@ class NotificacionesService {
       return false;
     }
 
-    final fechaZonaHoraria = tz.TZDateTime.from(
-      fechaRecordatorio,
-      tz.local,
-    );
+    final fechaZonaHoraria = tz.TZDateTime.from(fechaRecordatorio, tz.local);
 
     final modo = await _obtenerModoProgramacionAndroid();
 
@@ -196,9 +352,10 @@ class NotificacionesService {
         title: titulo,
         body: mensaje.isEmpty ? 'Tienes un recordatorio pendiente.' : mensaje,
         scheduledDate: fechaZonaHoraria,
+        matchDateTimeComponents: match,
         notificationDetails: _detalles(esAlarma: modoAviso == 'alarma'),
         androidScheduleMode: modo,
-        payload: 'calendario:$id',
+        payload: payload ?? 'nota:$id',
       );
       return true;
     } catch (error, stackTrace) {
@@ -217,7 +374,8 @@ class NotificacionesService {
   }) async {
     final fecha = inicioTurno.subtract(Duration(minutes: minutosAntes));
     return programar(
-      id: id,
+      id: -id,
+      payload: 'turno:$id',
       titulo: 'Turno: $titulo',
       mensaje: minutosAntes == 0
           ? 'Comienza tu turno.'
@@ -231,6 +389,11 @@ class NotificacionesService {
     if (kIsWeb) return;
     await inicializar();
     await _plugin.cancel(id: id);
+    if (id >= 0) {
+      for (final req in await pendientes()) {
+        if (req.payload == 'nota:$id') await _plugin.cancel(id: req.id);
+      }
+    }
   }
 
   Future<void> cancelarTodas() async {

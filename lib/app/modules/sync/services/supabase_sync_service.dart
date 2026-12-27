@@ -92,13 +92,59 @@ class SupabaseSyncService {
     await _client.auth.resetPasswordForEmail(value);
   }
 
+  static const _account = 'calendar_cached_uid';
+  bool _restoring = false;
+  Future<void> localRestore(Future<void> Function() restore) async {
+    if (_activeSync != null || _pulling || _restoring)
+      throw StateError('Espera a que termine la sincronización.');
+    _restoring = true;
+    final linked = _activeCalendarId != null;
+    try {
+      await _stopLocalChangeListener();
+      await _stopRealtime();
+      await restore();
+    } finally {
+      _restoring = false;
+      if (linked) unawaited(startIfLinked().catchError((Object e) {}));
+    }
+  }
+
+  String _selection(String group) => 'shared_notes_${_requireUser().id}_$group';
+  Future<Set<String>> selectedNotes(String id) async =>
+      ((await SharedPreferences.getInstance()).getStringList(_selection(id)) ??
+              const <String>[])
+          .toSet();
+  Future<void> selectNotes(String id, Set<String> keys) async {
+    final old = await selectedNotes(id);
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setStringList(_selection(id), keys.toList()))
+      throw StateError('No se pudo guardar la selección');
+    await NotasDB.instance.queueSelected(keys.difference(old));
+  }
+
   Future<void> signOut() async {
+    if (_activeSync != null || _pulling)
+      throw StateError('Espera a que termine la sincronización.');
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in [
+      _account,
+      _savedCalendarIdKey,
+      _savedCalendarNameKey,
+      _savedOwnerIdKey,
+      _savedRoleKey,
+      _savedMemberCountKey,
+    ]) {
+      await prefs.remove(key);
+    }
     await _stopRealtime();
     await _stopLocalChangeListener();
     await _client.auth.signOut();
   }
 
-  Future<SharedCalendarInfo> createSharedCalendar(String calendarName) async {
+  Future<SharedCalendarInfo> createSharedCalendar(
+    String calendarName, {
+    Set<String> notes = const {},
+  }) async {
     final user = _requireUser();
     if (await currentGroup() != null) {
       throw StateError(
@@ -125,7 +171,7 @@ class SupabaseSyncService {
       memberCount: 1,
     );
     await CalendarioDB.db.queueAllForSync(calendarName: name);
-    await NotasDB.instance.queueAllForSync();
+    await selectNotes(id, notes);
     await _startRealtime(id, calendarName: name);
     _ensureLocalChangeListener();
     return SharedCalendarInfo(
@@ -138,7 +184,10 @@ class SupabaseSyncService {
     );
   }
 
-  Future<SharedCalendarInfo> joinSharedCalendar(String rawCode) async {
+  Future<SharedCalendarInfo> joinSharedCalendar(
+    String rawCode, {
+    Set<String> notes = const {},
+  }) async {
     _requireUser();
     if (await currentGroup() != null) {
       throw StateError(
@@ -166,7 +215,7 @@ class SupabaseSyncService {
       memberCount: group.memberCount,
     );
     await CalendarioDB.db.queueAllForSync(calendarName: group.calendarName);
-    await NotasDB.instance.queueAllForSync();
+    await selectNotes(id, notes);
     await _startRealtime(id, calendarName: group.calendarName);
     _ensureLocalChangeListener();
     return group.copyWith(inviteCode: null);
@@ -176,7 +225,9 @@ class SupabaseSyncService {
     final user = currentUser;
     if (user == null) return null;
     final prefs = await SharedPreferences.getInstance();
-    var id = prefs.getString(_savedCalendarIdKey);
+    String? id = prefs.getString(_account) == user.id
+        ? prefs.getString(_savedCalendarIdKey)
+        : null;
     if (id == null || id.isEmpty) {
       final membership = await _client
           .from('shared_calendar_members')
@@ -281,6 +332,7 @@ class SupabaseSyncService {
     bool forcePull = false,
     SyncConflictResolution resolution = SyncConflictResolution.none,
   }) async {
+    if (_restoring) throw StateError('Restauración en curso.');
     final active = _activeSync;
     if (active != null) return active;
     final operation = _performSync(
@@ -310,7 +362,11 @@ class SupabaseSyncService {
     var deviceUpdates = 0;
     final conflicts = <String>[];
     final shiftChanges = await CalendarioDB.db.pendingSyncChanges();
-    final noteChanges = await NotasDB.instance.pendingSyncChanges();
+    final selected = await selectedNotes(group.id);
+    bool included(Map<String, Object?> c) => selected.contains(c['sync_key']);
+    final noteChanges = (await NotasDB.instance.pendingSyncChanges()).where(
+      included,
+    );
     final acknowledgedShifts = <Map<String, Object?>>[];
     final acknowledgedNotes = <Map<String, Object?>>[];
 
@@ -322,14 +378,15 @@ class SupabaseSyncService {
           local['cuadranteName']?.toString() != group.calendarName) {
         continue;
       }
-      final isDelete = change['operation'] == 'delete' || local == null;
+      if (local == null && change['operation'] != 'delete') continue;
+      final isDelete = change['operation'] == 'delete';
       final expectedRevision = (local?['syncRevision'] as num?)?.toInt() ?? 0;
       final params = <String, dynamic>{
         'p_calendar_id': group.id,
         'p_sync_key': key,
         'p_expected_revision': expectedRevision,
       };
-      if (!isDelete) {
+      if (!isDelete && local != null) {
         params.addAll({
           'p_shift_date': local['datetime'],
           'p_title': local['title'],
@@ -414,14 +471,15 @@ class SupabaseSyncService {
       final key = change['sync_key']?.toString();
       if (key == null) continue;
       final local = await NotasDB.instance.noteBySyncKey(key);
-      final isDelete = change['operation'] == 'delete' || local == null;
+      if (local == null && change['operation'] != 'delete') continue;
+      final isDelete = change['operation'] == 'delete';
       final expectedRevision = (local?['syncRevision'] as num?)?.toInt() ?? 0;
       final params = <String, dynamic>{
         'p_calendar_id': group.id,
         'p_sync_key': key,
         'p_expected_revision': expectedRevision,
       };
-      if (!isDelete) {
+      if (!isDelete && local != null) {
         final start = (local['startTimeMilliseconds'] as num?)?.toInt();
         final noteDate = start == null
             ? null
@@ -508,7 +566,7 @@ class SupabaseSyncService {
     await NotasDB.instance.acknowledgeSyncChanges(acknowledgedNotes);
 
     final prefs = await SharedPreferences.getInstance();
-    final cursorKey = '$_cursorPrefix' + group.id;
+    final cursorKey = '$_cursorPrefix${_requireUser().id}_${group.id}';
     final cursor = prefs.getString(cursorKey);
     final shouldPull = conflicts.isEmpty && (forcePull || cursor == null);
     if (shouldPull) {
@@ -527,7 +585,8 @@ class SupabaseSyncService {
       updatedOnDevice: deviceUpdates,
       updatedInCloud: cloudWrites,
       conflicts: List.unmodifiable(conflicts),
-      pendingChanges: remainingShifts.length + remainingNotes.length,
+      pendingChanges:
+          remainingShifts.length + remainingNotes.where(included).length,
     );
   }
 
@@ -537,7 +596,7 @@ class SupabaseSyncService {
     String cursorKey,
     String? cursor,
   ) async {
-    if (_pulling) return 0;
+    if (_pulling || _restoring) return 0;
     _pulling = true;
     try {
       final serverTime = await _client.rpc('get_sync_server_time');
@@ -545,23 +604,26 @@ class SupabaseSyncService {
           .toUtc()
           .toIso8601String();
 
-      var shiftQuery = _client
-          .from('shared_calendar_shifts')
-          .select()
-          .eq('calendar_id', calendarId)
-          .lte('updated_at', upperBound);
-      var noteQuery = _client
-          .from('shared_calendar_notes')
-          .select()
-          .eq('calendar_id', calendarId)
-          .lte('updated_at', upperBound);
-      if (cursor != null) {
-        shiftQuery = shiftQuery.gt('updated_at', cursor);
-        noteQuery = noteQuery.gt('updated_at', cursor);
+      Future<List<Map<String, dynamic>>> pages(String table) async {
+        final rows = <Map<String, dynamic>>[];
+        while (true) {
+          var q = _client
+              .from(table)
+              .select()
+              .eq('calendar_id', calendarId)
+              .lte('updated_at', upperBound);
+          if (cursor != null) q = q.gt('updated_at', cursor);
+          if (rows.isNotEmpty)
+            q = q.gt('sync_key', rows.last['sync_key'] as String);
+          final page = await q.order('sync_key').limit(250);
+          if (page.isEmpty) break;
+          rows.addAll(page);
+        }
+        return rows;
       }
-      final results = await Future.wait([shiftQuery, noteQuery]);
-      final shifts = (results[0] as List).cast<Map<String, dynamic>>();
-      final notes = (results[1] as List).cast<Map<String, dynamic>>();
+
+      final shifts = await pages('shared_calendar_shifts');
+      final notes = await pages('shared_calendar_notes');
       var updated = 0;
       for (final row in shifts) {
         final key = row['sync_key']?.toString();
@@ -600,7 +662,7 @@ class SupabaseSyncService {
 
   Future<void> startIfLinked() async {
     if (currentUser == null) return;
-    final group = await _cachedGroup() ?? await currentGroup();
+    final group = await currentGroup();
     if (group != null) {
       _ensureLocalChangeListener();
       await _startRealtime(group.id, calendarName: group.calendarName);
@@ -645,7 +707,7 @@ class SupabaseSyncService {
     await _stopRealtime();
     _activeCalendarId = calendarId;
     final prefs = await SharedPreferences.getInstance();
-    final cursorKey = '$_cursorPrefix${calendarId}';
+    final cursorKey = '$_cursorPrefix${_requireUser().id}_$calendarId';
     _channel = _client
         .channel('calendar-sync-$calendarId')
         .onPostgresChanges(
@@ -659,7 +721,9 @@ class SupabaseSyncService {
           ),
           callback: (payload) {
             final row = payload.newRecord;
-            if (row.isNotEmpty) {
+            if (!_restoring &&
+                _activeCalendarId == calendarId &&
+                row.isNotEmpty) {
               unawaited(_handleRealtimeShift(row, calendarName));
             }
           },
@@ -675,7 +739,9 @@ class SupabaseSyncService {
           ),
           callback: (payload) {
             final row = payload.newRecord;
-            if (row.isNotEmpty) {
+            if (!_restoring &&
+                _activeCalendarId == calendarId &&
+                row.isNotEmpty) {
               unawaited(_handleRealtimeNote(row));
             }
           },
@@ -752,7 +818,8 @@ class SupabaseSyncService {
       } else if (previous['isAlarmaCreated'] == 1) {
         final alarmTimestamp = (previous['alarmaTimestamp'] as num?)?.toInt();
         if (alarmTimestamp != null) {
-          await NotificacionesService.instance.programar(
+          await NotificacionesService.instance.programarNota(
+            recurrence: previous["recurrence"]?.toString() ?? "",
             id: alarmId,
             titulo: 'Nota: ${row['title'] ?? ''}',
             mensaje: row['content']?.toString() ?? '',
@@ -821,6 +888,7 @@ class SupabaseSyncService {
     required int memberCount,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_account, _requireUser().id);
     await prefs.setString(_savedCalendarIdKey, id);
     await prefs.setString(_savedCalendarNameKey, name);
     await prefs.setString(_savedOwnerIdKey, ownerUid);
@@ -832,6 +900,7 @@ class SupabaseSyncService {
     final user = currentUser;
     if (user == null) return null;
     final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString(_account) != user.id) return null;
     final id = prefs.getString(_savedCalendarIdKey);
     final name = prefs.getString(_savedCalendarNameKey);
     final owner = prefs.getString(_savedOwnerIdKey);

@@ -81,7 +81,7 @@ class CalendarioDB {
   Future<void> _cancelNotification(int id) async {
     if (!_syncNotifications) return;
     try {
-      await NotificacionesService.instance.cancelar(id);
+      await NotificacionesService.instance.cancelar(-id);
     } catch (error) {
       debugPrint('[CALENDARIO_DB] No se pudo cancelar aviso $id: $error');
     }
@@ -349,22 +349,59 @@ class CalendarioDB {
     return TurnoType.fromMap(result.first);
   }
 
+  Future<void> recuperarTurnos() async {
+    final ahora = DateTime.now();
+    final items = await getCuadranteList();
+    final validos = <int>{};
+    final tipos = {
+      for (final t in await getTypeModels())
+        (t.title, t.description, t.startHour, t.endHour, t.color): t,
+    };
+    for (final item in items) {
+      if (item.id == null ||
+          item.dateTime == null ||
+          item.dateTime!.isBefore(DateTime(ahora.year, ahora.month, ahora.day)))
+        continue;
+      final tipo =
+          tipos[(
+            item.title,
+            item.description,
+            item.startHour,
+            item.endHour,
+            item.color,
+          )];
+      if (tipo == null || !tipo.reminderEnabled) continue;
+      validos.add(item.id!);
+      try {
+        await _syncTurnoNotification(item, item.id!, known: tipo);
+      } catch (e) {
+        debugPrint('Aviso de turno pendiente: $e');
+      }
+    }
+    for (final req in await NotificacionesService.instance.pendientes()) {
+      if (req.payload?.startsWith('turno:') == true &&
+          !validos.contains(-req.id))
+        await _cancelNotification(-req.id);
+    }
+  }
+
   Future<void> _syncTurnoNotification(
     CuadranteDay item,
-    int notificationId,
-  ) async {
+    int notificationId, {
+    TurnoType? known,
+  }) async {
     if (!_syncNotifications) return;
-    final tipo = await _findTurnoTypeForDay(item);
+    final tipo = known ?? await _findTurnoTypeForDay(item);
 
     if (tipo == null || !tipo.reminderEnabled || item.dateTime == null) {
-      await NotificacionesService.instance.cancelar(notificationId);
+      await NotificacionesService.instance.cancelar(-notificationId);
       return;
     }
 
     final start = item.startHour ?? '';
     final partes = start.split(':');
     if (partes.length != 2) {
-      await NotificacionesService.instance.cancelar(notificationId);
+      await NotificacionesService.instance.cancelar(-notificationId);
       return;
     }
 
@@ -376,7 +413,7 @@ class CalendarioDB {
         hour > 23 ||
         minute < 0 ||
         minute > 59) {
-      await NotificacionesService.instance.cancelar(notificationId);
+      await NotificacionesService.instance.cancelar(-notificationId);
       return;
     }
 

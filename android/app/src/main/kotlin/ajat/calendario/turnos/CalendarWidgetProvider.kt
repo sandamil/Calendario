@@ -189,6 +189,7 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
             cell.setTextViewText(R.id.day_dot, "")
             return cell
         }
+        cell.setOnClickPendingIntent(R.id.open_day, CalendarioWidgetData.target(context, "dia:${date.timeInMillis}"))
         val iso = CalendarioWidgetData.isoDay(date)
         cell.setTextViewText(R.id.day_number, date.get(Calendar.DAY_OF_MONTH).toString())
         val isToday = CalendarioWidgetData.sameDay(date, today)
@@ -318,7 +319,8 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
             val timeLabel = CalendarioWidgetData.timeLabel(note.startMs)
             if (timeLabel.isNotBlank()) subtitleParts.add(timeLabel)
             if (!note.site.isNullOrBlank()) subtitleParts.add(note.site!!)
-            row.setTextViewText(R.id.note_subtitle, subtitleParts.joinToString(" · "))
+            row.setOnClickPendingIntent(R.id.open_note, CalendarioWidgetData.target(context, "nota:${note.id}"))
+                row.setTextViewText(R.id.note_subtitle, subtitleParts.joinToString(" · "))
             container.addView(R.id.widget_rows, row)
         }
     }

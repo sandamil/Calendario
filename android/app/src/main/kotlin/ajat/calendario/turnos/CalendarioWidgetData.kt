@@ -18,7 +18,18 @@ internal object CalendarioWidgetData {
         val date: String,
     )
 
+    fun target(context: Context, value: String): android.app.PendingIntent {
+        val intent = android.content.Intent(context, MainActivity::class.java).apply {
+            putExtra("calendarTarget", value)
+            action = "ajat.calendario.OPEN.$value"
+            addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        return android.app.PendingIntent.getActivity(context, value.hashCode(), intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+    }
+
     data class Note(
+        val id: Int,
         val title: String?,
         val site: String?,
         val startMs: Long?,
@@ -352,9 +363,9 @@ internal object CalendarioWidgetData {
             val hasCompletedColumn = hasColumn(db, "Notas", "isCompleted")
             val hasRecurrence = hasColumn(db, "Notas", "recurrence")
             val columns = if (hasRecurrence) {
-                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "recurrence")
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "recurrence", "id")
             } else {
-                arrayOf("title", "site", "startTimeMilliseconds", "isImportant")
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "id")
             }
             // Sin filtro por fecha en SQL: las notas recurrentes con base
             // anterior pueden tener su próxima ocurrencia hoy o después.
@@ -381,6 +392,7 @@ internal object CalendarioWidgetData {
                     }
                     candidates.add(
                         Note(
+                            cursor.getInt(cursor.getColumnIndexOrThrow("id")),
                             cursor.getString(0),
                             cursor.getString(1),
                             effectiveStart,
@@ -420,9 +432,9 @@ internal object CalendarioWidgetData {
             val hasCompletedColumn = hasColumn(db, "Notas", "isCompleted")
             val hasRecurrence = hasColumn(db, "Notas", "recurrence")
             val columns = if (hasRecurrence) {
-                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "recurrence")
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "recurrence", "id")
             } else {
-                arrayOf("title", "site", "startTimeMilliseconds", "isImportant")
+                arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "id")
             }
             val selection = if (hasCompletedColumn) {
                 "isCompleted = 0 AND startTimeMilliseconds IS NOT NULL AND startTimeMilliseconds <= ?"
@@ -451,6 +463,7 @@ internal object CalendarioWidgetData {
                     )) {
                         candidates.add(
                             Note(
+                            cursor.getInt(cursor.getColumnIndexOrThrow("id")),
                                 cursor.getString(0),
                                 cursor.getString(1),
                                 occurrence,

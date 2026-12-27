@@ -85,3 +85,5 @@ La app funciona en **modo local** si la inicialización remota no está disponib
 - Existen copias/archivos de respaldo históricos en el árbol (p. ej. `.backup_integracion_*`, `*.bak_*`); evita modificarlos salvo necesidad explícita.
 - Revisa `analysis_options.yaml` y los lints antes de cambios amplios; el proyecto usa `flutter_lints`.
 - Mantén secretos y credenciales fuera del control de versiones.
+
+[Mejoras y pruebas de Android](docs/android-validacion.md)

@@ -1,10 +1,12 @@
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
 import '../../../data/model/taskModel.dart';
 
 /// Importación/exportación iCalendar (.ics) de notas/eventos.
 ///
 /// Cada VEVENT importado se convierte en una nota (título, ubicación,
-/// descripción y fechas). Las recurrencias (RRULE) no se expanden en esta
-/// versión: se importa la primera ocurrencia tal cual.
+/// descripción y fechas). Conserva frecuencias simples sin excepciones.
 abstract class IcsService {
   static String exportTasks(List<Task> tasks) {
     final lines = <String>[
@@ -30,6 +32,8 @@ abstract class IcsService {
         'DTSTAMP:$stamp',
         'DTSTART:${_formatUtc(start)}',
         'DTEND:${_formatUtc(end)}',
+        if (_rules.contains(task.recurrence))
+          'RRULE:FREQ=${task.recurrence.toUpperCase()}',
         'SUMMARY:${_escape(task.title?.trim().isNotEmpty == true ? task.title! : 'Nota')}',
         if ((task.notes ?? '').trim().isNotEmpty)
           'DESCRIPTION:${_escape(task.notes!.trim())}',
@@ -42,7 +46,9 @@ abstract class IcsService {
     return '${lines.join('\r\n')}\r\n';
   }
 
-  static List<Task> importTasks(String content) {
+  static const _rules = {'daily', 'weekly', 'monthly', 'yearly'};
+  static List<Task> importTasks(String content, {List<String>? warnings}) {
+    if (content.toUpperCase().contains('TZID=')) tzdata.initializeTimeZones();
     final lines = _unfold(content);
     final tasks = <Task>[];
     Map<String, String>? current;
@@ -53,14 +59,52 @@ abstract class IcsService {
         final event = current;
         current = null;
         if (event == null) continue;
+        final rule = event['RRULE']?.toLowerCase();
+        if (event.containsKey('EXDATE') ||
+            event.containsKey('RDATE') ||
+            event.containsKey('RECURRENCE-ID') ||
+            (rule != null && !_rules.any((r) => rule == 'freq=$r'))) {
+          warnings?.add(
+            'Solo se importará la fecha indicada de ${event["SUMMARY"] ?? "un evento"} por tener una regla compleja o excepciones.',
+          );
+          event.remove('RRULE');
+        }
         final task = _taskFromEvent(event);
+        if (task == null)
+          warnings?.add('Se omitió un evento sin fecha válida.');
         if (task != null) tasks.add(task);
       } else if (current != null) {
         final separator = line.indexOf(':');
         if (separator <= 0) continue;
         final rawKey = line.substring(0, separator);
         final key = rawKey.split(';').first.toUpperCase();
-        current[key] = line.substring(separator + 1);
+        var value = line.substring(separator + 1);
+        final zone = RegExp(
+          r'TZID="?([^";]+)',
+          caseSensitive: false,
+        ).firstMatch(rawKey)?.group(1);
+        if (zone != null &&
+            (key == 'DTSTART' || key == 'DTEND') &&
+            !value.endsWith('Z') &&
+            value.contains('T')) {
+          try {
+            final wall = _parseDate('${value}Z')!;
+            value = _formatUtc(
+              tz.TZDateTime(
+                tz.getLocation(zone),
+                wall.year,
+                wall.month,
+                wall.day,
+                wall.hour,
+                wall.minute,
+                wall.second,
+              ),
+            );
+          } catch (_) {
+            warnings?.add('Zona $zone desconocida. Se usará la hora local.');
+          }
+        }
+        current[key] = value;
       }
     }
     return tasks;
@@ -77,6 +121,7 @@ abstract class IcsService {
     }
     final title = _unescape(event['SUMMARY'] ?? '').trim();
     return Task(
+      recurrence: event['RRULE']?.split('=').last.toLowerCase() ?? '',
       title: title.isEmpty ? 'Evento importado' : title,
       site: _emptyToNull(_unescape(event['LOCATION'] ?? '')),
       notes: _emptyToNull(_unescape(event['DESCRIPTION'] ?? '')),
@@ -123,7 +168,7 @@ abstract class IcsService {
     if (isUtc) {
       return DateTime.utc(year, month, day, hour, minute, second);
     }
-    // Con TZID se toma la hora local indicada (sin conversión por nombre de zona).
+
     return DateTime(year, month, day, hour, minute, second);
   }
 

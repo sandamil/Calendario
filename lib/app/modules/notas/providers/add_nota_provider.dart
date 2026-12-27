@@ -116,7 +116,17 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
   }
 
   void setInitialDate(DateTime date) {
-    state = state.copyWith(startTime: date, endTime: date);
+    final civil = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      date.hour,
+      date.minute,
+      date.second,
+      date.millisecond,
+      date.microsecond,
+    );
+    state = state.copyWith(startTime: civil, endTime: civil, alarmTime: civil);
   }
 
   void setStartTime(DateTime value) {
@@ -309,7 +319,9 @@ class AddNotaNotifier extends Notifier<AddNotaState> {
 
       try {
         if (currentState.alarmaCreada) {
-          await NotificacionesService.instance.programar(
+          await NotificacionesService.instance.programarNota(
+            interactivo: true,
+            recurrence: currentState.recurrence,
             id: nota.id!,
             titulo: 'Nota: $titleText',
             mensaje: notesText,

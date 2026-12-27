@@ -38,6 +38,8 @@ class SystemCalendarEvent {
 
 /// Calendario del sistema (Google, Outlook, local...) visible en el teléfono.
 class SystemCalendarInfo {
+  final bool writable;
+  final String? account;
   final int id;
   final String name;
   final String? accountType;
@@ -46,6 +48,8 @@ class SystemCalendarInfo {
   final int? color;
 
   const SystemCalendarInfo({
+    this.writable = false,
+    this.account,
     required this.id,
     required this.name,
     this.accountType,
@@ -54,6 +58,8 @@ class SystemCalendarInfo {
 
   factory SystemCalendarInfo.fromMap(Map<dynamic, dynamic> map) {
     return SystemCalendarInfo(
+      writable: map["writable"] == true,
+      account: map["account"]?.toString(),
       id: (map['id'] as num?)?.toInt() ?? 0,
       name: map['name']?.toString() ?? 'Calendario',
       accountType: map['accountType']?.toString(),
@@ -150,7 +156,10 @@ abstract class SystemCalendarService {
 
   /// Crea un evento en el primer calendario escribible del sistema.
   /// Devuelve el id del evento, o null si no se pudo crear.
+  static Future<bool> requestWrite() async =>
+      await _channel.invokeMethod<bool>('requestWrite') ?? false;
   static Future<String?> createEvent({
+    required int calendarId,
     required String title,
     String? description,
     String? location,
@@ -158,6 +167,7 @@ abstract class SystemCalendarService {
     required int endMs,
   }) async {
     final result = await _channel.invokeMethod<dynamic>('createEvent', {
+      'calendarId': calendarId,
       'title': title,
       'description': description,
       'location': location,

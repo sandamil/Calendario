@@ -65,6 +65,7 @@ open class NotesWidgetProvider : AppWidgetProvider() {
                 val timeLabel = CalendarioWidgetData.timeLabel(note.startMs)
                 if (timeLabel.isNotBlank()) subtitleParts.add(timeLabel)
                 if (!note.site.isNullOrBlank()) subtitleParts.add(note.site!!)
+                row.setOnClickPendingIntent(R.id.open_note, CalendarioWidgetData.target(context, "nota:${note.id}"))
                 row.setTextViewText(R.id.note_subtitle, subtitleParts.joinToString(" · "))
                 views.addView(R.id.widget_rows, row)
             }

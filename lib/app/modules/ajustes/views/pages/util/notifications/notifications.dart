@@ -22,6 +22,8 @@ class Notifications {
   final downloadChannelDescription = "Show Download Progress";
   final List<int> idList = [];
 
+  void Function(String)? abrir;
+  String? inicial;
   Future<void> init() async {
     // needed if you intend to initialize in the `main` function
     WidgetsFlutterBinding.ensureInitialized();
@@ -33,8 +35,9 @@ class Notifications {
     // Use a real drawable resource. This default is also persisted by the
     // plugin so scheduled notifications can resolve it when the app process
     // is not running.
-    const initializationSettingsAndroid =
-        AndroidInitializationSettings('ic_stat_notification');
+    const initializationSettingsAndroid = AndroidInitializationSettings(
+      'ic_stat_notification',
+    );
     // Note: permissions aren't requested here just to demonstrate that can be done later using the `requestPermissions()` method
     // of the `IOSFlutterLocalNotificationsPlugin` class
     final initializationSettingsIOS = DarwinInitializationSettings(
@@ -59,28 +62,39 @@ class Notifications {
     _requestIOSPermissions();
     _configureDidReceiveLocalNotificationSubject();
     _configureSelectNotificationSubject();
+    final launch = await flutterLocalNotificationsPlugin
+        .getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true) {
+      inicial = launch?.notificationResponse?.payload;
+    }
   }
 
   void _requestIOSPermissions() {
     flutterLocalNotificationsPlugin
         .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin>()
-        ?.requestPermissions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
   void _configureDidReceiveLocalNotificationSubject() {
     //IOS端接收到通知所作的處理的方法
-    didReceiveLocalNotificationSubject.stream
-        .listen((ReceivedNotification receivedNotification) async {});
+    didReceiveLocalNotificationSubject.stream.listen(
+      (ReceivedNotification receivedNotification) async {},
+    );
   }
 
   void _configureSelectNotificationSubject() {
     //當通知窗被按下
     selectNotificationSubject.stream.listen((String payload) async {
+      if (!payload.startsWith('{')) {
+        if (abrir == null) {
+          inicial = payload;
+        } else {
+          abrir!(payload);
+        }
+        return;
+      }
       final Map parse = json.decode(payload);
       final String type = parse["type"];
       final int id = parse["id"];
@@ -108,7 +122,10 @@ class Notifications {
   }
 
   Future<void> showProgressNotification(
-      ReceivedNotification value, int maxProgress, int nowProgress) async {
+    ReceivedNotification value,
+    int maxProgress,
+    int nowProgress,
+  ) async {
     //顯示下載進度
     final androidPlatformChannelSpecifics = AndroidNotificationDetails(
       downloadChannelId,
@@ -139,7 +156,8 @@ class Notifications {
   }
 
   Future<void> showIndeterminateProgressNotification(
-      ReceivedNotification value) async {
+    ReceivedNotification value,
+  ) async {
     //顯示未知下載進度
     final androidPlatformChannelSpecifics = AndroidNotificationDetails(
       downloadChannelId,
@@ -209,10 +227,10 @@ class ReceivedNotification {
     required String? title,
     required this.body,
     required this.payload,
-  })  : id = id ?? Notifications.instance.notificationId,
-        title = title != null
-            ? (title.length > 26 ? "${title.substring(0, 26)}..." : title)
-            : 'TAT';
+  }) : id = id ?? Notifications.instance.notificationId,
+       title = title != null
+           ? (title.length > 26 ? "${title.substring(0, 26)}..." : title)
+           : 'TAT';
 
   int id;
   String title;
@@ -224,11 +242,10 @@ class ReceivedNotification {
     String? title,
     String? body,
     String? payload,
-  }) =>
-      ReceivedNotification(
-        id: id ?? this.id,
-        title: title ?? this.title,
-        body: body ?? this.body,
-        payload: payload ?? this.payload,
-      );
+  }) => ReceivedNotification(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    body: body ?? this.body,
+    payload: payload ?? this.payload,
+  );
 }

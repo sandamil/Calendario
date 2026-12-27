@@ -105,14 +105,20 @@ class SelectedDayWidget extends ConsumerWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               foregroundColor: Theme.of(context).colorScheme.onSurface,
             ),
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 16.5.sp,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                MediaQuery.textScalerOf(context).scale(16) > 20 &&
+                        mode == CalendarViewMode.month
+                    ? DateFormat('MMM y', 'es').format(focused)
+                    : title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16.5.sp,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.3,
+                ),
               ),
             ),
           ),

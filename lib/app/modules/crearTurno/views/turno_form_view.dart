@@ -1,3 +1,5 @@
+import '../../notas/services/notificaciones_service.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/components/custom_dialog.dart';
 import 'package:calendario2/app/data/model/turnoType.dart';
@@ -48,11 +50,13 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
     _tituloController = TextEditingController(text: turno?.description ?? '');
 
     _inicio = turno?.startHour ?? DateTime.now().formatDateTime24H;
-    _fin = turno?.endHour ??
+    _fin =
+        turno?.endHour ??
         DateTime.now().add(const Duration(hours: 1)).formatDateTime24H;
 
-    _color =
-        turno?.color != null ? HexColor(turno!.color!) : Colors.orangeAccent;
+    _color = turno?.color != null
+        ? HexColor(turno!.color!)
+        : Colors.orangeAccent;
     _recordatorioActivado = turno?.reminderEnabled ?? false;
     _minutosAntes = turno?.reminderMinutesBefore ?? 0;
     _modoAviso = turno?.reminderMode ?? 'notificacion';
@@ -87,8 +91,9 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
     final hora = await showTimePicker(
       context: context,
       initialTime: horaInicial,
-      helpText:
-          esInicio ? 'Selecciona hora de inicio' : 'Selecciona hora de fin',
+      helpText: esInicio
+          ? 'Selecciona hora de inicio'
+          : 'Selecciona hora de fin',
       cancelText: 'Cancelar',
       confirmText: 'Ok',
     );
@@ -278,8 +283,9 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
     final mutedColor = textColor.withValues(alpha: .58);
-    final previewTextColor =
-        _color.computeLuminance() > .52 ? Colors.black87 : Colors.white;
+    final previewTextColor = _color.computeLuminance() > .52
+        ? Colors.black87
+        : Colors.white;
     final previewBorderColor = _color.computeLuminance() > .86
         ? theme.colorScheme.outline
         : _color;
@@ -314,12 +320,14 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
                   width: double.infinity,
                   padding: EdgeInsets.all(14.w),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest
-                        .withValues(alpha: .38),
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: .38,
+                    ),
                     borderRadius: BorderRadius.circular(20.r),
                     border: Border.all(
-                      color: theme.colorScheme.outlineVariant
-                          .withValues(alpha: .35),
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: .35,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -424,7 +432,7 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
                                   _abreviaturaController.text.trim().isEmpty
                                       ? '—'
                                       : _abreviaturaController.text
-                                          .toUpperCase(),
+                                            .toUpperCase(),
                                   textAlign: TextAlign.center,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -490,8 +498,9 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
                   width: double.infinity,
                   padding: EdgeInsets.all(13.w),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest
-                        .withValues(alpha: .45),
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: .45,
+                    ),
                     borderRadius: BorderRadius.circular(16.r),
                   ),
                   child: Row(
@@ -560,9 +569,11 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
                               strokeWidth: 2,
                             ),
                           )
-                        : Icon(_esEdicion
-                            ? Icons.check_rounded
-                            : Icons.add_rounded),
+                        : Icon(
+                            _esEdicion
+                                ? Icons.check_rounded
+                                : Icons.add_rounded,
+                          ),
                     label: Text(
                       _guardando
                           ? 'Guardando…'
@@ -626,6 +637,15 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
             onChanged: (value) {
               setState(() {
                 _recordatorioActivado = value;
+                if (value) {
+                  final avisos = NotificacionesService.instance;
+                  avisos.pedirPermiso().then((ok) {
+                    if (!ok)
+                      avisos.advertir(
+                        'Avisos de turno pendientes. Activa las notificaciones.',
+                      );
+                  });
+                }
               });
             },
           ),
@@ -728,10 +748,7 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
         filled: true,
         fillColor: colors.surfaceContainerHighest.withValues(alpha: .32),
         counterText: '',
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 16.w,
-          vertical: 17.h,
-        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 17.h),
         border: roundedBorder,
         enabledBorder: roundedBorder,
         focusedBorder: OutlineInputBorder(

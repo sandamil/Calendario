@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 
 import 'app/components/custom_snackbar.dart';
 
@@ -13,7 +13,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:get_storage/get_storage.dart';
 
-import 'app/controllers/ads_service.dart';
+import 'package:flutter/services.dart';
+
 import 'app/data/local/backup_service.dart';
 import 'app/data/local/calendarDatabase.dart';
 import 'app/data/local/my_shared_pref.dart';
@@ -43,6 +44,11 @@ import 'package:intl/date_symbol_data_local.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    unawaited(
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    );
+  }
   runApp(
     BootstrapRoot(
       initialize: _initializeBeforeApp,
@@ -73,10 +79,8 @@ Future<void> _initializeBeforeApp() async {
     },
     recoverLegacyJournal: AppBackupService.recoverPendingRestore,
     initializeNotifications: () async {
-      await Future.wait<void>([
-        Notifications.instance.init(),
-        NotificacionesService.instance.inicializar(),
-      ]);
+      await Notifications.instance.init();
+      await NotificacionesService.instance.inicializar();
     },
     initializeMemory: initMemory,
     initializeDateFormatting: () async {
@@ -125,17 +129,6 @@ Future<void> _initializeBeforeApp() async {
       '[SUPABASE] Sin sincronización cloud; se mantiene el modo local: $error',
     );
     debugPrintStack(stackTrace: stackTrace);
-  }
-
-  if (!kIsWeb) {
-    unawaited(
-      CalendarioAds.prepare().then<void>(
-        (_) async {},
-        onError: (Object error, StackTrace stackTrace) {
-          debugPrint('[ADS] Error al inicializar Mobile Ads: $error');
-        },
-      ),
-    );
   }
 }
 
@@ -196,6 +189,19 @@ Widget buildApp() {
             debugShowCheckedModeBanner: false,
             builder: (context, child) {
               final mediaQuery = MediaQuery.of(context);
+              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+                return SafeArea(
+                  top: false,
+                  left: false,
+                  right: false,
+                  child: AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: Theme.of(context).brightness == Brightness.light
+                        ? SystemUiOverlayStyle.dark
+                        : SystemUiOverlayStyle.light,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                );
+              }
               return MediaQuery(
                 data: mediaQuery.copyWith(
                   textScaler: TextScaler.linear(

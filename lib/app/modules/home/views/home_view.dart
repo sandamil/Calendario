@@ -1,3 +1,7 @@
+import '../../notas/services/android_calendar.dart';
+import '../../../data/local/taskDatabase.dart';
+import '../../../data/local/calendarDatabase.dart';
+
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/app/controllers/ads_service.dart';
 import 'package:calendario2/app/components/ad_banner_slot.dart';
@@ -833,11 +837,39 @@ class _HomeViewState extends State<HomeView> {
     return data.buffer.asUint8List();
   }
 
+  Future<void> _openTarget(String target) async {
+    final parts = target.split(':');
+    if (parts.length != 2) return;
+    final id = int.tryParse(parts.last);
+    if (id == null || !mounted) return;
+    if (parts.first == 'nota' || parts.first == 'calendario') {
+      final notes = await NotasDB.instance.getNotesFromDB();
+      final note = notes.where((e) => (e.idAlarma ?? e.id) == id).firstOrNull;
+      if (note != null && mounted) {
+        context.push('/notas-view', extra: {'noteData': note});
+        return;
+      }
+    }
+    DateTime? day;
+    if (parts.first == 'dia') day = DateTime.fromMillisecondsSinceEpoch(id);
+    if (parts.first == 'turno' || parts.first == 'calendario') {
+      day = (await CalendarioDB.db.getCuadranteList())
+          .where((e) => e.id == id)
+          .firstOrNull
+          ?.dateTime;
+    }
+    if (mounted && day != null) {
+      context.go('/home');
+      onDaySelected(day, day);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      AndroidCalendar.instance.start(_openTarget);
       ProviderScope.containerOf(
         context,
         listen: false,

@@ -613,6 +613,19 @@ class NotasDB {
     }
   }
 
+  Future<void> queueSelected(Set<String> keys) async {
+    if (keys.isEmpty) return;
+    final client = await db;
+    await client.transaction((txn) async {
+      for (final key in keys) {
+        await txn.rawInsert(
+          "INSERT OR IGNORE INTO sync_outbox(sync_key,operation,created_at) SELECT syncKey,'upsert',? FROM $taskTable WHERE syncKey=?",
+          [DateTime.now().microsecondsSinceEpoch, key],
+        );
+      }
+    });
+  }
+
   Future<void> queueAllForSync() async {
     final client = await db;
     await _backfillMissingSyncKeys(client);

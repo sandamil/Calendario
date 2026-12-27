@@ -506,13 +506,43 @@ class AppBackupService {
     }
   }
 
+  // Restore is local. Keep trigger side effects inside the same transaction,
+  // including when replaying the recovery journal on startup.
+  static Future<void> _restoreTables(
+    Database db,
+    Future<void> Function(Transaction) write,
+  ) async {
+    await db.transaction((txn) async {
+      final tracked = (await txn.rawQuery(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sync_meta'",
+      )).isNotEmpty;
+      if (!tracked) {
+        await write(txn);
+        return;
+      }
+      const key = 'applying_remote';
+      final old = await txn.query(
+        'sync_meta',
+        where: 'key=?',
+        whereArgs: [key],
+      );
+      await txn.insert('sync_meta', {
+        'key': key,
+        'value': '1',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await write(txn);
+      await txn.delete('sync_meta', where: 'key=?', whereArgs: [key]);
+      if (old.isNotEmpty) await txn.insert('sync_meta', old.single);
+    });
+  }
+
   static Future<void> _applyRestoredState(
     Database calendarDb,
     Database notesDb,
     Map<String, dynamic> calendar,
     List<dynamic> noteRows,
   ) async {
-    await calendarDb.transaction((txn) async {
+    await _restoreTables(calendarDb, (txn) async {
       for (final table in ['Cuadrante', 'Turnos', 'theme']) {
         await txn.delete(table);
         for (final row in List<Map<String, dynamic>>.from(
@@ -522,7 +552,7 @@ class AppBackupService {
         }
       }
     });
-    await notesDb.transaction((txn) async {
+    await _restoreTables(notesDb, (txn) async {
       await txn.delete('Notas');
       for (final row in List<Map<String, dynamic>>.from(noteRows)) {
         await txn.insert('Notas', Map<String, Object?>.from(row));

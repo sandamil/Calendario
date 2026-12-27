@@ -315,6 +315,18 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     await NotasDB.instance.update(
       Task(
         id: notaId,
+        syncKey: oldNote.syncKey,
+        syncRevision: oldNote.syncRevision,
+        isCompleted: oldNote.isCompleted,
+        systemCalendarId: oldNote.systemCalendarId,
+        systemCalendarEventId: oldNote.systemCalendarEventId,
+        systemCalendarOccurrenceStartMs:
+            oldNote.systemCalendarOccurrenceStartMs,
+        systemCalendarTitle: oldNote.systemCalendarTitle,
+        systemCalendarLocation: oldNote.systemCalendarLocation,
+        systemCalendarDescription: oldNote.systemCalendarDescription,
+        systemCalendarSourceStartMs: oldNote.systemCalendarSourceStartMs,
+        systemCalendarSourceEndMs: oldNote.systemCalendarSourceEndMs,
         title: titulo,
         site: site.text,
         notes: textoNotas,
@@ -341,7 +353,9 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     // al guardar los datos de la nota.
     try {
       if (alarmaCreada) {
-        await NotificacionesService.instance.programar(
+        await NotificacionesService.instance.programarNota(
+          interactivo: true,
+          recurrence: recurrence,
           id: alarmaId,
           titulo: 'Nota: $titulo',
           mensaje: textoNotas,

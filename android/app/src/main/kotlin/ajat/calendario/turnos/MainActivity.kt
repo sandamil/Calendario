@@ -16,8 +16,33 @@ import java.util.TimeZone
 class MainActivity : FlutterActivity() {
     private var pendingPermissionResult: MethodChannel.Result? = null
 
+    private var needsWrite = false
+    private var bridge: MethodChannel? = null
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("calendarTarget")?.let { bridge?.invokeMethod("open", it) }
+        intent.removeExtra("calendarTarget")
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        bridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calendario/widgets")
+        bridge?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "zone" -> result.success(TimeZone.getDefault().id)
+                "target" -> {
+                    result.success(intent.getStringExtra("calendarTarget"))
+                    intent.removeExtra("calendarTarget")
+                }
+                "refresh" -> {
+                    CalendarWidgetProvider.requestUpdate(this)
+                    NotesWidgetProvider.requestUpdate(this)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calendario/consent")
             .setMethodCallHandler { call, result ->
                 if (call.method == "getTCString") {
@@ -31,7 +56,8 @@ class MainActivity : FlutterActivity() {
                 try {
                     when (call.method) {
                         "hasPermission" -> result.success(hasCalendarPermission())
-                        "requestPermission" -> requestCalendarPermission(result)
+                        "requestPermission" -> requestCalendarPermission(result, false)
+                        "requestWrite" -> requestCalendarPermission(result, true)
                         "listEvents" -> result.success(
                             listEvents(
                                 call.argument<Number>("fromMs")?.toLong() ?: 0L,
@@ -51,6 +77,7 @@ class MainActivity : FlutterActivity() {
                         )
                         "createEvent" -> result.success(
                             createEvent(
+                                call.argument<Number>("calendarId")?.toLong() ?: -1L,
                                 call.argument<String>("title") ?: "",
                                 call.argument<String>("description"),
                                 call.argument<String>("location"),
@@ -75,23 +102,25 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == CALENDAR_PERMISSION_REQUEST) {
-            pendingPermissionResult?.success(hasCalendarPermission())
+            pendingPermissionResult?.success(hasCalendarPermission(needsWrite))
             pendingPermissionResult = null
         }
     }
 
-    private fun hasCalendarPermission(): Boolean =
+    private fun hasCalendarPermission(write: Boolean = false): Boolean =
         checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+            (!write || checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED)
 
-    private fun requestCalendarPermission(result: MethodChannel.Result) {
-        if (hasCalendarPermission()) {
+    private fun requestCalendarPermission(result: MethodChannel.Result, write: Boolean) {
+        if (pendingPermissionResult != null) { result.success(false); return }
+        needsWrite = write
+        if (hasCalendarPermission(write)) {
             result.success(true)
             return
         }
         pendingPermissionResult = result
         requestPermissions(
-            arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
+            if (write) arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR) else arrayOf(Manifest.permission.READ_CALENDAR),
             CALENDAR_PERMISSION_REQUEST,
         )
     }
@@ -138,6 +167,8 @@ class MainActivity : FlutterActivity() {
             CalendarContract.Calendars.ACCOUNT_TYPE,
             CalendarContract.Calendars.VISIBLE,
             CalendarContract.Calendars.CALENDAR_COLOR,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
+            CalendarContract.Calendars.ACCOUNT_NAME,
         )
         val calendars = mutableListOf<Map<String, Any?>>()
         contentResolver.query(
@@ -155,6 +186,8 @@ class MainActivity : FlutterActivity() {
                         "name" to (if (cursor.isNull(1)) "Calendario" else cursor.getString(1)),
                         "accountType" to (if (cursor.isNull(2)) null else cursor.getString(2)),
                         "color" to cursor.getInt(4),
+                        "writable" to (cursor.getInt(5) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR),
+                        "account" to cursor.getString(6),
                     ),
                 )
             }
@@ -162,33 +195,9 @@ class MainActivity : FlutterActivity() {
         return calendars
     }
 
-    private fun firstWritableCalendarId(): Long? {
-        val projection = arrayOf(
-            CalendarContract.Calendars._ID,
-            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
-            CalendarContract.Calendars.VISIBLE,
-        )
-        contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI,
-            projection,
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val access = cursor.getInt(1)
-                val visible = cursor.getInt(2)
-                if (visible != 0 && access >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) {
-                    return cursor.getLong(0)
-                }
-            }
-        }
-        return null
-    }
-
-    private fun createEvent(title: String, description: String?, location: String?, startMs: Long, endMs: Long): String? {
+    private fun createEvent(calendarId: Long, title: String, description: String?, location: String?, startMs: Long, endMs: Long): String? {
         if (title.isBlank() || startMs <= 0L) return null
-        val calendarId = firstWritableCalendarId() ?: return null
+        if (calendarId < 0L) return null
         val values = ContentValues().apply {
             put(CalendarContract.Events.CALENDAR_ID, calendarId)
             put(CalendarContract.Events.TITLE, title)

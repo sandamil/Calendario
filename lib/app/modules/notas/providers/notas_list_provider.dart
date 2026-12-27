@@ -1,3 +1,5 @@
+import '../services/android_calendar.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -179,6 +181,8 @@ class NotasListNotifier extends Notifier<NotasListState> {
     // el estado y se verifica que quedó guardado antes de refrescar.
     final guardada = await toggleNotaCompletadaEnBD(NotasDB.instance, nota);
     nota.isCompleted = guardada.isCompleted;
+    if (guardada.isAlarmaCreated == true)
+      await AndroidCalendar.instance.recover();
     await _recargarListas(nota.id);
   }
 

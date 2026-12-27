@@ -1,3 +1,6 @@
+import '../../../../../data/local/taskDatabase.dart';
+import '../../../services/notificaciones_service.dart';
+
 import 'package:calendario2/app/components/toast.dart';
 import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
@@ -66,20 +69,8 @@ class _NotasViewState extends ConsumerState<NotasView> {
       return;
     }
 
-    final updated = Task(
-      id: _note.id,
-      title: _note.title,
-      site: _note.site,
-      notes: _note.notes,
-      startTimeMilliseconds: _note.startTimeMilliseconds,
-      endTimeMilliseconds: _note.endTimeMilliseconds,
-      isImportant: !(_note.isImportant ?? false),
-      idAlarma: _note.idAlarma,
-      alarmaHora: _note.alarmaHora,
-      alarmaTimestamp: _note.alarmaTimestamp,
-      alarmaActivadaString: _note.alarmaActivadaString,
-      isAlarmaCreated: _note.isAlarmaCreated,
-    );
+    final updated = Task.fromMap((await NotasDB.instance.select(id)).toMap())
+      ..isImportant = !(_note.isImportant ?? false);
 
     await ref.read(notasListProvider.notifier).actualizarNota(updated);
     if (!mounted) return;
@@ -301,18 +292,23 @@ class _NotasViewState extends ConsumerState<NotasView> {
               color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
             ),
             SizedBox(width: 10.w),
-            Icon(
-              Icons.notifications_active_outlined,
-              color: PRIMARY_COLOR,
-              size: 20.sp,
-            ),
-            SizedBox(width: 7.w),
-            Text(
-              _note.alarmaActivadaString ?? 'Recordatorio',
-              style: TextStyle(
-                fontSize: 12.sp,
-                color: muted,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: ValueListenableBuilder<Map<int, String>>(
+                valueListenable: NotificacionesService.instance.estados,
+                builder: (context, estados, _) {
+                  final status = estados[_note.idAlarma ?? _note.id];
+                  return Text(
+                    [
+                      _note.alarmaActivadaString ?? 'Recordatorio',
+                      if (status != null) status,
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  );
+                },
               ),
             ),
           ],

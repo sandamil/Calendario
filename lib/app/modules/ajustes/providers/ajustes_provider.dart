@@ -1,3 +1,12 @@
+import '../../../data/local/calendarDatabase.dart';
+import '../../../data/local/persistence_coordinator.dart';
+import '../../sync/services/supabase_sync_service.dart';
+import '../../sync/services/sync_events.dart';
+import '../../notas/providers/notas_list_provider.dart';
+import '../../notas/services/android_calendar.dart';
+
+import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -17,10 +26,7 @@ class AjustesState {
   final List<Language> languages;
   final Language selectedLanguage;
 
-  const AjustesState({
-    required this.languages,
-    required this.selectedLanguage,
-  });
+  const AjustesState({required this.languages, required this.selectedLanguage});
 
   AjustesState copyWith({
     List<Language>? languages,
@@ -50,10 +56,10 @@ class AjustesNotifier extends Notifier<AjustesState> {
   }
 
   List<Language> _getSupportedLanguages() => [
-        Language(name: 'Español', languageCode: 'es'),
-        Language(name: 'العربية', languageCode: 'ar'),
-        Language(name: 'English', languageCode: 'en'),
-      ];
+    Language(name: 'Español', languageCode: 'es'),
+    Language(name: 'العربية', languageCode: 'ar'),
+    Language(name: 'English', languageCode: 'en'),
+  ];
 
   Future<void> cambioModo() async {
     final currentMode = ref.read(themeModeProvider);
@@ -131,8 +137,51 @@ class AjustesNotifier extends Notifier<AjustesState> {
   }
 
   /// Selecciona y restaura una copia JSON completa de la aplicación.
+  static String resumen(String antes, String despues) {
+    Map<String, Map> filas(String json) {
+      final data = jsonDecode(json)['data'];
+      final rows = <String, Map>{};
+      for (final entry in {
+        'Turnos': data['calendar']['Cuadrante'],
+        'Tipos': data['calendar']['Turnos'],
+        'Notas': data['notes']['Notas'],
+      }.entries) {
+        for (final row in entry.value as List) {
+          final group = row['cuadranteName'] ?? '';
+          rows['${entry.key} $group/${row['syncKey'] ?? row['id']}'] =
+              row as Map;
+        }
+      }
+      return rows;
+    }
+
+    final left = filas(antes), right = filas(despues);
+    final counts = <String, List<int>>{};
+    for (final key in {...left.keys, ...right.keys}) {
+      final x = left[key], y = right[key];
+      if (x != null &&
+          y != null &&
+          x.length == y.length &&
+          x.keys.every((k) => y.containsKey(k) && x[k] == y[k]))
+        continue;
+      final group = key.substring(0, key.lastIndexOf('/')).trim();
+      (counts[group] ??= [0, 0, 0])[x == null
+          ? 0
+          : y == null
+          ? 2
+          : 1]++;
+    }
+    return counts.entries
+        .map(
+          (e) =>
+              '${e.key} · ${e.value[0]} altas, ${e.value[1]} cambios, ${e.value[2]} bajas',
+        )
+        .join('\n');
+  }
+
   Future<bool> _confirmCompleteJsonRestore(
     BuildContext context,
+    String summary,
   ) async {
     final actionStyle = kIsWeb
         ? TextButton.styleFrom(
@@ -144,18 +193,11 @@ class AjustesNotifier extends Notifier<AjustesState> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Restaurar copia completa'),
-        content: kIsWeb
-            ? const Text(
-                'La copia sustituirá tus turnos, cuadrantes, notas y tema actuales. '
-                'Guarda una copia reciente antes de continuar.',
-              )
-            : const Text(
-                'Esta operación sustituirá los datos actuales del calendario, '
-                'los tipos de turno, el tema y las notas por los incluidos '
-                'en la copia seleccionada.\\n\\n'
-                'Se recomienda conservar una copia reciente de los datos actuales. '
-                '¿Quieres continuar?',
-              ),
+        content: SingleChildScrollView(
+          child: Text(
+            'La copia sustituirá el calendario, sus tipos de turno, las notas y el tema en este dispositivo. Se conservará una copia del estado anterior. Esta operación no enviará borrados al grupo.\n\n$summary',
+          ),
+        ),
         actions: [
           TextButton(
             style: actionStyle,
@@ -175,23 +217,82 @@ class AjustesNotifier extends Notifier<AjustesState> {
   }
 
   Future<void> restoreCompleteJson(BuildContext context) async {
-    final confirmed = await _confirmCompleteJsonRestore(context);
-    if (!confirmed || !context.mounted) return;
-
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['json'],
+      final db = (await CalendarioDB.db.database)!;
+      await db.execute(
+        'CREATE TABLE IF NOT EXISTS restore_undo (id INTEGER PRIMARY KEY, source TEXT NOT NULL)',
       );
-
-      if (file == null) return;
-
-      final bytes = await file.readAsBytes();
-      final json = utf8.decode(bytes);
-
+      final last = await db.query('restore_undo', limit: 1);
+      if (!context.mounted) return;
+      final undo = last.isEmpty
+          ? false
+          : await showDialog<bool>(
+              context: context,
+              builder: (ctx) => SimpleDialog(
+                title: const Text('Origen de la copia'),
+                children: [
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Elegir archivo JSON'),
+                  ),
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text(
+                      'Recuperar el estado anterior a la última restauración',
+                    ),
+                  ),
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancelar'),
+                  ),
+                ],
+              ),
+            );
+      if (undo == null) return;
+      final String json;
+      if (undo) {
+        json = last.first['source'] as String;
+      } else {
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: ['json'],
+        );
+        if (file == null) return;
+        json = utf8.decode(await file.readAsBytes());
+      }
       AppBackupService.decodeAndValidateBackup(json);
-      await AppBackupService.restoreBackupJson(json);
-
+      final before = await AppBackupService.createBackupJson();
+      if (!context.mounted ||
+          !await _confirmCompleteJsonRestore(context, resumen(before, json)))
+        return;
+      await SupabaseSyncService.instance.localRestore(
+        () => PersistenceCoordinator.run(() async {
+          final current = await AppBackupService.createBackupJson();
+          if (jsonEncode(jsonDecode(current)['data']) !=
+              jsonEncode(jsonDecode(before)['data']))
+            throw StateError(
+              'El calendario ha cambiado. Revisa la copia otra vez.',
+            );
+          await db.insert('restore_undo', {
+            'id': 1,
+            'source': current,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          try {
+            await AppBackupService.restoreBackupJson(json);
+          } catch (_) {
+            if (last.isNotEmpty)
+              await db.insert(
+                'restore_undo',
+                last.first,
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            rethrow;
+          }
+        }),
+      );
+      SyncEvents.instance.notify();
+      await AndroidCalendar.instance.recover();
+      await ref.read(notasListProvider.notifier).reload();
       // Actualizar los estados de Riverpod con los datos restaurados.
       await ref.read(cuadranteMapProvider.notifier).reload();
       await ref.read(turnoTypesProvider.notifier).reload();
@@ -222,7 +323,6 @@ class AjustesNotifier extends Notifier<AjustesState> {
       );
     }
   }
-
 }
 
 final ajustesProvider = NotifierProvider<AjustesNotifier, AjustesState>(

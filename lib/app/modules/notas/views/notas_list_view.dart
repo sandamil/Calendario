@@ -84,7 +84,11 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
     if (files.isEmpty || !mounted) return;
     final bytes = await files.first.readAsBytes();
     if (!mounted) return;
-    final tasks = IcsService.importTasks(utf8.decode(bytes));
+    final warnings = <String>[];
+    final tasks = IcsService.importTasks(
+      utf8.decode(bytes, allowMalformed: true),
+      warnings: warnings,
+    );
     if (tasks.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -93,6 +97,49 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
       );
       return;
     }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Importar ${tasks.length} eventos'),
+        content: SizedBox(
+          width: 380,
+          height: 340,
+          child: ListView.builder(
+            itemCount: tasks.length + 1,
+            itemBuilder: (_, index) {
+              if (index == 0)
+                return Text(
+                  [
+                    ...warnings.toSet(),
+                    'Las series se repetirán según la hora local del dispositivo.',
+                  ].join('\n'),
+                );
+              final t = tasks[index - 1];
+              final dt = DateTime.fromMillisecondsSinceEpoch(
+                t.startTimeMilliseconds!,
+              );
+              return ListTile(
+                title: Text(t.title ?? ''),
+                subtitle: Text(
+                  '${dt.day}/${dt.month}/${dt.year} · ${TimeOfDay.fromDateTime(dt).format(ctx)}${t.recurrence.isEmpty ? "" : " · Recurrente"}',
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Importar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     for (final task in tasks) {
       await NotasDB.instance.insertNotas(task);
     }

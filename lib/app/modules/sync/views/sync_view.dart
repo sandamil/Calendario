@@ -1,3 +1,5 @@
+import '../../../data/local/taskDatabase.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -124,10 +126,10 @@ class _SyncViewState extends State<SyncView> {
             ? 'Para iniciar sesión o crear una cuenta en la web, pide un código '
                   'de acceso al administrador de Calendario.'
             : 'Para iniciar sesión o crear una cuenta necesitas un código de acceso. '
-              'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
-              'o pide un código al administrador de la app. '
-              'El acceso ganado con recompensas dura 1 mes y se renueva ganando otros '
-              '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.',
+                  'Consíguelo completando recompensas (vídeos) en la pantalla de Recompensas '
+                  'o pide un código al administrador de la app. '
+                  'El acceso ganado con recompensas dura 1 mes y se renueva ganando otros '
+                  '${AccountAccessGate.requiredRewardPoints} puntos dentro de ese periodo.',
         textAlign: TextAlign.center,
       ),
       if (!kIsWeb && !CalendarioAds.hasPersonalizedAdsConsent) ...[
@@ -220,6 +222,62 @@ class _SyncViewState extends State<SyncView> {
     });
   }
 
+  Future<Set<String>?> _chooseNotes([String? group]) async {
+    final notes = await NotasDB.instance.getNotesFromDB();
+    final selected = group == null
+        ? <String>{}
+        : await _service!.selectedNotes(group);
+    if (!mounted) return null;
+    return showDialog<Set<String>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: Text('Compartir notas (${selected.length})'),
+          content: SizedBox(
+            width: 400,
+            height: 360,
+            child: ListView(
+              children: [
+                const Text(
+                  'Solo se enviarán las notas marcadas, con su contenido y ubicación. Las nuevas quedan privadas. Desmarcar detiene futuros envíos y conserva las copias ya compartidas.',
+                ),
+                if (notes.isEmpty) const Text('No tienes notas locales.'),
+                for (final note in notes)
+                  if (note.syncKey != null)
+                    CheckboxListTile(
+                      title: Text(note.title ?? 'Nota'),
+                      subtitle: Text(
+                        note.systemCalendarId == null
+                            ? 'Local'
+                            : 'Importada del teléfono',
+                      ),
+                      value: selected.contains(note.syncKey),
+                      onChanged: (v) => update(() {
+                        if (v == true) {
+                          selected.add(note.syncKey!);
+                        } else {
+                          selected.remove(note.syncKey);
+                        }
+                      }),
+                    ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, selected),
+              child: const Text('Continuar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _createGroup() async {
     final name = _selectedCalendar;
     if (name == null) {
@@ -227,7 +285,9 @@ class _SyncViewState extends State<SyncView> {
       return;
     }
     await _run(() async {
-      final info = await _service!.createSharedCalendar(name);
+      final keys = await _chooseNotes();
+      if (keys == null) return;
+      final info = await _service!.createSharedCalendar(name, notes: keys);
       _inviteCodeToShare = info.inviteCode;
       _groupFuture = _service!.currentGroup();
       final result = await _service!.sync();
@@ -239,7 +299,12 @@ class _SyncViewState extends State<SyncView> {
 
   Future<void> _joinGroup() async {
     await _run(() async {
-      final info = await _service!.joinSharedCalendar(_inviteCode.text);
+      final keys = await _chooseNotes();
+      if (keys == null) return;
+      final info = await _service!.joinSharedCalendar(
+        _inviteCode.text,
+        notes: keys,
+      );
       _groupFuture = _service!.currentGroup();
       final result = await _service!.sync();
       _message = result.conflicts.isEmpty
@@ -544,7 +609,7 @@ class _SyncViewState extends State<SyncView> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Elige un cuadrante existente. Se compartirán sus turnos y también las notas de la aplicación. Las alarmas programadas seguirán siendo propias de cada dispositivo.',
+              'Elige un cuadrante existente. Se compartirán sus turnos y las notas que selecciones. Las alarmas programadas seguirán siendo propias de cada dispositivo.',
             ),
             const SizedBox(height: 12),
             if (_calendarNames.isEmpty)
@@ -602,6 +667,17 @@ class _SyncViewState extends State<SyncView> {
                       (group.isOwner ? 'Propietario' : 'Miembro'),
                 ),
               ),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.checklist),
+              label: const Text('Elegir notas que se envían'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      final keys = await _chooseNotes(group.id);
+                      if (keys != null)
+                        await _service!.selectNotes(group.id, keys);
+                    }),
             ),
             FilledButton.icon(
               onPressed: _busy ? null : _runSync,

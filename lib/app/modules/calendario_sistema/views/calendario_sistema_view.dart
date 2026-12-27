@@ -72,7 +72,7 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
       setState(() {
         _hasPermission = granted;
         _message = granted
-            ? 'Permiso concedido. Ya puedes importar y exportar.'
+            ? 'Lectura autorizada. Al exportar se solicitará permiso de escritura.'
             : 'Sin permiso de calendario: no se puede continuar.';
       });
     } catch (error) {
@@ -292,11 +292,39 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
   }
 
   Future<void> _exportToSystem() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _message = null;
     });
     try {
+      final calendars = (await SystemCalendarService.listCalendars())
+          .where((c) => c.writable)
+          .toList();
+      if (!mounted) return;
+      if (calendars.isEmpty)
+        throw StateError('No hay calendarios con permiso de escritura.');
+      final destino = await showDialog<int>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: const Text('Exportar notas a…'),
+          children: [
+            for (final c in calendars)
+              ListTile(
+                title: Text(c.name),
+                subtitle: Text(c.account ?? c.accountType ?? ''),
+                onTap: () => Navigator.pop(ctx, c.id),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+          ],
+        ),
+      );
+      if (destino == null) return;
+      if (!await SystemCalendarService.requestWrite())
+        throw StateError('Se necesita permiso de escritura para exportar.');
       final now = DateTime.now();
       final from = DateTime(now.year, now.month, now.day);
       final to = from.add(const Duration(days: _windowDays));
@@ -306,9 +334,10 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
       );
       final existingByKey = <String, SystemCalendarEvent>{
         for (final event in events)
-          SystemCalendarService.exportKey(event.title, event.startMs): event,
+          if (event.calendarId == destino)
+            SystemCalendarService.exportKey(event.title, event.startMs): event,
       };
-      final seen = existingByKey.keys.toSet();
+      final seen = <String>{};
       final notes = await NotasDB.instance.getNotesFromDB();
       final occurrences = RecurrenceService.expandAll(
         notes.where((note) => !note.isCompleted),
@@ -325,10 +354,11 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
         final endMs = occurrence.endTimeMilliseconds ?? startMs + 3600000;
         final key = SystemCalendarService.exportKey(title, startMs);
         final existente = existingByKey[key];
-        if (existente != null && seen.contains(key)) {
+        if (!seen.add(key)) continue;
+        if (existente != null) {
           // Ya hay un evento equivalente: se edita en el sistema en vez
           // de duplicarlo (si la plataforma lo permite).
-          seen.remove(key);
+
           final ok = await SystemCalendarService.updateEvent(
             id: existente.id,
             title: title,
@@ -340,8 +370,9 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
           if (ok) updated++;
           continue;
         }
-        if (!seen.add(key)) continue;
+
         final id = await SystemCalendarService.createEvent(
+          calendarId: destino,
           title: title,
           description: occurrence.notes,
           location: occurrence.site,
