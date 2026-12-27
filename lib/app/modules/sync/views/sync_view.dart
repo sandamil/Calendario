@@ -19,10 +19,15 @@ import '../services/supabase_sync_service.dart';
 import '../services/sync_merge_engine.dart';
 
 class SyncView extends StatefulWidget {
-  const SyncView({super.key, this.initialRegisterMode = false});
+  const SyncView({
+    super.key,
+    this.initialRegisterMode = false,
+    this.requireRewards = AccountAccessGate.requireRewards,
+  });
 
   /// Si es true, la pantalla se abre directamente en «Crear cuenta».
   final bool initialRegisterMode;
+  final bool requireRewards;
   @override
   State<SyncView> createState() => _SyncViewState();
 }
@@ -49,7 +54,7 @@ class _SyncViewState extends State<SyncView> {
   void initState() {
     super.initState();
     _registerMode = widget.initialRegisterMode;
-    unawaited(_loadAccessGate());
+    if (widget.requireRewards) unawaited(_loadAccessGate());
     if (supabaseInitialized) {
       _service = SupabaseSyncService.instance;
       // Cachear el stream: authStateChanges crea uno nuevo en cada acceso y
@@ -476,6 +481,7 @@ class _SyncViewState extends State<SyncView> {
                     _sharedPanel(theme, user),
                     key: ValueKey(user.id),
                   );
+                if (!widget.requireRewards) return _authenticationPanel(theme);
                 if (_checkingAccess) {
                   return const Center(child: CircularProgressIndicator());
                 }
@@ -526,6 +532,14 @@ class _SyncViewState extends State<SyncView> {
         'Usa la misma cuenta en tus dispositivos para gestionar tus calendarios compartidos.',
         textAlign: TextAlign.center,
       ),
+      if (_registerMode && !widget.requireRewards)
+        const Padding(
+          padding: EdgeInsets.only(top: 10),
+          child: Text(
+            'Registro abierto. No necesitas puntos ni código de acceso.',
+            textAlign: TextAlign.center,
+          ),
+        ),
       const SizedBox(height: 20),
       TextField(
         controller: _email,

@@ -36,7 +36,7 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
         icon: const Icon(Icons.privacy_tip_outlined),
         title: const Text('Activa los anuncios para continuar'),
         content: const Text(
-          'Para acceder a los vídeos de recompensas —y con ello al código que activa el registro— el consentimiento de anuncios tiene que estar activado.',
+          'Para acceder a los vídeos de recompensas el consentimiento de anuncios tiene que estar activado.',
         ),
         actions: [
           TextButton(
@@ -178,7 +178,7 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                         SizedBox(width: 8.w),
                         Expanded(
                           child: Text(
-                            'Aviso: para acceder a los vídeos de recompensas —y con ello al código que activa el registro— el consentimiento de anuncios tiene que estar activado. Si está en «No», es posible que no se sirvan vídeos.',
+                            'Aviso: para acceder a los vídeos de recompensas el consentimiento de anuncios tiene que estar activado. Si está en «No», es posible que no se sirvan vídeos.',
                             style: TextStyle(
                               fontSize: 12.sp,
                               color: theme.colorScheme.onSurfaceVariant,
@@ -261,26 +261,26 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                                             : () => _onVideoButtonPressed(
                                                 adsAllowed && personalized,
                                               ),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: enabled
-                                        ? null
-                                        : theme.colorScheme.onSurface
-                                              .withValues(alpha: .12),
-                                    foregroundColor: enabled
-                                        ? null
-                                        : theme.colorScheme.onSurface
-                                              .withValues(alpha: .38),
-                                  ),
-                                  child: _loadingAd
-                                      ? SizedBox(
-                                          width: 18.w,
-                                          height: 18.w,
-                                          child:
-                                              const CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                        )
-                                      : const Text('Ver'),
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: enabled
+                                              ? null
+                                              : theme.colorScheme.onSurface
+                                                    .withValues(alpha: .12),
+                                          foregroundColor: enabled
+                                              ? null
+                                              : theme.colorScheme.onSurface
+                                                    .withValues(alpha: .38),
+                                        ),
+                                        child: _loadingAd
+                                            ? SizedBox(
+                                                width: 18.w,
+                                                height: 18.w,
+                                                child:
+                                                    const CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : const Text('Ver'),
                                       );
                                     },
                                   ),
@@ -298,152 +298,173 @@ class _RewardsViewState extends ConsumerState<RewardsView> {
                       ),
                     ),
                     SizedBox(height: 24.h),
-                    Text(
-                      'Acceso a cuenta',
-                      style: TextStyle(
-                        fontSize: 19.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 10.h),
-                    Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18.r),
-                        side: BorderSide(
-                          color: theme.colorScheme.outlineVariant,
+                    if (!AccountAccessGate.requireRewards)
+                      const Card(
+                        child: ListTile(
+                          leading: Icon(Icons.stars_outlined),
+                          title: Text('Recompensas opcionales'),
+                          subtitle: Text(
+                            'Puedes seguir acumulando puntos. Registrarte e iniciar sesión no requiere puntos ni consume tu saldo.',
+                          ),
+                        ),
+                      )
+                    else ...[
+                      Text(
+                        'Acceso a cuenta',
+                        style: TextStyle(
+                          fontSize: 19.sp,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      child: Padding(
-                        padding: EdgeInsets.all(16.w),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Activa el login y el registro de la app con un código de acceso.',
-                              style: TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                            SizedBox(height: 8.h),
-                            FutureBuilder<RewardAccessStatus>(
-                              future: AccountAccessGate.rewardStatus(),
-                              builder: (context, statusSnapshot) {
-                                if (!statusSnapshot.hasData) {
-                                  return const LinearProgressIndicator();
-                                }
-                                final status = statusSnapshot.data!;
-                                final progress = status.earnedInCurrentPeriod;
-                                final remainingPoints =
-                                    AccountAccessGate.requiredRewardPoints -
-                                    progress;
-                                final remainingVideos = remainingPoints <= 0
-                                    ? 0
-                                    : (remainingPoints /
-                                          AccountAccessGate
-                                              .rewardPointsPerVideo)
-                                          .ceil();
-                                final end = status.periodEnd;
-                                final endLabel = end == null
-                                    ? ''
-                                    : '${end.day.toString().padLeft(2, '0')}/'
-                                          '${end.month.toString().padLeft(2, '0')}/'
-                                          '${end.year}';
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (progress >=
-                                            AccountAccessGate
-                                                .requiredRewardPoints &&
-                                        CalendarioAds
-                                            .hasPersonalizedAdsConsent)
-                                      FutureBuilder<String>(
-                                        future:
-                                            AccountAccessGate.earnedCode(),
-                                        builder: (context, codeSnapshot) {
-                                          if (!codeSnapshot.hasData) {
-                                            return const LinearProgressIndicator();
-                                          }
-                                          return Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              const Text(
-                                                'Tu código de acceso:',
-                                                style: TextStyle(fontSize: 12),
-                                              ),
-                                              SizedBox(height: 4.h),
-                                              SelectableText(
-                                                codeSnapshot.data!,
-                                                style: TextStyle(
-                                                  fontSize: 22.sp,
-                                                  fontWeight: FontWeight.w900,
-                                                  letterSpacing: 2,
+                      SizedBox(height: 10.h),
+                      Card(
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18.r),
+                          side: BorderSide(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(16.w),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Activa el login y el registro de la app con un código de acceso.',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              SizedBox(height: 8.h),
+                              FutureBuilder<RewardAccessStatus>(
+                                future: AccountAccessGate.rewardStatus(),
+                                builder: (context, statusSnapshot) {
+                                  if (!statusSnapshot.hasData) {
+                                    return const LinearProgressIndicator();
+                                  }
+                                  final status = statusSnapshot.data!;
+                                  final progress = status.earnedInCurrentPeriod;
+                                  final remainingPoints =
+                                      AccountAccessGate.requiredRewardPoints -
+                                      progress;
+                                  final remainingVideos = remainingPoints <= 0
+                                      ? 0
+                                      : (remainingPoints /
+                                                AccountAccessGate
+                                                    .rewardPointsPerVideo)
+                                            .ceil();
+                                  final end = status.periodEnd;
+                                  final endLabel = end == null
+                                      ? ''
+                                      : '${end.day.toString().padLeft(2, '0')}/'
+                                            '${end.month.toString().padLeft(2, '0')}/'
+                                            '${end.year}';
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (progress >=
+                                              AccountAccessGate
+                                                  .requiredRewardPoints &&
+                                          CalendarioAds
+                                              .hasPersonalizedAdsConsent)
+                                        FutureBuilder<String>(
+                                          future:
+                                              AccountAccessGate.earnedCode(),
+                                          builder: (context, codeSnapshot) {
+                                            if (!codeSnapshot.hasData) {
+                                              return const LinearProgressIndicator();
+                                            }
+                                            return Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Text(
+                                                  'Tu código de acceso:',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                  ),
                                                 ),
-                                              ),
-                                              SizedBox(height: 6.h),
-                                              const Text(
-                                                'Introdúcelo en Ajustes → Login o Registro para activar o renovar el acceso en este dispositivo.',
-                                                style: TextStyle(fontSize: 12),
-                                              ),
-                                            ],
-                                          );
-                                        },
-                                      )
-                                    else if (progress >=
-                                        AccountAccessGate.requiredRewardPoints)
-                                      Text(
-                                        'Ya tienes los puntos necesarios. Activa el consentimiento de anuncios en Opciones de privacidad para ver tu código.',
-                                        style: TextStyle(
-                                          fontSize: 12.sp,
-                                          color:
-                                              theme.colorScheme.onSurfaceVariant,
+                                                SizedBox(height: 4.h),
+                                                SelectableText(
+                                                  codeSnapshot.data!,
+                                                  style: TextStyle(
+                                                    fontSize: 22.sp,
+                                                    fontWeight: FontWeight.w900,
+                                                    letterSpacing: 2,
+                                                  ),
+                                                ),
+                                                SizedBox(height: 6.h),
+                                                const Text(
+                                                  'Introdúcelo en Ajustes → Login o Registro para activar o renovar el acceso en este dispositivo.',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            );
+                                          },
+                                        )
+                                      else if (progress >=
+                                          AccountAccessGate
+                                              .requiredRewardPoints)
+                                        Text(
+                                          'Ya tienes los puntos necesarios. Activa el consentimiento de anuncios en Opciones de privacidad para ver tu código.',
+                                          style: TextStyle(
+                                            fontSize: 12.sp,
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          'Consigue ${AccountAccessGate.requiredRewardPoints} puntos '
+                                          '(${AccountAccessGate.requiredRewardPoints} ÷ '
+                                          '${AccountAccessGate.rewardPointsPerVideo} vídeos recompensados) '
+                                          'en el periodo para activar o renovar el acceso. Te faltan '
+                                          '$remainingPoints puntos '
+                                          '($remainingVideos vídeos).',
+                                          style: TextStyle(
+                                            fontSize: 12.sp,
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                         ),
-                                      )
-                                    else
-                                      Text(
-                                        'Consigue ${AccountAccessGate.requiredRewardPoints} puntos '
-                                        '(${AccountAccessGate.requiredRewardPoints} ÷ '
-                                        '${AccountAccessGate.rewardPointsPerVideo} vídeos recompensados) '
-                                        'en el periodo para activar o renovar el acceso. Te faltan '
-                                        '$remainingPoints puntos '
-                                        '($remainingVideos vídeos).',
-                                        style: TextStyle(
-                                          fontSize: 12.sp,
-                                          color:
-                                              theme.colorScheme.onSurfaceVariant,
+                                      SizedBox(height: 10.h),
+                                      OutlinedButton.icon(
+                                        onPressed: () =>
+                                            CalendarioAds.showPrivacyOptions(),
+                                        icon: const Icon(
+                                          Icons.privacy_tip_outlined,
+                                        ),
+                                        label: const Text(
+                                          'Opciones de privacidad de anuncios',
                                         ),
                                       ),
-                                    SizedBox(height: 10.h),
-                                    OutlinedButton.icon(
-                                      onPressed: () =>
-                                          CalendarioAds.showPrivacyOptions(),
-                                      icon: const Icon(
-                                        Icons.privacy_tip_outlined,
-                                      ),
-                                      label: const Text(
-                                        'Opciones de privacidad de anuncios',
-                                      ),
-                                    ),
-                                    if (end != null) ...[
-                                      SizedBox(height: 8.h),
-                                      Text(
-                                        'Periodo hasta $endLabel · '
-                                        '${status.isActive ? 'Acceso activo' : 'Acceso caducado'} · '
-                                        '$progress/${AccountAccessGate.requiredRewardPoints} puntos en este periodo.',
-                                        style: TextStyle(
-                                          fontSize: 12.sp,
-                                          color:
-                                              theme.colorScheme.onSurfaceVariant,
+                                      if (end != null) ...[
+                                        SizedBox(height: 8.h),
+                                        Text(
+                                          'Periodo hasta $endLabel · '
+                                          '${status.isActive ? 'Acceso activo' : 'Acceso caducado'} · '
+                                          '$progress/${AccountAccessGate.requiredRewardPoints} puntos en este periodo.',
+                                          style: TextStyle(
+                                            fontSize: 12.sp,
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ],
-                                  ],
-                                );
-                              },
-                            ),
-                          ],
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                     SizedBox(height: 24.h),
                     Text(
                       'Actividad reciente',

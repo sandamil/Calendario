@@ -75,10 +75,7 @@ del calendario del sistema, alarmas personales y preferencias de
 apariencia. Al recibir una nota de otro usuario, esos campos locales se
 conservan si ya existían en tu copia.
 
-El acceso a la sincronización se renueva mensualmente: o bien con un
-código facilitado por el administrador, o bien viendo anuncios
-recompensados (ver sección 4). Sin acceso activo, la app sigue
-funcionando en modo local.
+El registro y el inicio de sesión están abiertos temporalmente sin códigos de acceso ni puntos. Los vídeos recompensados son opcionales y permiten seguir acumulando puntos. Compartir calendarios requiere los permisos correspondientes.
 
 ## 4. Publicidad y consentimiento (UMP)
 

@@ -87,3 +87,7 @@ La agenda local funciona sin conexión. Los calendarios en línea utilizan Supab
 - Mantén secretos y credenciales fuera del control de versiones.
 
 [Mejoras y pruebas de Android](docs/android-validacion.md)
+
+## Registro abierto temporalmente
+
+Android y PWA permiten crear cuentas, iniciar sesión y recuperar la contraseña sin pasar por Recompensas. La cartera y el historial siguen funcionando. No se guarda un desbloqueo permanente. Para volver a requerir el acceso anterior, compilar ambos clientes con `--dart-define=CALENDARIO_REQUIRE_REWARDS=true` y actualizar los avisos de ayuda y privacidad. El ajuste no afecta a las invitaciones ni a los permisos de calendarios.

@@ -47,6 +47,12 @@ class RewardAccessStatus {
 /// un cliente modificado podría saltarse esta puerta. Sirve para que el
 /// flujo normal de la app solo ofrezca cuentas a quien lo haya ganado.
 abstract final class AccountAccessGate {
+  // Temporary open registration. Never persist an unlock or consume rewards.
+  static const requireRewards = bool.fromEnvironment(
+    'CALENDARIO_REQUIRE_REWARDS',
+    defaultValue: false,
+  );
+
   /// Puntos de recompensa por periodo de 30 días.
   /// Cada vídeo recompensado da 10 puntos: 50 puntos = 5 vídeos/mes.
   /// Ajustable tras observar conversión/abandono.

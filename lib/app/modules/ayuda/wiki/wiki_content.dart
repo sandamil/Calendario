@@ -604,7 +604,7 @@ const wikiEntries = <WikiEntry>[
     opciones: ['Ver miembros y rol, salir de la cuenta.'],
     limitaciones: [
       'Notas personales como categorías, recurrencia, completadas y coordenadas son locales por dispositivo.',
-      'Para usar la sincronización hay que tener acceso activo (ver Recompensas y acceso).',
+      'El registro está abierto. Para ver calendarios de otras personas necesitas su permiso.',
     ],
     relacionadas: ['cuenta-recompensas', 'calendario-sistema'],
     keywords: [
@@ -619,22 +619,18 @@ const wikiEntries = <WikiEntry>[
   ),
   WikiEntry(
     id: 'cuenta-recompensas',
-    title: 'Recompensas y acceso mensual',
+    title: 'Recompensas opcionales',
     section: 'Integraciones',
     subsection: 'Acceso',
-    description:
-        'El acceso a la sincronización se renueva cada 30 días viendo '
-        'vídeos recompensados (50 puntos al mes) o con un código del administrador.',
-    pantalla: 'Sincronización (panel bloqueado) / Recompensas',
-    comoAcceder: 'Al intentar entrar en Sincronización sin acceso activo.',
+    description: 'Puedes acumular puntos sin que sean necesarios para crear tu cuenta o iniciar sesión.',
+    pantalla: 'Menú → Recompensas en Android',
+    comoAcceder: 'Abre Recompensas para consultar el saldo y la actividad reciente.',
     pasos: [
-      'Acepta los anuncios personalizados en «Opciones de privacidad» (sin ese consentimiento no se pueden ver los vídeos).',
-      'Mira vídeos recompensados hasta llegar a 50 puntos en el periodo de 30 días.',
-      'El código de acceso aparece cuando completas el periodo; los códigos del administrador no caducan.',
+      'Si quieres conseguir puntos, pulsa Ver y completa un vídeo recompensado.',
+      'Comprueba los puntos obtenidos en Actividad reciente.',
     ],
     limitaciones: [
-      'Si no renuevas, pierdes el acceso hasta volver a ganarlo (tus datos locales no se borran).',
-      'Sin consentimiento personalizado, el botón de vídeo sale desactivado y avisa.',
+      'Los vídeos requieren consentimiento para los anuncios personalizados. Puedes registrarte sin verlos.',
     ],
     relacionadas: ['sincronizacion', 'privacidad-anuncios'],
     keywords: [
@@ -760,7 +756,7 @@ const wikiEntries = <WikiEntry>[
       'El intersticial del menú aparece cada 7 entradas al menú.',
     ],
     limitaciones: [
-      'Sin consentimiento personalizado no hay vídeos de recompensas ni código de acceso ganado.',
+      'El consentimiento para anuncios personalizados se necesita para ver vídeos de recompensas. El registro es independiente.',
     ],
     relacionadas: ['cuenta-recompensas'],
     keywords: ['consentimiento', 'cookies', 'gdpr', 'ump', 'personalizados'],
