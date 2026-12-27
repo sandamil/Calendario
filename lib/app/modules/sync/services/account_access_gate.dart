@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Estado del acceso por recompensas para la pantalla de cuenta.
@@ -72,6 +73,9 @@ abstract final class AccountAccessGate {
   /// claro los conserva el administrador; para rotarlos basta publicar
   /// nuevos hashes en una actualización.
   static const Set<String> _adminCodeHashes = {
+    // Código adicional exclusivo de la PWA.
+    if (kIsWeb)
+      'c0976649578ccbb8e110f2c8d07184e169eff37a91124d7575ff4e1c62981f6e',
     '5f711bde3a4714b16249b960fb977d6c95909a0050fdccf775334b16c4b269af',
     '4c489663954e7ca237b305321b51fbf269a35b0feb3f173d36049fb57225893d',
     '5d6009d828fdd4f22908f256d1d39c91c116c255d7fa7ea158c77f4e9ec96f9f',
