@@ -3,7 +3,7 @@ import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'package:go_router/go_router.dart';
 
 class MenuView extends StatelessWidget {
@@ -21,119 +21,104 @@ class MenuView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = theme.colorScheme.onSurface;
-    final items = <_MenuItemData>[
+    const items = <_MenuItemData>[
+      _MenuItemData(
+        'Mis calendarios',
+        'Compartir y gestionar permisos',
+        Icons.calendar_month_outlined,
+        '/sincronizacion',
+      ),
       _MenuItemData(
         'Notas',
-        'Organiza tus recordatorios',
-        Icons.sticky_note_2_rounded,
+        'Tareas, citas y recordatorios',
+        Icons.sticky_note_2_outlined,
         '/notas',
       ),
       _MenuItemData(
         'Cuadrantes',
-        'Gestiona tus calendarios de turnos',
-        Icons.calendar_month_rounded,
+        'Crear patrones de turnos',
+        Icons.grid_view_rounded,
         '/crear-cuadrante',
       ),
       _MenuItemData(
         'Tipos de turno',
-        'Configura horarios y colores',
-        Icons.work_history_rounded,
+        'Horarios, colores y avisos',
+        Icons.work_history_outlined,
         '/crear-turno',
       ),
       _MenuItemData(
+        'Informes',
+        'Días y horas trabajadas',
+        Icons.bar_chart_rounded,
+        '/informes',
+      ),
+      if (!kIsWeb)
+        _MenuItemData(
+          'Recompensas',
+          'Ver vídeos y acumular puntos',
+          Icons.stars_outlined,
+          '/recompensas',
+        ),
+      _MenuItemData(
         'Ajustes',
-        'Personaliza la aplicación',
+        'Cuenta, aspecto y copias',
         Icons.tune_rounded,
         '/ajustes',
       ),
       _MenuItemData(
         'Ayuda',
-        'Tutoriales y contacto',
+        'Wiki, tutoriales y contacto',
         Icons.help_outline_rounded,
         '/ayuda',
       ),
-      _MenuItemData(
-        'Informes',
-        'Resumen de días, turnos y horas',
-        Icons.analytics_rounded,
-        '/informes',
-      ),
-      _MenuItemData(
-        'Mis calendarios',
-        'Visibilidad, grupos y permisos',
-        Icons.calendar_month_outlined,
-        '/sincronizacion',
-      ),
-      if (!kIsWeb)
-        _MenuItemData(
-          'Recompensas',
-          'Consigue puntos viendo vídeos',
-          Icons.stars_rounded,
-          '/recompensas',
-        ),
     ];
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Volver al calendario',
-          icon: Icon(
-            Icons.arrow_back_rounded,
-            color: PRIMARY_COLOR,
-            size: 25.sp,
-          ),
+          icon: Icon(Icons.arrow_back_rounded, color: PRIMARY_COLOR, size: 25),
           onPressed: () => _open(context, '/home'),
         ),
         title: const Text('Menú'),
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 760 ? 3 : 2;
-          return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 28.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Todo en un solo lugar',
-                  style: TextStyle(
-                    fontSize: 23.sp,
-                    fontWeight: FontWeight.w800,
-                    color: text,
-                  ),
-                ),
-                SizedBox(height: 5.h),
-                Text(
-                  'Accede rápidamente a las herramientas de Calendario.',
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: text.withValues(alpha: .62),
-                  ),
-                ),
-                SizedBox(height: 20.h),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: items.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    crossAxisSpacing: 12.w,
-                    mainAxisSpacing: 12.h,
-                    childAspectRatio: columns == 3 ? 1.15 : 1.04,
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return _MenuCard(
-                      item: item,
-                      onTap: () => _open(context, item.route),
-                    );
-                  },
-                ),
-              ],
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final height = ((box.maxHeight - 24) / items.length).clamp(
+                  58.0,
+                  80.0,
+                );
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 16),
+                  children: [
+                    Material(
+                      color: Theme.of(context).colorScheme.surface,
+                      clipBehavior: Clip.antiAlias,
+                      borderRadius: BorderRadius.circular(18),
+                      child: Column(
+                        children: [
+                          for (final item in items) ...[
+                            if (item != items.first)
+                              const Divider(height: 1, indent: 64),
+                            _MenuCard(
+                              item: item,
+                              height: height - 1,
+                              onTap: () => _open(context, item.route),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -148,68 +133,68 @@ class _MenuItemData {
 }
 
 class _MenuCard extends StatelessWidget {
-  const _MenuCard({required this.item, required this.onTap});
   final _MenuItemData item;
   final VoidCallback onTap;
-
+  final double height;
+  const _MenuCard({
+    required this.item,
+    required this.onTap,
+    required this.height,
+  });
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = theme.colorScheme.onSurface;
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(22.r),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22.r),
-        child: Container(
-          padding: EdgeInsets.all(15.w),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22.r),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: theme.shadowColor.withValues(alpha: .045),
-                blurRadius: 16,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final scheme = Theme.of(context).colorScheme;
+    final accent = scheme.brightness == Brightness.dark
+        ? PRIMARY_COLOR
+        : const Color(0xff9a4900);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
             children: [
               Container(
-                width: 46.w,
-                height: 46.w,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: PRIMARY_COLOR.withValues(alpha: .15),
-                  borderRadius: BorderRadius.circular(15.r),
+                  color: PRIMARY_COLOR.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(item.icon, color: PRIMARY_COLOR, size: 25.sp),
+                child: Icon(item.icon, color: accent, size: 22),
               ),
-              const Spacer(),
-              Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
-                  color: text,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.22,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(height: 4.h),
-              Text(
-                item.subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  height: 1.25,
-                  color: text.withValues(alpha: .62),
-                ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
               ),
             ],
           ),

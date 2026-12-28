@@ -1,3 +1,4 @@
+import 'account_view.dart';
 import 'spaces_view.dart';
 import '../../../data/local/taskDatabase.dart';
 
@@ -454,6 +455,62 @@ class _SyncViewState extends State<SyncView> {
     return error.toString().replaceFirst('Exception: ', '');
   }
 
+  Future<void> _account(User user) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.account_circle_outlined),
+                title: const Text('Sesión iniciada'),
+                subtitle: SelectableText(user.email ?? user.id),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.manage_accounts_outlined),
+                title: const Text('Ver mi cuenta'),
+                subtitle: const Text('Identificador y calendarios vinculados'),
+                onTap: () => Navigator.pop(ctx, 'account'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.logout_rounded),
+                title: const Text('Cerrar sesión'),
+                onTap: () => Navigator.pop(ctx, 'out'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null || _service?.currentUser?.id != user.id)
+      return;
+    if (choice == 'account') {
+      context.push('/cuenta');
+      return;
+    }
+    final confirmed = await confirmSignOut(context, user);
+    if (!mounted || confirmed != true || _service?.currentUser?.id != user.id)
+      return;
+    try {
+      await _service!.signOut();
+      if (mounted) {
+        _password.clear();
+        _email.clear();
+        _inviteCode.clear();
+        setState(() => _registerMode = false);
+      }
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_friendlyError(e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -464,7 +521,25 @@ class _SyncViewState extends State<SyncView> {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.go('/menu'),
         ),
-        title: const Text('Calendarios y acceso'),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Mis calendarios'),
+        ),
+        actions: [
+          if (_supabaseReady)
+            StreamBuilder<User?>(
+              stream: _authStream,
+              builder: (context, snapshot) {
+                final user = _service!.currentUser;
+                if (user == null) return const SizedBox.shrink();
+                return IconButton(
+                  tooltip: 'Mi cuenta · ${user.email ?? "Sesión iniciada"}',
+                  icon: const Icon(Icons.account_circle_outlined, size: 28),
+                  onPressed: _busy ? null : () => _account(user),
+                );
+              },
+            ),
+        ],
       ),
       body: !_supabaseReady
           ? _supabaseUnavailable()
@@ -478,7 +553,7 @@ class _SyncViewState extends State<SyncView> {
                 }
                 if (user != null)
                   return SpacesView(
-                    _sharedPanel(theme, user),
+                    _sharedPanel(theme),
                     key: ValueKey(user.id),
                   );
                 if (!widget.requireRewards) return _authenticationPanel(theme);
@@ -597,10 +672,7 @@ class _SyncViewState extends State<SyncView> {
     ],
   );
 
-  Widget _sharedPanel(
-    ThemeData theme,
-    User user,
-  ) => FutureBuilder<SharedCalendarInfo?>(
+  Widget _sharedPanel(ThemeData theme) => FutureBuilder<SharedCalendarInfo?>(
     future: _groupFuture ??= _service!.currentGroup(),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting)
@@ -609,18 +681,6 @@ class _SyncViewState extends State<SyncView> {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-            title: Text(user.email ?? 'Cuenta conectada'),
-            subtitle: const Text('Sesión autenticada con Supabase'),
-            trailing: IconButton(
-              tooltip: 'Cerrar sesión',
-              onPressed: _busy ? null : () => _run(_service!.signOut),
-              icon: const Icon(Icons.logout_rounded),
-            ),
-          ),
-          const Divider(),
           if (group == null) ...[
             Text(
               'Crear calendario compartido',

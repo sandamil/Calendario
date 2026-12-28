@@ -618,7 +618,8 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Menú → Mis calendarios',
     comoAcceder: 'Usa Ajustes → Registro o Login. Puedes registrarte sin ver anuncios. Para usar la misma cuenta en otro dispositivo inicia sesión con el mismo correo.',
     pasos: [
-      'Pulsa Nuevo calendario, escribe el nombre y elige un color. Repite para Trabajo, Personal y Familia.',
+      'Pulsa el icono de usuario de arriba para consultar el correo, ver tu cuenta o cerrar sesión.',
+      'En Calendarios, pulsa Nuevo calendario, escribe el nombre y elige un color. Repite para Trabajo, Personal y Familia.',
       'Abre cada calendario y activa Mostrar en mi agenda para verlo en este dispositivo.',
       'Desliza la lista hacia abajo o pulsa Actualizar para consultar los últimos cambios.',
       'Para el cuadrante local ya vinculado y los códigos antiguos de 12 caracteres, abre Sincronización anterior. Allí también puedes elegir qué notas enviar y resolver conflictos.',
@@ -633,7 +634,7 @@ const wikiEntries = <WikiEntry>[
     section: 'Integraciones',
     subsection: 'Mis calendarios',
     description: 'El propietario decide quién puede ver o editar cada calendario. Un editor puede crear, cambiar y eliminar eventos compartidos.',
-    pantalla: 'Mis calendarios → Grupos y personas',
+    pantalla: 'Mis calendarios → Personas y grupos',
     comoAcceder: 'Pulsa Invitar persona y asigna un nombre para reconocer a quien recibirá el código.',
     pasos: [
       'Envía el código en privado. La primera cuenta que lo acepte quedará vinculada. Solo sirve una vez y caduca en 48 horas.',

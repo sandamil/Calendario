@@ -10,7 +10,7 @@ import '../providers/auth_provider.dart';
 import '../services/supabase_sync_service.dart';
 
 /// Datos de la cuenta (sesión de Supabase) y estado del calendario
-/// compartido vinculado. Se llega desde Ajustes cuando hay sesión.
+/// compartido vinculado. Se abre desde Ajustes o Mis calendarios.
 class AccountView extends ConsumerStatefulWidget {
   const AccountView({super.key});
 
@@ -22,7 +22,12 @@ class _AccountViewState extends ConsumerState<AccountView> {
   bool _busy = false;
   String? _message;
 
-  Future<void> _signOut() async {
+  Future<void> _signOut(User user) async {
+    final confirmed = await confirmSignOut(context, user);
+    if (!mounted ||
+        confirmed != true ||
+        SupabaseSyncService.instance.currentUser?.id != user.id)
+      return;
     setState(() {
       _busy = true;
       _message = null;
@@ -55,7 +60,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Volver a ajustes',
+          tooltip: 'Volver',
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/ajustes'),
@@ -179,7 +184,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
       ),
       const SizedBox(height: 10),
       OutlinedButton.icon(
-        onPressed: _busy ? null : _signOut,
+        onPressed: _busy ? null : () => _signOut(user),
         icon: _busy
             ? const SizedBox(
                 width: 18,
@@ -204,3 +209,26 @@ class _AccountViewState extends ConsumerState<AccountView> {
     ),
   );
 }
+
+Future<bool?> confirmSignOut(
+  BuildContext context,
+  User user,
+) => showDialog<bool>(
+  context: context,
+  builder: (ctx) => AlertDialog(
+    title: const Text('¿Cerrar sesión?'),
+    content: Text(
+      'Saldrás de ${user.email ?? "esta cuenta"}. Los datos locales seguirán en este dispositivo.',
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(ctx, false),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(ctx, true),
+        child: const Text('Cerrar sesión'),
+      ),
+    ],
+  ),
+);

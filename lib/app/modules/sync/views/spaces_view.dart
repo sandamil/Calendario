@@ -66,6 +66,7 @@ class SpacesView extends ConsumerStatefulWidget {
 class _SpacesViewState extends ConsumerState<SpacesView> {
   bool busy = false, legacy = false;
   String? preview;
+  bool people = false;
   Future<void> run(Future<void> Function() task) async {
     if (busy) return;
     setState(() => busy = true);
@@ -268,6 +269,14 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
         .where((a) => rights.containsKey(a['id']))
         .map((a) => a['name'])
         .join(', ');
+    if (as != null)
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.circle, color: tint(c), size: 16),
+          title: Text(c['name']),
+          subtitle: Text(levels[access]),
+        ),
+      );
     final count = (c['members'] as List? ?? []).length;
     return Card(
       child: ExpansionTile(
@@ -282,99 +291,105 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
                 1)
               c['id'].substring(0, 6),
             if (c['legacy'] == true) 'Sincronización anterior',
-            if (!owner || as != null)
+            if (s.hidden.contains(c['id'])) 'Oculto en mi agenda',
+            if (!owner)
               levels[access]
             else if (names.isEmpty && count == 0)
               'Solo yo'
             else ...[
-              if (names.isNotEmpty) names,
+              if (names.isNotEmpty) 'Compartido con $names',
               if (count > 0) '$count miembros anteriores',
             ],
           ].join(' · '),
         ),
         initiallyExpanded: false,
-        children: as != null
-            ? [ListTile(title: Text(levels[access]))]
-            : [
-                SwitchListTile(
-                  title: const Text('Mostrar en mi agenda'),
-                  subtitle: const Text('Solo cambia este dispositivo'),
-                  value: !s.hidden.contains(c['id']),
-                  onChanged: (v) => run(() => s.visible(c['id'], v)),
-                ),
-                if (c['level'] >= 2 && c['legacy'] != true)
-                  ListTile(
-                    leading: const Icon(Icons.library_add_outlined),
-                    title: const Text('Copiar un cuadrante o notas'),
-                    onTap: () => run(() => copyLocal(context, c)),
-                  ),
-                if (owner) ...[
-                  const Divider(),
-                  const ListTile(
-                    title: Text('Gestionar acceso'),
-                    subtitle: Text(
-                      'Los permisos de los grupos se suman a los individuales.',
+        children: [
+          SwitchListTile(
+            title: const Text('Mostrar en mi agenda'),
+            subtitle: const Text('Solo cambia este dispositivo'),
+            value: !s.hidden.contains(c['id']),
+            onChanged: (v) => run(() => s.visible(c['id'], v)),
+          ),
+          if (c['level'] >= 2 && c['legacy'] != true)
+            ListTile(
+              leading: const Icon(Icons.library_add_outlined),
+              title: const Text('Copiar un cuadrante o notas'),
+              onTap: () => run(() => copyLocal(context, c)),
+            ),
+          if (owner) ...[
+            const Divider(),
+            const ListTile(
+              title: Text('Gestionar acceso'),
+              subtitle: Text(
+                'Se aplica el permiso más amplio entre la persona y sus grupos.',
+              ),
+            ),
+            if (s.audiences.isEmpty)
+              TextButton(
+                onPressed: () => add('person'),
+                child: const Text('Invitar a una persona'),
+              ),
+            for (final a in s.audiences)
+              ListTile(
+                title: Text(a['name']),
+                isThreeLine: true,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      a['kind'] == 'group'
+                          ? 'Grupo'
+                          : a['account'] == null
+                          ? 'Pendiente'
+                          : 'Efectivo · ${levels[effective(c, a, s.audiences)]}',
                     ),
-                  ),
-                  if (s.audiences.isEmpty)
-                    TextButton(
-                      onPressed: () => add('person'),
-                      child: const Text('Invitar a una persona'),
-                    ),
-                  for (final a in s.audiences)
-                    ListTile(
-                      title: Text(a['name']),
-                      subtitle: Text(
-                        a['kind'] == 'group'
-                            ? 'Grupo'
-                            : a['account'] == null
-                            ? 'Pendiente'
-                            : 'Efectivo · ${levels[effective(c, a, s.audiences)]}',
-                      ),
-                      trailing: DropdownButton<int>(
-                        value: rights[a['id']] ?? 0,
-                        items: [
-                          for (int i = 0; i < 3; i++)
-                            DropdownMenuItem(
-                              value: i,
-                              child: Text(i == 0 ? 'Sin asignar' : levels[i]),
-                            ),
-                        ],
-                        onChanged: a['kind'] == 'person' && a['account'] == null
-                            ? null
-                            : (v) => action('access', {
-                                'calendar': c['id'],
-                                'audience': a['id'],
-                                'level': v,
-                              }),
-                      ),
-                    ),
-                  for (final id in c['members'] ?? [])
-                    ListTile(
-                      title: Text('Miembro anterior · ${id.substring(0, 8)}'),
-                      trailing: TextButton(
-                        onPressed: () async {
-                          if (await dialog(
-                                    context,
-                                    'Retirar permiso anterior',
-                                    const Text(
-                                      'También se invalidará el código anterior de este calendario. Se conservan los demás permisos.',
-                                    ),
-                                    true,
-                                    action: 'Retirar',
-                                  ) ==
-                                  true &&
-                              mounted)
-                            await action('remove_legacy', {
+                    DropdownButton<int>(
+                      isExpanded: true,
+                      value: rights[a['id']] ?? 0,
+                      items: [
+                        for (int i = 0; i < 3; i++)
+                          DropdownMenuItem(
+                            value: i,
+                            child: Text(i == 0 ? 'Sin asignar' : levels[i]),
+                          ),
+                      ],
+                      onChanged: a['kind'] == 'person' && a['account'] == null
+                          ? null
+                          : (v) => action('access', {
                               'calendar': c['id'],
-                              'person': id,
-                            });
-                        },
-                        child: const Text('Retirar'),
-                      ),
+                              'audience': a['id'],
+                              'level': v,
+                            }),
                     ),
-                ],
-              ],
+                  ],
+                ),
+              ),
+            for (final id in c['members'] ?? [])
+              ListTile(
+                title: Text('Miembro anterior · ${id.substring(0, 8)}'),
+                trailing: TextButton(
+                  onPressed: () async {
+                    if (await dialog(
+                              context,
+                              'Retirar permiso anterior',
+                              const Text(
+                                'También se invalidará el código anterior de este calendario. Se conservan los demás permisos.',
+                              ),
+                              true,
+                              action: 'Retirar',
+                            ) ==
+                            true &&
+                        mounted)
+                      await action('remove_legacy', {
+                        'calendar': c['id'],
+                        'person': id,
+                      });
+                  },
+                  child: const Text('Retirar'),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
@@ -394,22 +409,33 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
       );
     final state = ref.watch(spacesProvider);
     final s = ref.watch(activeSpacesProvider);
+    final previous = ListTile(
+      leading: const Icon(Icons.sync),
+      title: const Text('Sincronización anterior'),
+      subtitle: const Text('Cuadrante local y códigos de 12 caracteres'),
+      onTap: () => setState(() => legacy = true),
+    );
     if (s == null)
-      return Column(
-        children: [
-          if (state.isLoading)
-            const LinearProgressIndicator()
-          else
-            ListTile(
-              title: const Text('No se pudieron cargar los calendarios'),
-              trailing: IconButton(
-                onPressed: () => ref.invalidate(spacesProvider),
-                icon: const Icon(Icons.refresh),
-              ),
-            ),
-          Expanded(child: widget.legacy),
-        ],
-      );
+      return state.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              children: [
+                ListTile(
+                  title: const Text('No se pudieron cargar los calendarios'),
+                  trailing: IconButton(
+                    tooltip: 'Reintentar',
+                    onPressed: () => ref.invalidate(spacesProvider),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ),
+                previous,
+              ],
+            );
+    final style = Theme.of(context).textTheme.titleMedium;
+    Widget heading(String label) => Padding(
+      padding: const EdgeInsets.fromLTRB(5, 16, 5, 6),
+      child: Text(label, style: style),
+    );
     final as = s.audiences.where((e) => e['id'] == preview).firstOrNull;
     final visible = s.calendars.where(
       (c) => as == null || effective(c, as, s.audiences) > 0,
@@ -425,94 +451,151 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
             /* Error shown by the panel */
           }
         },
-        child: ListView(
-          padding: const EdgeInsets.all(14),
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            if (busy || state.isLoading) const LinearProgressIndicator(),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Mis calendarios',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-                IconButton(
-                  tooltip: 'Actualizar',
-                  onPressed: () => ref.invalidate(spacesProvider),
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-            if (s.audiences.isNotEmpty)
-              DropdownButton<String>(
-                isExpanded: true,
-                value: as?['id'] ?? '',
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('Ver como yo')),
-                  for (final a in s.audiences)
-                    DropdownMenuItem(
-                      value: a['id'],
-                      child: Text(
-                        'Ver como ${a['name']} · ${a['kind'] == 'group' ? 'grupo' : 'persona'}',
-                        overflow: TextOverflow.ellipsis,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SegmentedButton<bool>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(
+                            value: false,
+                            label: Text(
+                              'Calendarios',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            label: Text(
+                              'Personas y grupos',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                        selected: {people},
+                        onSelectionChanged: (v) => setState(() {
+                          people = v.first;
+                          preview = null;
+                        }),
                       ),
                     ),
-                ],
-                onChanged: (v) => setState(() => preview = v),
-              ),
-            if (as != null)
-              const Text(
-                'Vista previa de los permisos que has concedido. No muestra los calendarios privados de otras personas.',
-              ),
-            if (visible.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('Sin calendarios asignados.'),
-              ),
-            for (final c in visible) calendar(s, c, as),
-            if (as == null) ...[
-              FilledButton.icon(
-                onPressed: () => add('create'),
-                icon: const Icon(Icons.add),
-                label: const Text('Nuevo calendario'),
-              ),
-              OutlinedButton(
-                onPressed: () => add('accept'),
-                child: const Text('Aceptar código personal'),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Grupos y personas',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              for (final a in s.audiences) audience(s, a),
-              Wrap(
-                children: [
-                  TextButton.icon(
-                    onPressed: () => add('group'),
-                    icon: const Icon(Icons.group_add_outlined),
-                    label: const Text('Nuevo grupo'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => add('person'),
-                    icon: const Icon(Icons.person_add_outlined),
-                    label: const Text('Invitar persona'),
-                  ),
-                ],
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.sync),
-                title: const Text('Sincronización anterior'),
-                subtitle: const Text(
-                  'Cuadrante local vinculado y códigos de 12 caracteres',
+                    IconButton(
+                      tooltip: 'Actualizar',
+                      onPressed: () => ref.invalidate(spacesProvider),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
                 ),
-                onTap: () => setState(() => legacy = true),
+              ),
+              if (busy || state.isLoading) const LinearProgressIndicator(),
+              Expanded(
+                child: ListView(
+                  key: ValueKey(people),
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    if (people) ...[
+                      const Text(
+                        'Invitar vincula una cuenta. Para compartir, abre un calendario y elige sus permisos.',
+                      ),
+                      const SizedBox(height: 10),
+                      FilledButton.icon(
+                        onPressed: () => add('person'),
+                        icon: const Icon(Icons.person_add_outlined),
+                        label: const Text('Invitar persona'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => add('group'),
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: const Text('Nuevo grupo'),
+                      ),
+                      for (final kind in ['person', 'group']) ...[
+                        heading(kind == 'person' ? 'Personas' : 'Grupos'),
+                        if (!s.audiences.any((a) => a['kind'] == kind))
+                          Text(
+                            kind == 'person' ? 'Aún no has invitado a nadie.' : 'Agrupa personas para darles el mismo acceso.',
+                          ),
+                        for (final a in s.audiences.where(
+                          (a) => a['kind'] == kind,
+                        ))
+                          audience(s, a),
+                      ],
+                    ] else ...[
+                      if (s.audiences.isNotEmpty)
+                        DropdownButton<String>(
+                          isExpanded: true,
+                          value: as?['id'] ?? '',
+                          items: [
+                            const DropdownMenuItem(
+                              value: '',
+                              child: Text('Ver como yo'),
+                            ),
+                            for (final a in s.audiences)
+                              DropdownMenuItem(
+                                value: a['id'],
+                                child: Text(
+                                  'Ver como ${a['name']} · ${a['kind'] == 'group' ? 'grupo' : 'persona'}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => preview = v),
+                        ),
+                      if (as != null) ...[
+                        const Text(
+                          'Vista previa de los permisos que has concedido. Solo aparecen los calendarios que compartes.',
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() => preview = null),
+                          child: const Text('Salir de la vista previa'),
+                        ),
+                        if (visible.isEmpty)
+                          const Text('Sin calendarios asignados.'),
+                        for (final c in visible) calendar(s, c, as),
+                      ] else ...[
+                        FilledButton.icon(
+                          onPressed: () => add('create'),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Nuevo calendario'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => add('accept'),
+                          icon: const Icon(Icons.key_outlined),
+                          label: const Text('Aceptar código personal'),
+                        ),
+                        heading('Creados por mí'),
+                        if (!visible.any((c) => c['level'] == 3))
+                          const Text(
+                            'Crea tu primer calendario. Solo tú podrás verlo hasta que des acceso.',
+                          )
+                        else
+                          const Text(
+                            'Abre un calendario para mostrarlo en tu agenda o gestionar quién tiene acceso.',
+                          ),
+                        for (final c in visible.where((c) => c['level'] == 3))
+                          calendar(s, c, null),
+                        if (visible.any((c) => c['level'] != 3))
+                          heading('Compartidos conmigo'),
+                        for (final c in visible.where((c) => c['level'] != 3))
+                          calendar(s, c, null),
+                        const Divider(height: 28),
+                        previous,
+                      ],
+                    ],
+                  ],
+                ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );

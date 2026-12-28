@@ -1,3 +1,4 @@
+import 'package:calendario2/app/modules/menu/views/menu_view.dart';
 import 'package:calendario2/app/modules/sync/services/spaces.dart';
 import 'package:calendario2/app/modules/sync/views/spaces_view.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +105,51 @@ void main() {
     expect(prefs.getStringList('hidden_spaces_u'), ['familia']);
     expect(prefs.getStringList('hidden_spaces_v'), isNull);
     expect(effective(shared, ana, audiences), 2);
+  });
+  for (final scale in [1.0, 1.5]) {
+    testWidgets('Accesos del menú con escala $scale', (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: const MenuView(),
+          ),
+        ),
+      );
+      expect(find.text('Mis calendarios').hitTestable(), findsOneWidget);
+      if (scale > 1) await tester.ensureVisible(find.text('Ayuda'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ayuda').hitTestable(), findsOneWidget);
+    });
+  }
+  testWidgets('Personas y permisos en pantalla estrecha', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          spacesProvider.overrideWith((ref) async => s),
+          activeSpacesProvider.overrideWith((ref) => s),
+        ],
+        child: const MaterialApp(home: Scaffold(body: SpacesView(SizedBox()))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Personas y grupos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Invitar persona'), findsOneWidget);
+    await tester.tap(find.text('Calendarios'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Personal'));
+    await tester.tap(find.text('Personal'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Gestionar acceso'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gestionar acceso'), findsOneWidget);
   });
   testWidgets('vista previa de Ana y calendario de solo lectura', (
     tester,

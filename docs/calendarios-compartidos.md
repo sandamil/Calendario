@@ -1,10 +1,10 @@
 # Mis calendarios · Android y PWA
 
-Entra en **Menú → Mis calendarios** e inicia sesión. Para usar los calendarios nuevos necesitas conexión. La agenda habitual del dispositivo sigue disponible sin red.
+Entra en **Menú → Mis calendarios** e inicia sesión. El icono de usuario de arriba muestra el correo y permite consultar la cuenta o cerrar sesión. Para usar los calendarios nuevos necesitas conexión. La agenda habitual del dispositivo sigue disponible sin red.
 
 1. Pulsa **Nuevo calendario** y crea Personal, Trabajo y Familia. Elige un color para cada uno. Empiezan privados y se guardan en la cuenta.
-2. En **Grupos y personas**, pulsa **Invitar persona**. Asigna un nombre que te permita reconocerla y entrega su código por un canal privado. Caduca en 48 horas. Solo la primera cuenta que lo acepte queda vinculada. Si todavía no se ha usado puedes sustituirlo.
-3. La otra persona entra con su propia cuenta en **Mis calendarios → Aceptar código personal**. Comprueba con ella los primeros ocho caracteres del ID de su cuenta antes de dar acceso. Si no coinciden, desvincula esa persona y genera otra invitación.
+2. En **Personas y grupos**, pulsa **Invitar persona**. Asigna un nombre que te permita reconocerla y entrega su código por un canal privado. Caduca en 48 horas. Solo la primera cuenta que lo acepte queda vinculada. Si todavía no se ha usado puedes sustituirlo.
+3. La otra persona entra con su propia cuenta en **Mis calendarios → Calendarios → Aceptar código personal**. Comprueba con ella los primeros ocho caracteres del ID de su cuenta antes de dar acceso. Si no coinciden, desvincula esa persona y genera otra invitación.
 4. Crea los grupos Familia y Trabajo. Abre cada grupo y marca a sus integrantes. Se aplican todos los permisos que ya tenga ese grupo.
 5. Abre cada calendario y usa **Gestionar acceso**. Puedes elegir **Puede ver** o **Puede editar** para una persona o un grupo. Editar permite crear, cambiar y eliminar eventos. Solo el propietario gestiona permisos. En **Ver como…** comprueba el resultado de tus permisos.
 
