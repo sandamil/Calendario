@@ -95,8 +95,9 @@ class SupabaseSyncService {
   static const _account = 'calendar_cached_uid';
   bool _restoring = false;
   Future<void> localRestore(Future<void> Function() restore) async {
-    if (_activeSync != null || _pulling || _restoring)
+    if (_activeSync != null || _pulling || _restoring) {
       throw StateError('Espera a que termine la sincronización.');
+    }
     _restoring = true;
     final linked = _activeCalendarId != null;
     try {
@@ -117,14 +118,16 @@ class SupabaseSyncService {
   Future<void> selectNotes(String id, Set<String> keys) async {
     final old = await selectedNotes(id);
     final prefs = await SharedPreferences.getInstance();
-    if (!await prefs.setStringList(_selection(id), keys.toList()))
+    if (!await prefs.setStringList(_selection(id), keys.toList())) {
       throw StateError('No se pudo guardar la selección');
+    }
     await NotasDB.instance.queueSelected(keys.difference(old));
   }
 
   Future<void> signOut() async {
-    if (_activeSync != null || _pulling)
+    if (_activeSync != null || _pulling) {
       throw StateError('Espera a que termine la sincronización.');
+    }
     final prefs = await SharedPreferences.getInstance();
     for (final key in [
       _account,
@@ -613,8 +616,9 @@ class SupabaseSyncService {
               .eq('calendar_id', calendarId)
               .lte('updated_at', upperBound);
           if (cursor != null) q = q.gt('updated_at', cursor);
-          if (rows.isNotEmpty)
+          if (rows.isNotEmpty) {
             q = q.gt('sync_key', rows.last['sync_key'] as String);
+          }
           final page = await q.order('sync_key').limit(250);
           if (page.isEmpty) break;
           rows.addAll(page);

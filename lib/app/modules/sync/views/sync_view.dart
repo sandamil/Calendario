@@ -9,7 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../config/supabase_config.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
@@ -184,17 +184,16 @@ class _SyncViewState extends State<SyncView> {
               .toSet()
               .toList()
             ..sort();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _calendarNames = names;
           _selectedCalendar ??= names.isEmpty ? null : names.first;
         });
+      }
     } catch (error) {
-      if (mounted)
-        setState(
-          () => _message =
-              'No se pudieron leer los cuadrantes: ' + error.toString(),
-        );
+      if (mounted) {
+        setState(() => _message = 'No se pudieron leer los cuadrantes: $error');
+      }
     }
   }
 
@@ -299,8 +298,7 @@ class _SyncViewState extends State<SyncView> {
       _groupFuture = _service!.currentGroup();
       final result = await _service!.sync();
       _message =
-          'Calendario compartido creado. Operaciones enviadas: ' +
-          result.updatedInCloud.toString();
+          'Calendario compartido creado. Operaciones enviadas: ${result.updatedInCloud}';
     });
   }
 
@@ -315,12 +313,8 @@ class _SyncViewState extends State<SyncView> {
       _groupFuture = _service!.currentGroup();
       final result = await _service!.sync();
       _message = result.conflicts.isEmpty
-          ? 'Vinculado a "' +
-                info.calendarName +
-                '". Sincronización completada.'
-          : 'Vinculado. Hay ' +
-                result.conflicts.length.toString() +
-                ' conflictos que necesitan decisión.';
+          ? 'Vinculado a "${info.calendarName}". Sincronización completada.'
+          : 'Vinculado. Hay ${result.conflicts.length} conflictos que necesitan decisión.';
     });
   }
 
@@ -333,7 +327,7 @@ class _SyncViewState extends State<SyncView> {
           builder: (dialogContext) => AlertDialog(
             title: const Text('Cambios simultáneos'),
             content: Text(
-              'Hay ' + result.conflicts.length.toString() + ' elementos modificados en este móvil y también en el calendario compartido. No se ha sobrescrito ninguno. ¿Qué copia quieres conservar?',
+              'Hay ${result.conflicts.length} elementos modificados en este móvil y también en el calendario compartido. No se ha sobrescrito ninguno. ¿Qué copia quieres conservar?',
             ),
             actions: [
               TextButton(
@@ -361,14 +355,8 @@ class _SyncViewState extends State<SyncView> {
         result = await _service!.sync(forcePull: true, resolution: resolution);
       }
       _message = result.conflicts.isEmpty
-          ? 'Sincronización terminada. Cambios locales: ' +
-                result.updatedOnDevice.toString() +
-                '; operaciones en nube: ' +
-                result.updatedInCloud.toString() +
-                '.'
-          : 'Quedan ' +
-                result.conflicts.length.toString() +
-                ' conflictos sin resolver.';
+          ? 'Sincronización terminada. Cambios locales: ${result.updatedOnDevice}; operaciones en nube: ${result.updatedInCloud}.'
+          : 'Quedan ${result.conflicts.length} conflictos sin resolver.';
       await _loadCalendarNames();
     });
   }
@@ -487,15 +475,17 @@ class _SyncViewState extends State<SyncView> {
         ),
       ),
     );
-    if (!mounted || choice == null || _service?.currentUser?.id != user.id)
+    if (!mounted || choice == null || _service?.currentUser?.id != user.id) {
       return;
+    }
     if (choice == 'account') {
       context.push('/cuenta');
       return;
     }
     final confirmed = await confirmSignOut(context, user);
-    if (!mounted || confirmed != true || _service?.currentUser?.id != user.id)
+    if (!mounted || confirmed != true || _service?.currentUser?.id != user.id) {
       return;
+    }
     try {
       await _service!.signOut();
       if (mounted) {
@@ -505,9 +495,10 @@ class _SyncViewState extends State<SyncView> {
         setState(() => _registerMode = false);
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(_friendlyError(e))));
+      }
     }
   }
 
@@ -551,11 +542,12 @@ class _SyncViewState extends State<SyncView> {
                     user == null) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (user != null)
+                if (user != null) {
                   return SpacesView(
                     _sharedPanel(theme),
                     key: ValueKey(user.id),
                   );
+                }
                 if (!widget.requireRewards) return _authenticationPanel(theme);
                 if (_checkingAccess) {
                   return const Center(child: CircularProgressIndicator());
@@ -675,8 +667,9 @@ class _SyncViewState extends State<SyncView> {
   Widget _sharedPanel(ThemeData theme) => FutureBuilder<SharedCalendarInfo?>(
     future: _groupFuture ??= _service!.currentGroup(),
     builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting)
+      if (snapshot.connectionState == ConnectionState.waiting) {
         return const Center(child: CircularProgressIndicator());
+      }
       final group = snapshot.data;
       return ListView(
         padding: const EdgeInsets.all(16),
@@ -741,9 +734,7 @@ class _SyncViewState extends State<SyncView> {
                 leading: const Icon(Icons.calendar_month_rounded),
                 title: Text(group.calendarName),
                 subtitle: Text(
-                  group.memberCount.toString() +
-                      ' miembro(s) · ' +
-                      (group.isOwner ? 'Propietario' : 'Miembro'),
+                  '${group.memberCount} miembro(s) · ${group.isOwner ? 'Propietario' : 'Miembro'}',
                 ),
               ),
             ),
@@ -754,8 +745,9 @@ class _SyncViewState extends State<SyncView> {
                   ? null
                   : () => _run(() async {
                       final keys = await _chooseNotes(group.id);
-                      if (keys != null)
+                      if (keys != null) {
                         await _service!.selectNotes(group.id, keys);
+                      }
                     }),
             ),
             FilledButton.icon(

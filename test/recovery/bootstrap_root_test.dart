@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:calendario2/app/bootstrap/bootstrap_root.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -29,7 +29,7 @@ void main() {
             home: Scaffold(body: Text('Aplicación lista')),
           );
         },
-        recoveryBuilder: (_, __) => const Text('Recuperación'),
+        recoveryBuilder: (_, _) => const Text('Recuperación'),
       ),
     );
 
@@ -81,7 +81,7 @@ void main() {
           applicationBuildCount++;
           return const MaterialApp(home: Scaffold(body: Text('Árbol normal')));
         },
-        recoveryBuilder: (_, __) => const Text('Interfaz de error'),
+        recoveryBuilder: (_, _) => const Text('Interfaz de error'),
       ),
     );
     await tester.pumpAndSettle();

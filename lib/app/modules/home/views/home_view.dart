@@ -1,3 +1,5 @@
+import 'package:calendario2/app/data/platform_files.dart';
+
 import '../../ayuda/views/release_news.dart';
 import '../../notas/services/android_calendar.dart';
 import '../../../data/local/taskDatabase.dart';
@@ -10,7 +12,6 @@ import 'package:calendario2/app/data/model/taskModel.dart';
 
 import 'dart:collection';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
@@ -25,14 +26,13 @@ import 'package:calendario2/app/modules/home/widgets/calendar/table_calendar.dar
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/selected_day_widget.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:cross_file/cross_file.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:table_calendar/table_calendar.dart';
 
@@ -65,6 +65,7 @@ class HomeView extends StatefulWidget {
   ) async {
     final container = ProviderScope.containerOf(context, listen: false);
     await container.read(notasListProvider.notifier).eliminarNota(id);
+    if (!context.mounted) return;
 
     Toast.toast(context, msg: "Eliminada!");
   }
@@ -352,8 +353,9 @@ class _HomeViewState extends State<HomeView> {
                             ),
                           ],
                           onChanged: (value) {
-                            if (value != null)
+                            if (value != null) {
                               setSheetState(() => period = value);
+                            }
                           },
                         ),
                         SizedBox(height: 16.h),
@@ -650,10 +652,12 @@ class _HomeViewState extends State<HomeView> {
           lines.add(
             '${DateFormat('EEEE dd/MM/yyyy', 'es_ES').format(date)} · ${(note.title ?? 'Nota').trim()}',
           );
-          if ((note.site ?? '').trim().isNotEmpty)
+          if ((note.site ?? '').trim().isNotEmpty) {
             lines.add('  Lugar: ${note.site!.trim()}');
-          if ((note.notes ?? '').trim().isNotEmpty)
+          }
+          if ((note.notes ?? '').trim().isNotEmpty) {
             lines.add('  ${note.notes!.trim()}');
+          }
         }
       }
     }
@@ -677,18 +681,13 @@ class _HomeViewState extends State<HomeView> {
           ),
         );
         final bytes = await document.save();
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [
-              XFile.fromData(
-                bytes,
-                mimeType: 'application/pdf',
-                name: 'calendario.pdf',
-              ),
-            ],
-            title: 'Calendario — $label',
-            subject: 'Calendario — $label',
-          ),
+        await PlatformFiles.share(
+          bytes,
+          mimeType: 'application/pdf',
+          name: 'calendario.pdf',
+
+          title: 'Calendario — $label',
+          subject: 'Calendario — $label',
         );
         return;
       case 'Imagen bonita':
@@ -698,18 +697,13 @@ class _HomeViewState extends State<HomeView> {
           label,
           pretty: format == 'Imagen bonita',
         );
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [
-              XFile.fromData(
-                bytes,
-                mimeType: 'image/png',
-                name: 'calendario.png',
-              ),
-            ],
-            title: 'Calendario — $label',
-            subject: 'Calendario — $label',
-          ),
+        await PlatformFiles.share(
+          bytes,
+          mimeType: 'image/png',
+          name: 'calendario.png',
+
+          title: 'Calendario — $label',
+          subject: 'Calendario — $label',
         );
         return;
       default:
@@ -833,8 +827,9 @@ class _HomeViewState extends State<HomeView> {
     );
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
-    if (data == null)
+    if (data == null) {
       throw StateError('No se pudo generar la imagen del calendario.');
+    }
     return data.buffer.asUint8List();
   }
 
@@ -932,6 +927,7 @@ class _HomeViewState extends State<HomeView> {
     });
 
     Future.microtask(() async {
+      if (!mounted) return;
       final container = ProviderScope.containerOf(context, listen: false);
       await container.read(notasProvider.notifier).reload();
     });

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -7,7 +7,7 @@ import '../../../../../../../../widgets/buttons/circle_buttons.dart';
 import '../../../../../../../controllers/orientation_provider.dart';
 
 class FullscreenVideoViewer extends ConsumerStatefulWidget {
-  const FullscreenVideoViewer({Key? key, required this.id}) : super(key: key);
+  const FullscreenVideoViewer({super.key, required this.id});
   final String id;
 
   @override

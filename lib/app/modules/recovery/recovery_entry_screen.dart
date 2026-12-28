@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
@@ -39,7 +39,7 @@ class _RecoveryEntryScreenState extends State<RecoveryEntryScreen> {
   void dispose() {
     _session.then<void>(
       (session) => session.controller.dispose(),
-      onError: (Object _, StackTrace __) {},
+      onError: (Object _, StackTrace _) {},
     );
     super.dispose();
   }

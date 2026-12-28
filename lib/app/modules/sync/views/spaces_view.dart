@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -39,19 +39,23 @@ Future<T?> dialog<T>(
   ),
 );
 void message(BuildContext context, String text) {
-  if (context.mounted)
+  if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
 }
 
 String reason(Object e) {
   if (e is PostgrestException) {
-    if (e.code == '40001')
+    if (e.code == '40001') {
       return 'El evento ha cambiado. Actualiza la agenda antes de editar.';
+    }
     if (e.code == '23505') return 'Ya existe un vínculo con esa cuenta.';
-    if (e.message.contains('expired_invitation') || e.code == '22P02')
+    if (e.message.contains('expired_invitation') || e.code == '22P02') {
       return 'Código incorrecto, caducado o ya utilizado.';
-    if (e.code == '42501' || e.message.contains('required'))
+    }
+    if (e.code == '42501' || e.message.contains('required')) {
       return 'No tienes permiso para esta operación.';
+    }
   }
   return 'No se pudo confirmar el cambio. Comprueba la conexión y actualiza.';
 }
@@ -205,8 +209,9 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
               action: 'Retirar',
             ) ==
             true &&
-        mounted)
+        mounted) {
       await action('remove', {'audience': a['id']});
+    }
   }
 
   Widget audience(Spaces s, RowData a) {
@@ -269,7 +274,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
         .where((a) => rights.containsKey(a['id']))
         .map((a) => a['name'])
         .join(', ');
-    if (as != null)
+    if (as != null) {
       return Card(
         child: ListTile(
           leading: Icon(Icons.circle, color: tint(c), size: 16),
@@ -277,6 +282,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
           subtitle: Text(levels[access]),
         ),
       );
+    }
     final count = (c['members'] as List? ?? []).length;
     return Card(
       child: ExpansionTile(
@@ -379,11 +385,12 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
                               action: 'Retirar',
                             ) ==
                             true &&
-                        mounted)
+                        mounted) {
                       await action('remove_legacy', {
                         'calendar': c['id'],
                         'person': id,
                       });
+                    }
                   },
                   child: const Text('Retirar'),
                 ),
@@ -396,7 +403,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
 
   @override
   Widget build(BuildContext context) {
-    if (legacy)
+    if (legacy) {
       return Column(
         children: [
           TextButton.icon(
@@ -407,6 +414,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
           Expanded(child: widget.legacy),
         ],
       );
+    }
     final state = ref.watch(spacesProvider);
     final s = ref.watch(activeSpacesProvider);
     final previous = ListTile(
@@ -415,7 +423,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
       subtitle: const Text('Cuadrante local y códigos de 12 caracteres'),
       onTap: () => setState(() => legacy = true),
     );
-    if (s == null)
+    if (s == null) {
       return state.isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -431,6 +439,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
                 previous,
               ],
             );
+    }
     final style = Theme.of(context).textTheme.titleMedium;
     Widget heading(String label) => Padding(
       padding: const EdgeInsets.fromLTRB(5, 16, 5, 6),
@@ -698,11 +707,12 @@ Future<void> copyLocal(BuildContext context, RowData c) async {
     'calendar_copy',
     params: {'destination': c['id'], 'items': items},
   );
-  if (context.mounted)
+  if (context.mounted) {
     message(
       context,
       '$count registros añadidos. Se omitieron las copias existentes.',
     );
+  }
 }
 
 class SpaceDay extends ConsumerWidget {
@@ -711,11 +721,12 @@ class SpaceDay extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final spaces = ref.watch(activeSpacesProvider);
-    if (ref.watch(spacesProvider).hasError)
+    if (ref.watch(spacesProvider).hasError) {
       return TextButton(
         onPressed: () => ref.invalidate(spacesProvider),
         child: const Text('Calendarios sin conexión · Reintentar'),
       );
+    }
     if (spaces == null) return const SizedBox.shrink();
     final events = ref
         .watch(cloudEventsProvider)
@@ -913,8 +924,9 @@ class _EventFormState extends State<EventForm> {
               true,
               action: 'Eliminar',
             ) !=
-            true)
+            true) {
       return;
+    }
     if (!mounted) return;
     if (!remove && title.trim().isEmpty) {
       message(context, 'Escribe un título.');
@@ -928,14 +940,16 @@ class _EventFormState extends State<EventForm> {
         final date = civil(day);
         final from = DateTime.parse('${date}T$start');
         var to = DateTime.parse('${date}T$end');
-        if (to.isBefore(from))
+        if (to.isBefore(from)) {
           to = DateTime(to.year, to.month, to.day + 1, to.hour, to.minute);
+        }
         if (note && e != null && date == e!.day) {
           final originalEnd = e!.row['end_time_ms'];
           if (originalEnd != null) {
             final d = DateTime.fromMillisecondsSinceEpoch(originalEnd);
-            if (civil(d).compareTo(date) > 0)
+            if (civil(d).compareTo(date) > 0) {
               to = DateTime(d.year, d.month, d.day, to.hour, to.minute);
+            }
           }
         }
         await Spaces.client.rpc(

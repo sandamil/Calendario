@@ -1,17 +1,18 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 
 import 'app/components/custom_snackbar.dart';
 
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
-import 'package:get_storage/get_storage.dart';
 
 import 'package:flutter/services.dart';
 
@@ -153,10 +154,7 @@ Widget _buildStartupFailure(
 ) => RecoveryEntryScreen(failure: failure, onRetry: retry);
 
 Future<void> initMemory() async {
-  await Future.wait<void>([
-    MySharedPref.init(),
-    GetStorage.init().then<void>((_) {}),
-  ]);
+  await MySharedPref.init();
 }
 
 Widget buildApp() {

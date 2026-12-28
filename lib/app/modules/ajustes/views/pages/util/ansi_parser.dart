@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AnsiParser {
   static const ansiText = 0, ansiBracket = 1, ansiCode = 2;

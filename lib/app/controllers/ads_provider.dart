@@ -82,7 +82,7 @@ class AdsNotifier extends Notifier<AdsState> {
       debugPrint('[ADS] SDK inicializado. Unidad=$bannerUnitId');
 
       final adaptiveSize =
-          await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+          await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
             ScreenUtil().screenWidth.round(),
           );
 

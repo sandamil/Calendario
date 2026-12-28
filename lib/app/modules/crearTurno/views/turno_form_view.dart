@@ -10,7 +10,7 @@ import 'package:calendario2/config/util/dateUtils.dart';
 import 'package:calendario2/config/util/hexColor.dart';
 import 'package:calendario2/config/util/validation_utils.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -640,10 +640,11 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
                 if (value) {
                   final avisos = NotificacionesService.instance;
                   avisos.pedirPermiso().then((ok) {
-                    if (!ok)
+                    if (!ok) {
                       avisos.advertir(
                         'Avisos de turno pendientes. Activa las notificaciones.',
                       );
+                    }
                   });
                 }
               });

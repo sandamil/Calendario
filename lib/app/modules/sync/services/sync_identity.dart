@@ -15,5 +15,5 @@ String newSyncKey() {
 /// Deterministic key used only to migrate legacy records that predate sync.
 String legacySyncKey(String kind, List<Object?> values) {
   final digest = sha256.convert(utf8.encode(jsonEncode([kind, ...values])));
-  return 'legacy_' + kind + '_' + digest.toString();
+  return 'legacy_${kind}_$digest';
 }

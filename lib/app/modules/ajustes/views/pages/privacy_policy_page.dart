@@ -1,5 +1,5 @@
 import 'package:calendario2/config/theme/my_fonts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Texto de la política de privacidad mostrada dentro de la app.
 /// Debe mantenerse sincronizado con `privacy-policy.md` (raíz del repo),

@@ -1,5 +1,5 @@
 import 'package:calendario2/app/data/local/calendarDatabase.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -48,6 +48,7 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
         startHour: turno.startHour,
         title: turno.title,
       );
+      if (!mounted) return;
       final container = ProviderScope.containerOf(context, listen: false);
       final existing = container
           .read(cuadranteMapProvider)
@@ -165,7 +166,7 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
                 return ListView.separated(
                   shrinkWrap: true,
                   itemCount: turnos.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 7.h),
+                  separatorBuilder: (_, _) => SizedBox(height: 7.h),
                   itemBuilder: (context, index) {
                     final turno = turnos[index];
                     final color = HexColor(turno.color ?? '#607D8B');

@@ -1,16 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
-
 
 class InputField extends StatelessWidget {
   const InputField({
-    Key? key,
+    super.key,
     required this.label,
     required this.hintText,
     this.controller,
     this.widget,
-  }) : super(key: key);
+  });
   final String label;
   final String hintText;
   final TextEditingController? controller;
@@ -44,10 +42,12 @@ class InputField extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: hintText,
                       // hintStyle: subTitleStyle,
-                      enabledBorder:
-                          const OutlineInputBorder(borderSide: BorderSide.none),
-                      focusedBorder:
-                          const OutlineInputBorder(borderSide: BorderSide.none),
+                      enabledBorder: const OutlineInputBorder(
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: const OutlineInputBorder(
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),
@@ -60,4 +60,3 @@ class InputField extends StatelessWidget {
     );
   }
 }
-

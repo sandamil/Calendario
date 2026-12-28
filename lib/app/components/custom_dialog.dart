@@ -5,9 +5,8 @@ import 'package:calendario2/config/theme/styles.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
 import 'package:calendario2/widgets/buttons/app_round_mini_btn.dart';
 import 'package:calendario2/widgets/buttons/button_primary.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'ad_banner_slot.dart';
 
@@ -346,7 +345,8 @@ class MyCustomDialog {
                 TextSpan(
                   text:
                       '  ${DateTime.fromMillisecondsSinceEpoch(nota.startTimeMilliseconds!).formatDateTime24H} h.',
-                  style: GoogleFonts.titilliumWeb(
+                  style: TextStyle(
+                    fontFamily: 'Roboto',
                     fontWeight: FontWeight.bold,
                     color: PRIMARY_COLOR,
                   ),
@@ -364,7 +364,8 @@ class MyCustomDialog {
 
                 TextSpan(
                   text: nota.title,
-                  style: GoogleFonts.titilliumWeb(
+                  style: TextStyle(
+                    fontFamily: 'Roboto',
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                   ),
@@ -374,7 +375,8 @@ class MyCustomDialog {
               Text.rich(
                 TextSpan(
                   text: nota.notes,
-                  style: GoogleFonts.titilliumWeb(
+                  style: TextStyle(
+                    fontFamily: 'Roboto',
                     fontSize: 14.sp,
                     fontWeight: FontWeight.normal,
                   ),

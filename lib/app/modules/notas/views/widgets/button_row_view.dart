@@ -1,12 +1,12 @@
 import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ButtonRowView extends ConsumerStatefulWidget {
-  const ButtonRowView({Key? key}) : super(key: key);
+  const ButtonRowView({super.key});
 
   @override
   ConsumerState<ButtonRowView> createState() => _ButtonRowViewState();
@@ -41,9 +41,7 @@ class _ButtonRowViewState extends ConsumerState<ButtonRowView> {
     if (_searchController.text != state.busqueda) {
       _searchController.value = TextEditingValue(
         text: state.busqueda,
-        selection: TextSelection.collapsed(
-          offset: state.busqueda.length,
-        ),
+        selection: TextSelection.collapsed(offset: state.busqueda.length),
       );
     }
 
@@ -61,12 +59,14 @@ class _ButtonRowViewState extends ConsumerState<ButtonRowView> {
               decoration: BoxDecoration(
                 color: state.soloImportantes
                     ? Colors.red
-                    : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .48),
+                    : Theme.of(context).colorScheme.surfaceContainerHighest
+                          .withValues(alpha: .48),
                 border: Border.all(
                   width: state.soloImportantes ? 1.5 : 1,
                   color: state.soloImportantes
                       ? Colors.red.shade700
-                      : Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .55),
+                      : Theme.of(context).colorScheme.outlineVariant
+                            .withValues(alpha: .55),
                 ),
                 borderRadius: BorderRadius.all(Radius.circular(14.r)),
               ),
@@ -91,8 +91,12 @@ class _ButtonRowViewState extends ConsumerState<ButtonRowView> {
               padding: EdgeInsets.only(left: 12.w, right: 4.w),
               height: 48.h,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .48),
-                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .55)),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest
+                    .withValues(alpha: .48),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant
+                      .withValues(alpha: .55),
+                ),
                 borderRadius: BorderRadius.all(Radius.circular(16.r)),
               ),
               child: Row(
@@ -111,10 +115,16 @@ class _ButtonRowViewState extends ConsumerState<ButtonRowView> {
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
                         isDense: true,
-                        prefixIcon: Icon(Icons.search_rounded, size: 20.sp, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .55)),
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          size: 20.sp,
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: .55),
+                        ),
                         hintText: 'Buscar notas',
                         hintStyle: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .48),
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: .48),
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w500,
                         ),
@@ -127,10 +137,9 @@ class _ButtonRowViewState extends ConsumerState<ButtonRowView> {
                   ),
                   IconButton(
                     icon: Icon(
-                      state.busqueda.isEmpty
-                          ? Icons.search
-                          : Icons.cancel,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .65),
+                      state.busqueda.isEmpty ? Icons.search : Icons.cancel,
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: .65),
                     ),
                     onPressed: () {
                       if (state.busqueda.isEmpty) {

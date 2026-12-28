@@ -1,8 +1,8 @@
 // ignore_for_file: unused_import, unnecessary_import, unnecessary_const
 
 import 'package:calendario2/config/util/hexColor.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 // TODO add your dark theme colors palette
 class DarkThemeColors {
@@ -34,7 +34,7 @@ class DarkThemeColors {
 
   //TEXT
   static const Color bodyTextColor = Color(0xe5ffffff);
-  static const Color headlinesTextColor =  Color(0xe5ffffff);
+  static const Color headlinesTextColor = Color(0xe5ffffff);
   static const Color captionTextColor = Colors.grey;
   static const Color hintTextColor = Color(0xff989898);
   static const Color lightTextColor = Color(0x9E9E9E80);

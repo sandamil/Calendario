@@ -1,4 +1,5 @@
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'calendar_time_zones.dart';
+
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../data/model/taskModel.dart';
@@ -48,7 +49,8 @@ abstract class IcsService {
 
   static const _rules = {'daily', 'weekly', 'monthly', 'yearly'};
   static List<Task> importTasks(String content, {List<String>? warnings}) {
-    if (content.toUpperCase().contains('TZID=')) tzdata.initializeTimeZones();
+    if (content.toUpperCase().contains('TZID='))
+      CalendarTimeZones.ensureInitialized();
     final lines = _unfold(content);
     final tasks = <Task>[];
     Map<String, String>? current;
@@ -70,8 +72,9 @@ abstract class IcsService {
           event.remove('RRULE');
         }
         final task = _taskFromEvent(event);
-        if (task == null)
+        if (task == null) {
           warnings?.add('Se omitió un evento sin fecha válida.');
+        }
         if (task != null) tasks.add(task);
       } else if (current != null) {
         final separator = line.indexOf(':');

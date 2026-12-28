@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -23,11 +23,13 @@ int effective(RowData c, RowData a, List<RowData> audiences) {
   final rights = c['rights'] as Map? ?? {};
   int level = rights[a['id']] ?? 0;
   if (a['account'] != null &&
-      (c['members'] as List? ?? []).contains(a['account']))
+      (c['members'] as List? ?? []).contains(a['account'])) {
     level = 2;
+  }
   for (final g in audiences) {
-    if ((g['people'] as List? ?? []).contains(a['id']))
+    if ((g['people'] as List? ?? []).contains(a['id'])) {
       level = max(level, (rights[g['id']] ?? 0) as int);
+    }
   }
   return level;
 }
@@ -57,10 +59,11 @@ class Spaces {
       (prefs.getStringList('hidden_spaces_$uid') ?? []).toSet(),
     );
     final legacy = s.calendars.where((c) => c['legacy'] == true).firstOrNull;
-    if (legacy != null)
+    if (legacy != null) {
       s.linkedNotes =
           (prefs.getStringList('shared_notes_${uid}_${legacy['id']}') ?? [])
               .toSet();
+    }
     return s;
   }
 

@@ -8,7 +8,7 @@ import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -279,7 +279,7 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
             padding: EdgeInsets.only(right: 3.w),
             onPressed: () async {
               await notifier.editNote(note);
-              if (mounted) context.go('/notas');
+              if (context.mounted) context.go('/notas');
             },
           ),
         ],
@@ -389,8 +389,9 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                       initial.hour,
                       initial.minute,
                     );
-                    if (updated.isBefore(state.startTime))
+                    if (updated.isBefore(state.startTime)) {
                       updated = state.startTime;
+                    }
                     notifier.setEndTime(updated);
                   },
                   child: _dateTimeRow(
@@ -422,8 +423,9 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                         selected.hour,
                         selected.minute,
                       );
-                      if (updated.isBefore(start))
+                      if (updated.isBefore(start)) {
                         updated = updated.add(const Duration(days: 1));
+                      }
                     }
                     notifier.setEndTime(updated);
                   },

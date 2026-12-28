@@ -1,13 +1,11 @@
 import 'package:calendario2/app/components/toast.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/util/validation_utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../../config/theme/my_fonts.dart';
-
 class FeedbackScreen extends StatefulWidget {
-  const FeedbackScreen({Key? key}) : super(key: key);
+  const FeedbackScreen({super.key});
 
   @override
   State<FeedbackScreen> createState() => _FeedbackScreenState();
@@ -186,11 +184,19 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           top: 6.h,
           bottom: 6.h,
         ),
-        child: Text(
-          emoji,
-          style: CustomTextStyle.emojiStyle(
-            context: context,
-            fontSize: isSelected ? 40.sp : 32.sp,
+        child: Semantics(
+          selected: isSelected,
+          child: Icon(
+            switch (emoji) {
+              '😠' => Icons.sentiment_very_dissatisfied,
+              '😔' => Icons.sentiment_dissatisfied,
+              '😐' => Icons.sentiment_neutral,
+              '🙂' => Icons.sentiment_satisfied,
+              _ => Icons.sentiment_very_satisfied,
+            },
+            semanticLabel: emoji,
+            color: PRIMARY_COLOR,
+            size: isSelected ? 40.sp : 32.sp,
           ),
         ),
       ),

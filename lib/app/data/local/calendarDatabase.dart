@@ -360,8 +360,11 @@ class CalendarioDB {
     for (final item in items) {
       if (item.id == null ||
           item.dateTime == null ||
-          item.dateTime!.isBefore(DateTime(ahora.year, ahora.month, ahora.day)))
+          item.dateTime!.isBefore(
+            DateTime(ahora.year, ahora.month, ahora.day),
+          )) {
         continue;
+      }
       final tipo =
           tipos[(
             item.title,
@@ -380,8 +383,9 @@ class CalendarioDB {
     }
     for (final req in await NotificacionesService.instance.pendientes()) {
       if (req.payload?.startsWith('turno:') == true &&
-          !validos.contains(-req.id))
+          !validos.contains(-req.id)) {
         await _cancelNotification(-req.id);
+      }
     }
   }
 

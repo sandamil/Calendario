@@ -1,15 +1,17 @@
+import 'package:calendario2/app/data/platform_files.dart';
+
 import 'dart:convert';
 
 import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
-import 'package:share_plus/share_plus.dart';
+
 import 'package:calendario2/app/data/local/calendarDatabase.dart';
 import 'package:calendario2/app/data/model/cuadranteDay.dart';
 
 import '../services/shift_analytics.dart';
 
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
@@ -270,12 +272,13 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
       await SalarySettingsStore().save(result);
       if (mounted) setState(() => _salarySettings = result);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('No se pudieron guardar los importes: $error'),
           ),
         );
+      }
     }
   }
 
@@ -330,25 +333,14 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
         pw.MultiPage(
           build: (context) => [
             pw.Header(level: 0, child: pw.Text('Informe de turnos')),
-            pw.Paragraph(text: 'Periodo: ' + label),
+            pw.Paragraph(text: 'Periodo: $label'),
             pw.Paragraph(
               text:
-                  'Turnos: ' +
-                  analytics.workedShifts.toString() +
-                  ' · Horas: ' +
-                  _formatHours(analytics.totalHours) +
-                  ' · Nocturnas: ' +
-                  _formatHours(analytics.nightHours) +
-                  ' · Fin de semana: ' +
-                  _formatHours(analytics.weekendHours),
+                  'Turnos: ${analytics.workedShifts} · Horas: ${_formatHours(analytics.totalHours)} · Nocturnas: ${_formatHours(analytics.nightHours)} · Fin de semana: ${_formatHours(analytics.weekendHours)}',
             ),
             pw.Paragraph(
               text:
-                  'Días libres: ' +
-                  analytics.freeDays.toString() +
-                  ' · Bruto estimado: ' +
-                  _salarySettings.estimate(analytics).toStringAsFixed(2) +
-                  ' €',
+                  'Días libres: ${analytics.freeDays} · Bruto estimado: ${_salarySettings.estimate(analytics).toStringAsFixed(2)} €',
             ),
             pw.Table(
               border: pw.TableBorder.all(
@@ -376,11 +368,7 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
                   final rowStats = ShiftAnalytics.calculate([row]);
                   final dateLabel = date == null
                       ? ''
-                      : date.day.toString().padLeft(2, '0') +
-                            '/' +
-                            date.month.toString().padLeft(2, '0') +
-                            '/' +
-                            date.year.toString();
+                      : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
                   return pw.TableRow(
                     children:
                         [
@@ -413,24 +401,19 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
         ),
       );
       final bytes = await document.save();
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              bytes,
-              mimeType: 'application/pdf',
-              name: 'informe-turnos.pdf',
-            ),
-          ],
-          title: 'Informe de turnos - ' + label,
-        ),
+      await PlatformFiles.share(
+        bytes,
+        mimeType: 'application/pdf',
+        name: 'informe-turnos.pdf',
+
+        title: 'Informe de turnos - $label',
       );
       return;
     }
 
     String csvField(Object? value) {
       final text = value?.toString() ?? '';
-      return '"' + text.replaceAll('"', '""') + '"';
+      return '"${text.replaceAll('"', '""')}"';
     }
 
     final lines = <List<Object?>>[
@@ -449,11 +432,7 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
       final date = row.dateTime;
       final dateLabel = date == null
           ? ''
-          : date.year.toString() +
-                '-' +
-                date.month.toString().padLeft(2, '0') +
-                '-' +
-                date.day.toString().padLeft(2, '0');
+          : '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
       final stats = ShiftAnalytics.calculate([row]);
       lines.add([
         dateLabel,
@@ -467,19 +446,13 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
       ]);
     }
     final csv =
-        '\uFEFF' +
-        lines.map((line) => line.map(csvField).join(';')).join('\r\n');
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            utf8.encode(csv),
-            mimeType: 'text/csv',
-            name: 'informe-turnos.csv',
-          ),
-        ],
-        title: 'Informe de turnos - ' + label,
-      ),
+        '\uFEFF${lines.map((line) => line.map(csvField).join(';')).join('\r\n')}';
+    await PlatformFiles.share(
+      utf8.encode(csv),
+      mimeType: 'text/csv',
+      name: 'informe-turnos.csv',
+
+      title: 'Informe de turnos - $label',
     );
   }
 
@@ -559,9 +532,10 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
       body: FutureBuilder<List<CuadranteDay>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting)
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
-          if (snapshot.hasError)
+          }
+          if (snapshot.hasError) {
             return Center(
               child: Padding(
                 padding: EdgeInsets.all(24.w),
@@ -572,6 +546,7 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
                 ),
               ),
             );
+          }
           final all = snapshot.data ?? const <CuadranteDay>[];
           final rows = all.where(_matchesPeriod).toList()
             ..sort(

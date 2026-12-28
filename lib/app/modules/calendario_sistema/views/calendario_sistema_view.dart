@@ -5,7 +5,7 @@ import 'package:calendario2/app/modules/calendario_sistema/services/system_calen
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/ayuda/wiki/wiki_screen.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Calendario del sistema: importar sus eventos (Google, otras apps)
@@ -118,17 +118,23 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
                   'Periodo',
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
-                for (final period in SystemCalendarService.importPeriods)
-                  RadioListTile<int>(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(period.label),
-                    value: period.days,
-                    groupValue: days,
-                    onChanged: (value) {
-                      if (value != null) setDialogState(() => days = value);
-                    },
+                RadioGroup<int>(
+                  groupValue: days,
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => days = value);
+                  },
+                  child: Column(
+                    children: [
+                      for (final period in SystemCalendarService.importPeriods)
+                        RadioListTile<int>(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(period.label),
+                          value: period.days,
+                        ),
+                    ],
                   ),
+                ),
                 const SizedBox(height: 8),
                 const Text(
                   'Calendarios',
@@ -302,8 +308,9 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
           .where((c) => c.writable)
           .toList();
       if (!mounted) return;
-      if (calendars.isEmpty)
+      if (calendars.isEmpty) {
         throw StateError('No hay calendarios con permiso de escritura.');
+      }
       final destino = await showDialog<int>(
         context: context,
         builder: (ctx) => SimpleDialog(
@@ -323,8 +330,9 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
         ),
       );
       if (destino == null) return;
-      if (!await SystemCalendarService.requestWrite())
+      if (!await SystemCalendarService.requestWrite()) {
         throw StateError('Se necesita permiso de escritura para exportar.');
+      }
       final now = DateTime.now();
       final from = DateTime(now.year, now.month, now.day);
       final to = from.add(const Duration(days: _windowDays));

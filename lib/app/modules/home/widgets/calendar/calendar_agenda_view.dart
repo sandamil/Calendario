@@ -1,8 +1,9 @@
+import '../../../tiempo/views/weather_icon.dart';
 import '../../../sync/services/spaces.dart';
 import '../../../sync/views/spaces_view.dart';
 
 import 'package:calendario2/app/modules/home/widgets/calendar/calendar_add_note_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../components/ad_banner_slot.dart';
 
@@ -591,16 +592,27 @@ class CalendarAgendaView extends ConsumerWidget {
                     ),
                     if (weatherForecast != null) ...[
                       SizedBox(height: 3.h),
-                      Text(
-                        '${WeatherService.emojiForCode(weatherForecast.code)} '
-                        '${WeatherService.labelForCode(weatherForecast.code)} · '
-                        '${weatherForecast.tempMin.round()}°/${weatherForecast.tempMax.round()}°',
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: .75,
+                      Row(
+                        children: [
+                          Icon(
+                            weatherIcon(weatherForecast.code),
+                            size: 14.sp,
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
-                        ),
+                          SizedBox(width: 4.w),
+                          Flexible(
+                            child: Text(
+                              '${WeatherService.labelForCode(weatherForecast.code)} · '
+                              '${weatherForecast.tempMin.round()}°/${weatherForecast.tempMax.round()}°',
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: .75,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],

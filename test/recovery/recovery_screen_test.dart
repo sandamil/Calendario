@@ -6,7 +6,7 @@ import 'package:calendario2/app/data/local/recovery_service.dart';
 import 'package:calendario2/app/modules/recovery/recovery_controller.dart';
 import 'package:calendario2/app/modules/recovery/recovery_file_picker.dart';
 import 'package:calendario2/app/modules/recovery/recovery_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

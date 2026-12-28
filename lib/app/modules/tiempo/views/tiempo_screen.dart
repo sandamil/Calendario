@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'weather_icon.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -120,11 +122,11 @@ class _TiempoScreenState extends ConsumerState<TiempoScreen> {
                     else ...[
                       Row(
                         children: [
-                          Text(
-                            WeatherService.emojiForCode(
+                          Icon(
+                            weatherIcon(
                               snapshot.code ?? todayForecast?.code ?? 0,
                             ),
-                            style: TextStyle(fontSize: 40.sp),
+                            size: 40.sp,
                           ),
                           SizedBox(width: 14.w),
                           Column(
@@ -213,15 +215,12 @@ class _TiempoScreenState extends ConsumerState<TiempoScreen> {
               for (final day in snapshot.daily.take(7))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Text(
-                    WeatherService.emojiForCode(day.code),
-                    style: TextStyle(fontSize: 22.sp),
-                  ),
+                  leading: Icon(weatherIcon(day.code), size: 22.sp),
                   title: Text(_dayLabel(day.date)),
                   subtitle: Text(WeatherService.labelForCode(day.code)),
                   trailing: Text(
                     '${day.tempMin.round()}° / ${day.tempMax.round()}°'
-                    '${day.precipitationProbability == null ? '' : ' · 💧${day.precipitationProbability}%'}',
+                    '${day.precipitationProbability == null ? '' : ' · lluvia ${day.precipitationProbability}%'}',
                   ),
                 ),
             SizedBox(height: 16.h),

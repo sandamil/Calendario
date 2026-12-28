@@ -1,5 +1,5 @@
 import 'package:calendario2/app/modules/ayuda/views/pages/videotutoriales/views/widgets/youtubeThumbnail.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../../../../config/theme/my_colors.dart';
@@ -10,12 +10,12 @@ class VideotutorialesRowWidget extends StatelessWidget {
   final String id;
   final VoidCallback onTap;
   const VideotutorialesRowWidget({
-    Key? key,
+    super.key,
     required this.title,
     required this.subtitle,
     required this.id,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

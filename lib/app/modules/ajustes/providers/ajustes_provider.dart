@@ -1,3 +1,5 @@
+import 'package:calendario2/app/data/platform_files.dart';
+
 import '../../../data/local/calendarDatabase.dart';
 import '../../../data/local/persistence_coordinator.dart';
 import '../../sync/services/supabase_sync_service.dart';
@@ -18,8 +20,7 @@ import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/data/model/language.dart';
 import 'package:calendario2/config/theme/theme_provider.dart';
 import 'package:calendario2/config/translations/localization_service.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AjustesState {
@@ -112,14 +113,14 @@ class AjustesNotifier extends Notifier<AjustesState> {
           .split('.')
           .first;
 
-      final result = await FilePicker.saveFile(
+      final result = await PlatformFiles.saveJson(
         dialogTitle: 'Guardar copia de seguridad',
         fileName: 'calendario2_backup_$timestamp.json',
         bytes: bytes,
         mimeType: 'application/json',
       );
 
-      if (result == null) return;
+      if (!result) return;
 
       if (!context.mounted) return;
       CustomSnackBar.showCustomSnackBar(
@@ -162,8 +163,9 @@ class AjustesNotifier extends Notifier<AjustesState> {
       if (x != null &&
           y != null &&
           x.length == y.length &&
-          x.keys.every((k) => y.containsKey(k) && x[k] == y[k]))
+          x.keys.every((k) => y.containsKey(k) && x[k] == y[k])) {
         continue;
+      }
       final group = key.substring(0, key.lastIndexOf('/')).trim();
       (counts[group] ??= [0, 0, 0])[x == null
           ? 0
@@ -253,26 +255,25 @@ class AjustesNotifier extends Notifier<AjustesState> {
       if (undo) {
         json = last.first['source'] as String;
       } else {
-        final file = await FilePicker.pickFile(
-          type: FileType.custom,
-          allowedExtensions: ['json'],
-        );
+        final file = await PlatformFiles.pickJson();
         if (file == null) return;
-        json = utf8.decode(await file.readAsBytes());
+        json = utf8.decode(file);
       }
       AppBackupService.decodeAndValidateBackup(json);
       final before = await AppBackupService.createBackupJson();
       if (!context.mounted ||
-          !await _confirmCompleteJsonRestore(context, resumen(before, json)))
+          !await _confirmCompleteJsonRestore(context, resumen(before, json))) {
         return;
+      }
       await SupabaseSyncService.instance.localRestore(
         () => PersistenceCoordinator.run(() async {
           final current = await AppBackupService.createBackupJson();
           if (jsonEncode(jsonDecode(current)['data']) !=
-              jsonEncode(jsonDecode(before)['data']))
+              jsonEncode(jsonDecode(before)['data'])) {
             throw StateError(
               'El calendario ha cambiado. Revisa la copia otra vez.',
             );
+          }
           await db.insert('restore_undo', {
             'id': 1,
             'source': current,
@@ -280,12 +281,13 @@ class AjustesNotifier extends Notifier<AjustesState> {
           try {
             await AppBackupService.restoreBackupJson(json);
           } catch (_) {
-            if (last.isNotEmpty)
+            if (last.isNotEmpty) {
               await db.insert(
                 'restore_undo',
                 last.first,
                 conflictAlgorithm: ConflictAlgorithm.replace,
               );
+            }
             rethrow;
           }
         }),

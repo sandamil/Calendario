@@ -1,6 +1,6 @@
-import 'dart:typed_data';
+import 'package:calendario2/app/data/platform_files.dart';
 
-import 'package:file_picker/file_picker.dart';
+import 'dart:typed_data';
 
 abstract interface class RecoveryBackupPicker {
   Future<Uint8List?> pickBackupBytes();
@@ -12,22 +12,18 @@ class PlatformRecoveryBackupPicker implements RecoveryBackupPicker {
 
   @override
   Future<Uint8List?> pickBackupBytes() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final file = await PlatformFiles.pickJson();
     if (file == null) return null;
-    return file.readAsBytes();
+    return file;
   }
 
   @override
   Future<bool> saveBytes(Uint8List bytes, String suggestedName) async {
-    final path = await FilePicker.saveFile(
+    return PlatformFiles.saveJson(
       dialogTitle: 'Guardar copia de recuperación',
       fileName: suggestedName,
       bytes: bytes,
       mimeType: 'application/octet-stream',
     );
-    return path != null;
   }
 }

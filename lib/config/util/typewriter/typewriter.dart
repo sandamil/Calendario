@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'animated_text.dart';
 
 /// Animated Text that displays a [Text] element as if it is being typed one
@@ -24,17 +25,15 @@ class TypewriterAnimatedText extends AnimatedText {
 
   TypewriterAnimatedText(
     String text, {
-    TextAlign textAlign = TextAlign.start,
-    TextStyle? textStyle,
+    super.textAlign,
+    super.textStyle,
     this.speed = const Duration(milliseconds: 30),
     this.curve = Curves.linear,
     this.cursor = '_',
   }) : super(
-          text: text,
-          textAlign: textAlign,
-          textStyle: textStyle,
-          duration: speed * (text.characters.length + extraLengthForBlinks),
-        );
+         text: text,
+         duration: speed * (text.characters.length + extraLengthForBlinks),
+       );
 
   late Animation<double> _typewriterText;
 
@@ -45,25 +44,23 @@ class TypewriterAnimatedText extends AnimatedText {
 
   @override
   void initAnimation(AnimationController controller) {
-    _typewriterText = CurveTween(
-      curve: curve,
-    ).animate(controller);
+    _typewriterText = CurveTween(curve: curve).animate(controller);
   }
 
   @override
   Widget completeText(BuildContext context) => RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(text: text),
-            TextSpan(
-              text: cursor,
-              style: const TextStyle(color: Colors.transparent),
-            )
-          ],
-          style: DefaultTextStyle.of(context).style.merge(textStyle),
+    text: TextSpan(
+      children: [
+        TextSpan(text: text),
+        TextSpan(
+          text: cursor,
+          style: const TextStyle(color: Colors.transparent),
         ),
-        textAlign: textAlign,
-      );
+      ],
+      style: DefaultTextStyle.of(context).style.merge(textStyle),
+    ),
+    textAlign: textAlign,
+  );
 
   /// Widget showing partial text
   @override
@@ -71,9 +68,10 @@ class TypewriterAnimatedText extends AnimatedText {
     /// Output of CurveTween is in the range [0, 1] for majority of the curves.
     /// It is converted to [0, textCharacters.length + extraLengthForBlinks].
     final textLen = textCharacters.length;
-    final typewriterValue = (_typewriterText.value.clamp(0, 1) *
-            (textCharacters.length + extraLengthForBlinks))
-        .round();
+    final typewriterValue =
+        (_typewriterText.value.clamp(0, 1) *
+                (textCharacters.length + extraLengthForBlinks))
+            .round();
 
     var showCursor = true;
     var visibleString = text;
@@ -92,9 +90,10 @@ class TypewriterAnimatedText extends AnimatedText {
           TextSpan(text: visibleString),
           TextSpan(
             text: cursor,
-            style:
-                showCursor ? null : const TextStyle(color: Colors.transparent),
-          )
+            style: showCursor
+                ? null
+                : const TextStyle(color: Colors.transparent),
+          ),
         ],
         style: DefaultTextStyle.of(context).style.merge(textStyle),
       ),
@@ -110,37 +109,31 @@ class TypewriterAnimatedText extends AnimatedText {
 @Deprecated('Use AnimatedTextKit with TypewriterAnimatedText instead.')
 class TypewriterAnimatedTextKit extends AnimatedTextKit {
   TypewriterAnimatedTextKit({
-    Key? key,
+    super.key,
     required List<String> text,
     TextAlign textAlign = TextAlign.start,
     required TextStyle textStyle,
     Duration speed = const Duration(milliseconds: 30),
-    Duration pause = const Duration(milliseconds: 1000),
-    bool displayFullTextOnTap = false,
-    bool stopPauseOnTap = false,
-    VoidCallback? onTap,
-    void Function(int, bool)? onNext,
-    void Function(int, bool)? onNextBeforePause,
-    VoidCallback? onFinished,
-    bool isRepeatingAnimation = true,
-    bool repeatForever = true,
-    int totalRepeatCount = 3,
+    super.pause,
+    super.displayFullTextOnTap,
+    super.stopPauseOnTap,
+    super.onTap,
+    super.onNext,
+    super.onNextBeforePause,
+    super.onFinished,
+    super.isRepeatingAnimation,
+    super.repeatForever = true,
+    super.totalRepeatCount,
     Curve curve = Curves.linear,
   }) : super(
-          key: key,
-          animatedTexts:
-              _animatedTexts(text, textAlign, textStyle, speed, curve),
-          pause: pause,
-          displayFullTextOnTap: displayFullTextOnTap,
-          stopPauseOnTap: stopPauseOnTap,
-          onTap: onTap,
-          onNext: onNext,
-          onNextBeforePause: onNextBeforePause,
-          onFinished: onFinished,
-          isRepeatingAnimation: isRepeatingAnimation,
-          repeatForever: repeatForever,
-          totalRepeatCount: totalRepeatCount,
-        );
+         animatedTexts: _animatedTexts(
+           text,
+           textAlign,
+           textStyle,
+           speed,
+           curve,
+         ),
+       );
 
   static List<AnimatedText> _animatedTexts(
     List<String> text,
@@ -148,14 +141,15 @@ class TypewriterAnimatedTextKit extends AnimatedTextKit {
     TextStyle textStyle,
     Duration speed,
     Curve curve,
-  ) =>
-      text
-          .map((textItem) => TypewriterAnimatedText(
-                textItem,
-                textAlign: textAlign,
-                textStyle: textStyle,
-                speed: speed,
-                curve: curve,
-              ))
-          .toList();
+  ) => text
+      .map(
+        (textItem) => TypewriterAnimatedText(
+          textItem,
+          textAlign: textAlign,
+          textStyle: textStyle,
+          speed: speed,
+          curve: curve,
+        ),
+      )
+      .toList();
 }

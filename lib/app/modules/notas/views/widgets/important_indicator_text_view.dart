@@ -1,14 +1,15 @@
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ImportantIndicatorTextView extends ConsumerWidget {
-  const ImportantIndicatorTextView({Key? key}) : super(key: key);
+  const ImportantIndicatorTextView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final soloImportantes =
-        ref.watch(notasListProvider.select((state) => state.soloImportantes));
+    final soloImportantes = ref.watch(
+      notasListProvider.select((state) => state.soloImportantes),
+    );
 
     return AnimatedCrossFade(
       duration: const Duration(milliseconds: 200),

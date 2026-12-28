@@ -1,7 +1,7 @@
 import '../../../sync/services/spaces.dart';
 
 import 'package:intl/intl.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';

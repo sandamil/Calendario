@@ -1,20 +1,22 @@
-
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../config/theme/my_colors.dart';
 import '../../config/util/app_icons.dart';
 
 /// Shared methods across button types
-Widget _buildIcon(BuildContext context, AppIcons icon, {required bool isSecondary, required double? size}) =>
-    AppIcon(icon, color: isSecondary ? black : offWhite, size: size ?? 18);
+Widget _buildIcon(
+  BuildContext context,
+  AppIcons icon, {
+  required bool isSecondary,
+  required double? size,
+}) => AppIcon(icon, color: isSecondary ? black : offWhite, size: size ?? 18);
 
 /// The core button that drives all other buttons.
 class AppBtn extends StatelessWidget {
   // ignore: prefer_const_constructors_in_immutables
   AppBtn({
-    Key? key,
+    super.key,
     required this.onPressed,
     required this.semanticLabel,
     this.enableFeedback = true,
@@ -27,11 +29,10 @@ class AppBtn extends StatelessWidget {
     this.minimumSize,
     this.bgColor,
     this.border,
-  })  : _builder = null,
-        super(key: key);
+  }) : _builder = null;
 
   AppBtn.from({
-    Key? key,
+    super.key,
     required this.onPressed,
     this.enableFeedback = true,
     this.pressEffect = true,
@@ -45,23 +46,39 @@ class AppBtn extends StatelessWidget {
     String? text,
     AppIcons? icon,
     double? iconSize,
-  })  : child = null,
-        circular = false,
-        super(key: key) {
-    if (semanticLabel == null && text == null) throw ('AppBtn.from must include either text or semanticLabel');
+  }) : child = null,
+       circular = false {
+    if (semanticLabel == null && text == null)
+      throw ('AppBtn.from must include either text or semanticLabel');
     this.semanticLabel = semanticLabel ?? text ?? '';
     _builder = (context) {
       if (text == null && icon == null) return const SizedBox.shrink();
       Text? txt = text == null
           ? null
-          : Text(text.toUpperCase(),
-              style: TextStyle(fontSize : 14.sp, fontWeight: FontWeight.w500, letterSpacing : 2, height: 14), textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false));
-      Widget? icn = icon == null ? null : _buildIcon(context, icon, isSecondary: isSecondary, size: iconSize);
+          : Text(
+              text.toUpperCase(),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 2,
+                height: 14,
+              ),
+              textHeightBehavior: const TextHeightBehavior(
+                applyHeightToFirstAscent: false,
+              ),
+            );
+      Widget? icn = icon == null
+          ? null
+          : _buildIcon(context, icon, isSecondary: isSecondary, size: iconSize);
       if (txt != null && icn != null) {
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
-          children: [txt, SizedBox(width: 8.w,), icn],
+          children: [
+            txt,
+            SizedBox(width: 8.w),
+            icn,
+          ],
         );
       } else {
         return (txt ?? icn)!;
@@ -71,7 +88,7 @@ class AppBtn extends StatelessWidget {
 
   // ignore: prefer_const_constructors_in_immutables
   AppBtn.basic({
-    Key? key,
+    super.key,
     required this.onPressed,
     required this.semanticLabel,
     this.enableFeedback = true,
@@ -81,11 +98,10 @@ class AppBtn extends StatelessWidget {
     this.isSecondary = false,
     this.circular = false,
     this.minimumSize,
-  })  : expand = false,
-        bgColor = Colors.transparent,
-        border = null,
-        _builder = null,
-        super(key: key);
+  }) : expand = false,
+       bgColor = Colors.transparent,
+       border = null,
+       _builder = null;
 
   // interaction:
   final VoidCallback? onPressed;
@@ -114,21 +130,31 @@ class AppBtn extends StatelessWidget {
     Color textColor = isSecondary ? black : white;
     BorderSide side = border ?? BorderSide.none;
 
-    Widget content = _builder?.call(context) ?? child ?? const SizedBox.shrink();
+    Widget content =
+        _builder?.call(context) ?? child ?? const SizedBox.shrink();
     if (expand) content = Center(child: content);
 
     OutlinedBorder shape = circular
         ? CircleBorder(side: side)
-        : RoundedRectangleBorder(side: side, borderRadius: BorderRadius.circular(8));
+        : RoundedRectangleBorder(
+            side: side,
+            borderRadius: BorderRadius.circular(8),
+          );
 
     ButtonStyle style = ButtonStyle(
       minimumSize: ButtonStyleButton.allOrNull<Size>(minimumSize ?? Size.zero),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       splashFactory: NoSplash.splashFactory,
-      backgroundColor: ButtonStyleButton.allOrNull<Color>(bgColor ?? defaultColor),
-      overlayColor: ButtonStyleButton.allOrNull<Color>(Colors.transparent), // disable default press effect
+      backgroundColor: ButtonStyleButton.allOrNull<Color>(
+        bgColor ?? defaultColor,
+      ),
+      overlayColor: ButtonStyleButton.allOrNull<Color>(
+        Colors.transparent,
+      ), // disable default press effect
       shape: ButtonStyleButton.allOrNull<OutlinedBorder>(shape),
-      padding: ButtonStyleButton.allOrNull<EdgeInsetsGeometry>(padding ?? EdgeInsets.all(24.h)),
+      padding: ButtonStyleButton.allOrNull<EdgeInsetsGeometry>(
+        padding ?? EdgeInsets.all(24.h),
+      ),
 
       enableFeedback: enableFeedback,
     );
@@ -141,7 +167,8 @@ class AppBtn extends StatelessWidget {
             style: style,
             focusNode: focus,
             child: DefaultTextStyle(
-              style: DefaultTextStyle.of(context).style.copyWith(color: textColor),
+              style: DefaultTextStyle.of(context).style
+                  .copyWith(color: textColor),
               child: content,
             ),
           ),
@@ -149,11 +176,13 @@ class AppBtn extends StatelessWidget {
             Positioned.fill(
               child: IgnorePointer(
                 child: Container(
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: accent1, width: 3))),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: accent1, width: 3),
+                  ),
+                ),
               ),
-            )
+            ),
         ],
       ),
     );
@@ -177,7 +206,7 @@ class AppBtn extends StatelessWidget {
 /// Add a transparency-based press effect to buttons.
 /// //////////////////////////////////////////////////
 class _ButtonPressEffect extends StatefulWidget {
-  const _ButtonPressEffect(this.child, {Key? key}) : super(key: key);
+  const _ButtonPressEffect(this.child);
   final Widget child;
 
   @override
@@ -192,7 +221,9 @@ class _ButtonPressEffectState extends State<_ButtonPressEffect> {
     return GestureDetector(
       excludeFromSemantics: true,
       onTapDown: (_) => setState(() => _isDown = true),
-      onTapUp: (_) => setState(() => _isDown = false), // not called, TextButton swallows this.
+      onTapUp: (_) => setState(
+        () => _isDown = false,
+      ), // not called, TextButton swallows this.
       onTapCancel: () => setState(() => _isDown = false),
       behavior: HitTestBehavior.translucent,
       child: Opacity(
@@ -204,7 +235,7 @@ class _ButtonPressEffectState extends State<_ButtonPressEffect> {
 }
 
 class _CustomFocusBuilder extends StatefulWidget {
-  const _CustomFocusBuilder({Key? key, required this.builder}) : super(key: key);
+  const _CustomFocusBuilder({required this.builder});
   final Widget Function(BuildContext context, FocusNode focus) builder;
 
   @override

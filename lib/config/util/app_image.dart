@@ -1,19 +1,15 @@
-
-
 import 'dart:math';
 
-import 'package:calendario2/config/util/num_duration_extensions.dart';
 import 'package:calendario2/config/util/retry_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:image_fade/image_fade.dart';
 
 import '../theme/my_colors.dart';
 import 'app_loading_indicator.dart';
 
 class AppImage extends StatefulWidget {
   const AppImage({
-    Key? key,
+    super.key,
     required this.image,
     this.fit = BoxFit.scaleDown,
     this.alignment = Alignment.center,
@@ -23,7 +19,7 @@ class AppImage extends StatefulWidget {
     this.progress = false,
     this.color,
     this.scale,
-  }) : super(key: key);
+  });
 
   final ImageProvider? image;
   final BoxFit fit;
@@ -63,28 +59,55 @@ class _AppImageState extends State<AppImage> {
 
   @override
   Widget build(BuildContext context) {
-    return ImageFade(
-      image: _displayImage,
+    final image = _displayImage;
+    if (image == null) return const SizedBox.shrink();
+    return Image(
+      key: ObjectKey(image),
+      image: image,
       fit: widget.fit,
       alignment: widget.alignment,
-      duration: widget.duration ?? const Duration(milliseconds: 300),
-      syncDuration: widget.syncDuration ?? 0.ms,
-      loadingBuilder: (_, value, ___) {
-        if (!widget.distractor && !widget.progress) return const SizedBox();
-        return Center(child: AppLoadingIndicator(value: widget.progress ? value : null, color: widget.color));
+      frameBuilder: (_, child, frame, sync) {
+        if (frame == null) return const SizedBox.shrink();
+        final duration = sync
+            ? (widget.syncDuration ?? Duration.zero)
+            : (widget.duration ?? const Duration(milliseconds: 300));
+        if (duration == Duration.zero) return child;
+        return TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: duration,
+          child: child,
+          builder: (_, opacity, child) =>
+              Opacity(opacity: opacity, child: child),
+        );
       },
-      errorBuilder: (_, __) => Container(
+      loadingBuilder: (_, child, event) {
+        if (event == null || (!widget.distractor && !widget.progress))
+          return child;
+        final total = event.expectedTotalBytes;
+        final value = widget.progress && total != null && total > 0
+            ? (event.cumulativeBytesLoaded / total).clamp(0.0, 1.0)
+            : null;
+        return Center(
+          child: AppLoadingIndicator(value: value, color: widget.color),
+        );
+      },
+      errorBuilder: (_, error, stack) => Container(
         padding: EdgeInsets.all(8.h),
         alignment: Alignment.center,
-        child: LayoutBuilder(builder: (_, constraints) {
-          double size = min(constraints.biggest.width, constraints.biggest.height);
-          if (size < 16) return const SizedBox();
-          return Icon(
-            Icons.image_not_supported_outlined,
-            color: white.withValues(alpha: 0.1),
-            size: min(size, 32.h),
-          );
-        }),
+        child: LayoutBuilder(
+          builder: (_, constraints) {
+            double size = min(
+              constraints.biggest.width,
+              constraints.biggest.height,
+            );
+            if (size < 16) return const SizedBox();
+            return Icon(
+              Icons.image_not_supported_outlined,
+              color: white.withValues(alpha: 0.1),
+              size: min(size, 32.h),
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,5 +1,5 @@
 import 'package:calendario2/app/modules/ajustes/views/pages/util/cloud_messaging_utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../config/util/list_view_animator.dart';

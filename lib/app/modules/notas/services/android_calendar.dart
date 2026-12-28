@@ -77,8 +77,9 @@ class AndroidCalendar {
         if (id == null ||
             ms == null ||
             note.isCompleted ||
-            note.isAlarmaCreated != true)
+            note.isAlarmaCreated != true) {
           continue;
+        }
         valid.add('nota:$id');
         await service.programarNota(
           id: id,
@@ -91,12 +92,14 @@ class AndroidCalendar {
       }
       for (final req in previous) {
         if ((req.payload?.startsWith('nota:') == true &&
-            !valid.contains(req.payload)))
+            !valid.contains(req.payload))) {
           await service.cancelar(req.id);
+        }
       }
       for (final req in await service.pendientes()) {
-        if (req.payload?.startsWith('calendario:') == true)
+        if (req.payload?.startsWith('calendario:') == true) {
           await service.cancelar(req.id);
+        }
       }
       await CalendarioDB.db.recuperarTurnos();
     } catch (e) {

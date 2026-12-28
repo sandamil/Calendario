@@ -1,3 +1,5 @@
+import 'package:calendario2/app/data/platform_files.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -16,20 +18,17 @@ import 'package:calendario2/app/modules/notas/views/widgets/important_indicator_
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/app_icons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cross_file/cross_file.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'widgets/button_row_view.dart';
 import 'widgets/category_filter_row.dart';
 import 'widgets/taskCard.dart';
 
 class NotasListView extends ConsumerStatefulWidget {
-  NotasListView({Key? key}) : super(key: key);
+  const NotasListView({super.key});
 
   @override
   ConsumerState<NotasListView> createState() => _NotasListViewState();
@@ -62,28 +61,18 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
     final bytes = Uint8List.fromList(
       utf8.encode(IcsService.exportTasks(notas)),
     );
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            bytes,
-            name: 'calendario_notas.ics',
-            mimeType: 'text/calendar',
-          ),
-        ],
-        text: 'Mis notas de Calendario',
-      ),
+    await PlatformFiles.share(
+      bytes,
+      name: 'calendario_notas.ics',
+      mimeType: 'text/calendar',
+
+      text: 'Mis notas de Calendario',
     );
   }
 
   Future<void> _importIcs() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['ics', 'txt'],
-    );
-    if (files.isEmpty || !mounted) return;
-    final bytes = await files.first.readAsBytes();
-    if (!mounted) return;
+    final bytes = await PlatformFiles.pickCalendar();
+    if (bytes == null || !mounted) return;
     final warnings = <String>[];
     final tasks = IcsService.importTasks(
       utf8.decode(bytes, allowMalformed: true),
@@ -107,13 +96,14 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
           child: ListView.builder(
             itemCount: tasks.length + 1,
             itemBuilder: (_, index) {
-              if (index == 0)
+              if (index == 0) {
                 return Text(
                   [
                     ...warnings.toSet(),
                     'Las series se repetirán según la hora local del dispositivo.',
                   ].join('\n'),
                 );
+              }
               final t = tasks[index - 1];
               final dt = DateTime.fromMillisecondsSinceEpoch(
                 t.startTimeMilliseconds!,

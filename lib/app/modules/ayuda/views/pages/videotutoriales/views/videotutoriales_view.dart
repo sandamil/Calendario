@@ -1,7 +1,7 @@
 import 'package:calendario2/app/modules/ayuda/views/pages/videotutoriales/views/widgets/videotutoriales_group_widget.dart';
 import 'package:calendario2/app/modules/ayuda/views/pages/videotutoriales/views/widgets/videotutoriales_row_widget.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:go_router/go_router.dart';
@@ -20,7 +20,7 @@ const String _urlAddAlarma = '0rF_X1qMkX0';
 const String _urlVistaNotaDetalle = 'Md9TEMlTFBE';
 
 class VideotutorialesView extends StatelessWidget {
-  const VideotutorialesView({Key? key}) : super(key: key);
+  const VideotutorialesView({super.key});
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -68,7 +68,7 @@ class VideotutorialesView extends StatelessWidget {
                       subtitle:
                           "Video donde podrás ver alguna de las funciones de la pantalla principal. "
                           "Acceso a menu, Calendario anterior, uso de calendario, etc..",
-                      onTap: () => context.push('/videotutoriales/${_urlHome}'),
+                      onTap: () => context.push('/videotutoriales/$_urlHome'),
                       id: _urlHome,
                     ),
                   ],
@@ -82,23 +82,22 @@ class VideotutorialesView extends StatelessWidget {
                     VideotutorialesRowWidget(
                       title: "Crear Cuadrantes",
                       subtitle: "Video mostrando como crear un cuadrante para marcar los días de trabajo en el calendario.",
-                      onTap: () => context.push(
-                        '/videotutoriales/${_urlCrearCuadrante}',
-                      ),
+                      onTap: () =>
+                          context.push('/videotutoriales/$_urlCrearCuadrante'),
                       id: _urlCrearCuadrante,
                     ),
                     VideotutorialesRowWidget(
                       title: "Editar un dia",
                       subtitle: "Video mostrando como editar un día de cuadrante en el calendario.",
                       onTap: () =>
-                          context.push('/videotutoriales/${_urlEditarUnDia}'),
+                          context.push('/videotutoriales/$_urlEditarUnDia'),
                       id: _urlEditarUnDia,
                     ),
                     VideotutorialesRowWidget(
                       title: "Editar varios dias",
                       subtitle: "Como editar varis días juntos, sin tener que modificar de uno en uno.",
                       onTap: () => context.push(
-                        '/videotutoriales/${_urlEditarVariosDias}',
+                        '/videotutoriales/$_urlEditarVariosDias',
                       ),
                       id: _urlEditarVariosDias,
                     ),
@@ -113,8 +112,7 @@ class VideotutorialesView extends StatelessWidget {
                     VideotutorialesRowWidget(
                       title: "Backup",
                       subtitle: "Video mostrando como hacer copia de seguridad y restaurar datos de app.",
-                      onTap: () =>
-                          context.push('/videotutoriales/${_urlBackup}'),
+                      onTap: () => context.push('/videotutoriales/$_urlBackup'),
                       id: _urlBackup,
                     ),
                   ],
@@ -131,7 +129,7 @@ class VideotutorialesView extends StatelessWidget {
                           "Video mostrando como crear un turno para marcar los días en el calendario,"
                           " o crear cuadrantes con ese turno o tipo de dia.",
                       onTap: () =>
-                          context.push('/videotutoriales/${_urlCrearTurno}'),
+                          context.push('/videotutoriales/$_urlCrearTurno'),
                       id: _urlCrearTurno,
                     ),
                   ],
@@ -145,22 +143,21 @@ class VideotutorialesView extends StatelessWidget {
                     VideotutorialesRowWidget(
                       title: "Crear Nota",
                       subtitle: "Video general de la pantalla Notas, donde verás las principales características.",
-                      onTap: () =>
-                          context.push('/videotutoriales/${_urlNotas}'),
+                      onTap: () => context.push('/videotutoriales/$_urlNotas'),
                       id: _urlNotas,
                     ),
                     VideotutorialesRowWidget(
                       title: "Filtros de busqueda",
                       subtitle: "Video mostrando como se buscan y filtran las notas dentro de la lista de todas las notas",
                       onTap: () =>
-                          context.push('/videotutoriales/${_urlFiltrosNotas}'),
+                          context.push('/videotutoriales/$_urlFiltrosNotas'),
                       id: _urlFiltrosNotas,
                     ),
                     VideotutorialesRowWidget(
                       title: "Añadir alarma",
                       subtitle: "Video mostrando como añadir alarma y notificacion a las notas creadas.",
                       onTap: () =>
-                          context.push('/videotutoriales/${_urlAddAlarma}'),
+                          context.push('/videotutoriales/$_urlAddAlarma'),
                       id: _urlAddAlarma,
                     ),
                     VideotutorialesRowWidget(
@@ -169,7 +166,7 @@ class VideotutorialesView extends StatelessWidget {
                           "Video mostrando como ver cada nota en detalle, se accede, "
                           "tanto desde pantalla principal como desde Notas.",
                       onTap: () => context.push(
-                        '/videotutoriales/${_urlVistaNotaDetalle}',
+                        '/videotutoriales/$_urlVistaNotaDetalle',
                       ),
                       id: _urlVistaNotaDetalle,
                     ),

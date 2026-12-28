@@ -12,14 +12,14 @@ import 'package:calendario2/config/util/app_link.dart';
 import 'package:calendario2/config/util/assets.dart';
 import 'package:calendario2/widgets/setting_title.dart';
 import 'package:calendario2/widgets/setting_title_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:calendario2/config/translations/localization_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AjustesView extends ConsumerWidget {
-  AjustesView({Key? key}) : super(key: key);
+  const AjustesView({super.key});
 
   Future<bool> _goHome(BuildContext context, WidgetRef ref) async {
     ref.read(adsProvider.notifier).ensureHomeBanner();

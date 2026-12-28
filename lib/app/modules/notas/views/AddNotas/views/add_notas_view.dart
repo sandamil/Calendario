@@ -13,7 +13,7 @@ import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/app_utils.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -123,7 +123,7 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                           id: notaState.idGenerated,
                         );
 
-                        if (!mounted) return;
+                        if (!mounted || !context.mounted) return;
 
                         if (saved) {
                           context.go('/notas');
@@ -138,7 +138,7 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                           );
                         }
                       } catch (error) {
-                        if (!mounted) return;
+                        if (!mounted || !context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('Error al guardar la nota: $error'),

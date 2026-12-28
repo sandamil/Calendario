@@ -14,13 +14,15 @@ Aplicación de calendario y gestión de turnos/cuadrantes para uso personal y co
 - PWA/web con soporte de inicialización específica (p. ej. `sqflite_common_ffi_web`).
 - Notificaciones locales y servicios auxiliares (anuncios, temas/ajustes, onboarding/ayuda).
 
+- [Mantenimiento de dependencias y pruebas de actualización](docs/mantenimiento-dependencias.md)
+
 ## Stack técnico
 
-- **Flutter** (SDK `>=3.13.0 <4.0.0`) / Dart 3
+- **Flutter** 3.50.3 y Dart 3.14.3 en las pruebas de esta revisión
 - **Estado y navegación:** `flutter_riverpod`, `go_router`
-- **Persistencia local:** `sqflite` (+ FFI web), `shared_preferences`, `get_storage`, `path_provider`
+- **Persistencia local:** `sqflite` (+ FFI web), `shared_preferences`, `get_storage` (lectura heredada en Android), `path_provider`
 - **Backend/sync:** `firebase_core`, `firebase_messaging`, `supabase_flutter`, Cloud Firestore (reglas/índices en el repo)
-- **UI/utilidades:** `table_calendar`, `flutter_screenutil`, `google_fonts`, `flutter_local_notifications`, `intl`, `file_picker`, `share_plus`, `pdf`, etc.
+- **UI/utilidades:** `table_calendar`, `flutter_screenutil`, Roboto local, `material_ui`, `cupertino_ui`, `flutter_local_notifications`, `intl`, `file_picker`, `share_plus`, `pdf`, etc.
 
 ## Requisitos
 

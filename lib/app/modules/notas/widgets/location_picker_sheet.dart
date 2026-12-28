@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:calendario2/app/modules/notas/services/location_service.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Abre el selector de ubicación: texto manual, búsqueda en OpenStreetMap,

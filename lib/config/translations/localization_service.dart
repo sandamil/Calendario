@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/data/local/my_shared_pref.dart';
 import 'ar_AR/ar_ar_translation.dart';
@@ -19,9 +18,9 @@ class LocalizationService {
   };
 
   static final Map<String, TextStyle> supportedLanguagesFontsFamilies = {
-    'es': GoogleFonts.titilliumWeb(),
-    'en': GoogleFonts.titilliumWeb(),
-    'ar': GoogleFonts.cairo(),
+    'es': TextStyle(fontFamily: 'Roboto'),
+    'en': TextStyle(fontFamily: 'Roboto'),
+    'ar': TextStyle(fontFamily: 'Roboto'),
   };
 
   static bool isLanguageSupported(String languageCode) =>
@@ -70,7 +69,11 @@ class LocaleNotifier extends Notifier<Locale> {
 
   Future<void> changeLanguage(String languageCode) async {
     if (!LocalizationService.isLanguageSupported(languageCode)) {
-      throw ArgumentError.value(languageCode, 'languageCode', 'Idioma no soportado');
+      throw ArgumentError.value(
+        languageCode,
+        'languageCode',
+        'Idioma no soportado',
+      );
     }
 
     final newLocale = LocalizationService.supportedLanguages[languageCode]!;

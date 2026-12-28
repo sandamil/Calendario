@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,14 +7,14 @@ import '../../../../../../../../config/util/app_image.dart';
 import '../../../../../../../../widgets/buttons/buttons.dart';
 
 class YouTubeThumbnail extends StatelessWidget {
-  const YouTubeThumbnail({Key? key, required this.id}) : super(key: key);
+  const YouTubeThumbnail({super.key, required this.id});
   final String id;
 
   String get imageUrl => 'https://img.youtube.com/vi/$id/hqdefault.jpg';
 
   @override
   Widget build(BuildContext context) {
-    void handlePressed() => context.push('/videotutoriales/${id}');
+    void handlePressed() => context.push('/videotutoriales/$id');
     return MergeSemantics(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),

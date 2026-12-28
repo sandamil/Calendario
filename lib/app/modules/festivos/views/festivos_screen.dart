@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
@@ -75,7 +75,7 @@ class _FestivosScreenState extends State<FestivosScreen> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: tipo,
+                initialValue: tipo,
                 decoration: const InputDecoration(labelText: 'Tipo'),
                 items: const [
                   DropdownMenuItem(
@@ -212,7 +212,7 @@ class _FestivosScreenState extends State<FestivosScreen> {
                     ),
                     SizedBox(height: 8.h),
                     DropdownButtonFormField<String>(
-                      value: _subdivision,
+                      initialValue: _subdivision,
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         hintText: 'Elige tu comunidad',

@@ -1,18 +1,18 @@
-
 import 'package:calendario2/app/components/toast.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../config/theme/my_fonts.dart';
 import '../../../../../config/util/app_utils.dart';
 import '../../../../../config/util/list_view_animator.dart';
+
 import 'package:go_router/go_router.dart';
 
 enum OnListViewPress { appUpdate, contribution, privacyPolicy, version, dev }
 
 class AboutPage extends StatefulWidget {
-  const AboutPage({Key? key}) : super(key: key);
+  const AboutPage({super.key});
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -36,7 +36,7 @@ class _AboutPageState extends State<AboutPage> {
         "icon": Icons.refresh,
         "title": 'Comprobar Actualización',
         "color": Colors.orange,
-        "onPress": OnListViewPress.appUpdate
+        "onPress": OnListViewPress.appUpdate,
       },
       // {
       //   "icon": Icons.noise_aware,
@@ -48,14 +48,14 @@ class _AboutPageState extends State<AboutPage> {
         "icon": Icons.privacy_tip_outlined,
         "color": Colors.blueGrey,
         "title": 'Política de Privacidad',
-        "onPress": OnListViewPress.privacyPolicy
+        "onPress": OnListViewPress.privacyPolicy,
       },
       {
         "icon": Icons.info_outline,
         "color": Colors.blue,
         "title": 'Version info',
-        "onPress": OnListViewPress.version
-      }
+        "onPress": OnListViewPress.version,
+      },
     ]);
     // _addDevListItem();
   }
@@ -67,7 +67,7 @@ class _AboutPageState extends State<AboutPage> {
           "icon": Icons.menu_open_sharp,
           "color": Colors.amberAccent,
           "title": 'Developer Mode',
-          "onPress": OnListViewPress.dev
+          "onPress": OnListViewPress.dev,
         });
       });
     }
@@ -88,9 +88,9 @@ class _AboutPageState extends State<AboutPage> {
         break;
       case OnListViewPress.version:
         String mainVersion = await AppUtils.getAppVersion();
+        if (!mounted) return;
         if (pressTime == 0) {
           Toast.toast(context, msg: mainVersion);
-
         }
         pressTime++;
         Future.delayed(const Duration(seconds: 2)).then((_) {
@@ -147,7 +147,9 @@ class _AboutPageState extends State<AboutPage> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: .4)),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
+        ),
       ),
       child: Row(
         children: <Widget>[
@@ -158,16 +160,26 @@ class _AboutPageState extends State<AboutPage> {
               color: (data['color'] as Color).withValues(alpha: .13),
               borderRadius: BorderRadius.circular(14.r),
             ),
-            child: Icon(data['icon'] as IconData, color: data['color'] as Color),
+            child: Icon(
+              data['icon'] as IconData,
+              color: data['color'] as Color,
+            ),
           ),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
               data['title'] as String,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurface.withValues(alpha: .45)),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: theme.colorScheme.onSurface.withValues(alpha: .45),
+          ),
         ],
       ),
     );

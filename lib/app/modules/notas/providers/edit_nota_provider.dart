@@ -4,7 +4,7 @@ import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/data/model/taskModel.dart';
 import 'package:calendario2/config/util/dateUtils.dart';
 import 'package:calendario2/app/modules/notas/services/notificaciones_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:calendario2/app/modules/notas/services/location_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

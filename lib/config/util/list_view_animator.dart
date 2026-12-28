@@ -1,18 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 class Animator extends StatefulWidget {
   final Widget child;
   final Duration time;
 
-  const Animator(this.child, this.time, {Key? key}) : super(key: key);
+  const Animator(this.child, this.time, {super.key});
 
   @override
   State<Animator> createState() => _AnimatorState();
 }
 
-class _AnimatorState extends State<Animator> with SingleTickerProviderStateMixin {
+class _AnimatorState extends State<Animator>
+    with SingleTickerProviderStateMixin {
   Timer? timer;
   AnimationController? animationController;
   Animation? animation;
@@ -20,8 +21,14 @@ class _AnimatorState extends State<Animator> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-    animationController = AnimationController(duration: const Duration(milliseconds: 290), vsync: this);
-    animation = CurvedAnimation(parent: animationController!, curve: Curves.easeInOut);
+    animationController = AnimationController(
+      duration: const Duration(milliseconds: 290),
+      vsync: this,
+    );
+    animation = CurvedAnimation(
+      parent: animationController!,
+      curve: Curves.easeInOut,
+    );
     timer = Timer(widget.time, animationController!.forward);
   }
 
@@ -66,7 +73,7 @@ wait() {
 class WidgetAnimator extends StatelessWidget {
   final Widget child;
 
-  const WidgetAnimator(this.child, {Key? key}) : super(key: key);
+  const WidgetAnimator(this.child, {super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -1,4 +1,6 @@
-import 'package:get_storage/get_storage.dart';
+import 'legacy_preferences_native.dart'
+    if (dart.library.js_interop) 'legacy_preferences_web.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppStorage {
@@ -18,10 +20,11 @@ class AppStorage {
     }
 
     // Migrar el valor antiguo si existe en instalaciones anteriores.
-    final oldValue = GetStorage().read(key);
+    final oldValue = await readLegacyPreference(key);
+    if (prefs.containsKey(key)) return prefs.getString(key) ?? '';
     if (oldValue is String) {
+      // Mantener el original para que un fallo de escritura no destruya la copia anterior.
       await prefs.setString(key, oldValue);
-      await GetStorage().remove(key);
       return oldValue;
     }
 

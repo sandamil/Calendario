@@ -1,4 +1,5 @@
 import 'release_news.dart';
+
 import 'package:calendario2/config/util/app_link.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,10 +9,10 @@ import 'package:calendario2/app/modules/ayuda/views/widgets/ayuda_group_widget.d
 import 'package:calendario2/app/modules/ayuda/views/widgets/ayuda_row_widget.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
+
 import 'package:url_launcher/url_launcher_string.dart';
 
 import 'pages/feedback_screen.dart';
@@ -30,9 +31,12 @@ Future<void> _launchTwitter() async {
 }
 
 void _giveFeedbackClicked(BuildContext context) {
-  showBarModalBottomSheet(
+  showModalBottomSheet<void>(
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
     context: context,
-    backgroundColor: Colors.transparent,
+    clipBehavior: Clip.antiAlias,
     builder: (context) =>
         SizedBox(height: 600.h, child: const FeedbackScreen()),
   );
@@ -41,7 +45,7 @@ void _giveFeedbackClicked(BuildContext context) {
 Future<void> _onRateThisAppPress() => AppLink.openStoreReview();
 
 class AyudaView extends StatelessWidget {
-  const AyudaView({Key? key}) : super(key: key);
+  const AyudaView({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +75,7 @@ class AyudaView extends StatelessWidget {
           ),
           centerTitle: false,
           elevation: 0.0,
-          backgroundColor: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
           title: Text(
             'Ayuda',
             style: CustomTextStyle.appBarTitle(context: context),

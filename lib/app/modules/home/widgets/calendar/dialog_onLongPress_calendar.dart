@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../sync/views/spaces_view.dart';
 
 import 'package:calendario2/app/modules/home/widgets/calendar/calendar_add_note_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../components/ad_banner_slot.dart';
 

@@ -203,7 +203,7 @@ class NotasDB {
     for (final entry in systemColumns.entries) {
       if (!columns.contains(entry.key)) {
         await db.execute(
-          'ALTER TABLE $taskTable ADD COLUMN ' + entry.key + ' ' + entry.value,
+          'ALTER TABLE $taskTable ADD COLUMN ${entry.key} ${entry.value}',
         );
       }
     }
@@ -453,8 +453,9 @@ class NotasDB {
   Future<CategoriaNota> crearCategoria(String nombre, int color) =>
       PersistenceCoordinator.run(() async {
         final limpio = nombre.trim();
-        if (limpio.isEmpty)
+        if (limpio.isEmpty) {
           throw ArgumentError('La categoría necesita un nombre');
+        }
         final dbClient = await db;
         final existing = await dbClient.query(
           'Categorias',
@@ -486,7 +487,7 @@ class NotasDB {
     final dbClient = await db;
     await dbClient.update(
       'Categorias',
-      {'nombre': limpio, if (color != null) 'color': color},
+      {'nombre': limpio, 'color': ?color},
       where: 'nombre = ?',
       whereArgs: [actual],
     );

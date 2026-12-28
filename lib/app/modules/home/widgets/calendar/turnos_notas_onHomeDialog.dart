@@ -1,7 +1,7 @@
 import '../../../sync/services/spaces.dart';
 
 import 'package:calendario2/config/util/dateUtils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
