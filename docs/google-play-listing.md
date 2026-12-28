@@ -1,6 +1,6 @@
 # Ficha de Google Play — ASO (Calendario Turnos)
 
-> Actualizado el 2026-12-25 para la versión **3.1.0+58**, contra el
+> Actualizado el 2026-12-28 para la versión **3.2.0+59**, contra el
 > código actual de la app. Es una **propuesta**: hay que pegarla en Play
 > Console (Publicar → Ficha de la tienda) para que surta efecto.
 > Ficha pública de partida (20-dic): título *Calendario Turnos*,
@@ -65,9 +65,9 @@ INFORMES QUE VALEN DINERO
 • Estimación salarial orientativa con tus tarifas y pluses (no es una nómina: aviso incluido en la app)
 • Exporta el informe en PDF o CSV para nóminas, guardias y cambios
 
-COMPARTE TU CUADRANTE (OPCIONAL)
-• Cuenta gratuita con correo y calendario compartido en tiempo real con tu familia o equipo
-• Sin cuenta, todo funciona en local en tu teléfono, sin conexión
+COMPARTE TUS CALENDARIOS (OPCIONAL)
+• Crea calendarios de trabajo, personales o familiares y elige quién puede ver o editar cada uno. El registro es gratuito.
+• Usa tu agenda local sin cuenta ni conexión. Para compartir necesitas conexión.
 
 Y ADEMÁS
 • Widgets de inicio en varios tamaños: día, semana, mes y notas

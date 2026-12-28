@@ -16,29 +16,8 @@ subprojects {
         options.compilerArgs.remove("-Werror")
         options.compilerArgs << "-Xlint:-options"
     }
-    plugins.withId("org.jetbrains.kotlin.android") {
-        tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-            kotlinOptions {
-                jvmTarget = "17"
-            }
-        }
-    }
 }
 
 tasks.register("clean", Delete) {
     delete rootProject.layout.buildDirectory.get()
-}
-
-// Ajuste JVM para flutter_timezone 1.0.6
-gradle.projectsEvaluated {
-    def timezoneProject = rootProject.findProject(":flutter_timezone")
-
-    if (timezoneProject != null) {
-        timezoneProject.tasks.withType(
-            org.gradle.api.tasks.compile.JavaCompile
-        ).configureEach {
-            sourceCompatibility = JavaVersion.VERSION_17.toString()
-            targetCompatibility = JavaVersion.VERSION_17.toString()
-        }
-    }
 }

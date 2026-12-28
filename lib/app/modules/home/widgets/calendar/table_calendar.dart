@@ -214,23 +214,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     );
     final hidden = spaces?.hiddenLegacy;
     final cloud = ref.watch(cloudEventsProvider);
-    final turnosPorDia = <DateTime, List<CuadranteDay>>{
-      for (final entry in _cachedTurnosPorDia.entries)
-        entry.key: entry.value
-            .where((v) => hidden == null || v.cuadranteName != hidden)
-            .toList(),
-    };
-    for (final e in cloud) {
-      final d = DateTime.parse(e.day);
-      (turnosPorDia[d] ??= []).add(
-        CuadranteDay(
-          dateTime: d,
-          title: e.title,
-          color: e.calendar['color'],
-          cuadranteName: e.calendar['name'],
-        ),
-      );
-    }
+    final turnosPorDia = mergeCalendarDays(_cachedTurnosPorDia, cloud, hidden);
     final notasPorDia = _cachedNotasPorDia;
     final festivosPorDia =
         ref.watch(festivosPorDiaProvider).asData?.value ??
@@ -675,4 +659,36 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
       );
     },
   );
+}
+
+/// Reutiliza el índice local y copia solo las listas que reciben eventos.
+Map<DateTime, List<CuadranteDay>> mergeCalendarDays(
+  Map<DateTime, List<CuadranteDay>> local,
+  List<CloudEvent> cloud,
+  String? hidden,
+) {
+  if (hidden == null && cloud.isEmpty) return local;
+  final result = hidden == null
+      ? Map<DateTime, List<CuadranteDay>>.of(local)
+      : {
+          for (final entry in local.entries)
+            entry.key: entry.value
+                .where((v) => v.cuadranteName != hidden)
+                .toList(),
+        };
+  for (final e in cloud) {
+    final d = DateTime.parse(e.day);
+    if (hidden == null && identical(result[d], local[d])) {
+      result[d] = [...?local[d]];
+    }
+    (result[d] ??= []).add(
+      CuadranteDay(
+        dateTime: d,
+        title: e.title,
+        color: e.calendar['color'],
+        cuadranteName: e.calendar['name'],
+      ),
+    );
+  }
+  return result;
 }

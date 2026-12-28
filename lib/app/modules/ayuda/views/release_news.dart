@@ -6,7 +6,7 @@ import '../wiki/wiki_screen.dart';
 
 /// Increment only when the release includes a new announcement.
 abstract final class ReleaseNews {
-  static const edition = 1;
+  static const edition = 2;
   static const _key = 'calendar.news.read';
   static bool _showing = false;
 
@@ -55,8 +55,8 @@ abstract final class ReleaseNews {
                 ),
                 if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
                   (
-                    'Avisos en Android',
-                    'Consulta el estado de cada recordatorio y abre la nota desde la notificación.',
+                    'Avisos y widgets en Android',
+                    'Consulta tus recordatorios y abre fechas y notas desde los widgets. Hemos corregido el fallo que impedía cargarlos.',
                   ),
               ]) ...[
                 Text(title, style: Theme.of(ctx).textTheme.titleSmall),

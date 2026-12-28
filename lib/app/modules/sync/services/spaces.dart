@@ -147,14 +147,37 @@ class CloudEvent {
   }
 }
 
+/// No mantener consultas periódicas en segundo plano. Al volver se actualizan
+/// permisos y eventos antes de iniciar el siguiente intervalo.
+VoidCallback scheduleSpaceRefresh(VoidCallback refresh) {
+  Timer? timer;
+  void onState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (timer == null) refresh();
+    } else if (state != AppLifecycleState.inactive) {
+      timer?.cancel();
+      timer = null;
+    }
+  }
+
+  final listener = AppLifecycleListener(onStateChange: onState);
+  final state = WidgetsBinding.instance.lifecycleState;
+  if (state == null ||
+      state == AppLifecycleState.resumed ||
+      state == AppLifecycleState.inactive) {
+    timer = Timer(const Duration(minutes: 1), refresh);
+  }
+  return () {
+    timer?.cancel();
+    listener.dispose();
+  };
+}
+
 final spacesProvider = FutureProvider.autoDispose<Spaces?>((ref) async {
   final user = ref.watch(authUserProvider).asData?.value;
   if (user == null) return null;
-  final timer = Timer.periodic(
-    const Duration(minutes: 1),
-    (_) => ref.invalidateSelf(),
-  );
-  ref.onDispose(timer.cancel);
+  final stop = scheduleSpaceRefresh(ref.invalidateSelf);
+  ref.onDispose(stop);
   return Spaces.load(user.id);
 });
 final activeSpacesProvider = Provider.autoDispose<Spaces?>((ref) {
@@ -177,11 +200,11 @@ final cloudEventsProvider = Provider.autoDispose<List<CloudEvent>>((ref) {
   final s = ref.watch(activeSpacesProvider);
   final state = ref.watch(cloudMonthProvider);
   if (s == null || state.hasError) return [];
+  final visibleIds = {
+    for (final c in s.calendars)
+      if (!s.hidden.contains(c['id'])) c['id'],
+  };
   return (state.value ?? <CloudEvent>[])
-      .where(
-        (e) => s.calendars.any(
-          (c) => c['id'] == e.calendar['id'] && !s.hidden.contains(c['id']),
-        ),
-      )
+      .where((e) => visibleIds.contains(e.calendar['id']))
       .toList();
 });

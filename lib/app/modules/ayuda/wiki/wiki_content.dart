@@ -601,7 +601,7 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Menú → Ayuda → Novedades',
     comoAcceder: 'Pulsa Novedades para volver a abrir el resumen. Sigue los enlaces de esta ficha para ver los pasos de cada función.',
     pasos: [
-      'Crea varios calendarios y comparte cada uno con personas o grupos diferentes.',
+      'Abre Mis calendarios desde el menú para crear calendarios y elegir quién puede ver o editar cada uno. El icono de usuario te permite consultar tu cuenta o cerrar sesión.',
       'Regístrate sin puntos ni códigos. Puedes seguir acumulando recompensas.',
       'Revisa las altas, cambios y bajas antes de restaurar una copia.',
       'En Android, comprueba los avisos pendientes y abre fechas desde los widgets.',

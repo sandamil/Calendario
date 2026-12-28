@@ -65,7 +65,7 @@ enum NavigationApp { defaultMaps, googleMaps, waze }
 /// gratuito y sin clave), recientes/favoritas en SharedPreferences y
 /// apertura de navegación con fallback al navegador.
 abstract class LocationService {
-  static const _userAgent = 'CalendarioAjatsoft/3.1.0 (Android)';
+  static const _userAgent = 'CalendarioAjatsoft/3.2.0 (Android)';
   static const _recentsKey = 'ubicaciones_recientes_v1';
   static const _favoritesKey = 'ubicaciones_favoritas_v1';
   static const _maxRecents = 10;
