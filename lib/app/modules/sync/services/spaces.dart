@@ -34,6 +34,21 @@ int effective(RowData c, RowData a, List<RowData> audiences) {
   return level;
 }
 
+String accessSources(RowData c, RowData a, List<RowData> audiences) {
+  final rights = c['rights'] as Map? ?? {};
+  final sources = <String>[
+    if (rights[a['id']] != null) 'Directo · ${levels[rights[a['id']]]}',
+    if (a['account'] != null &&
+        (c['members'] as List? ?? []).contains(a['account']))
+      'Miembro anterior · Puede editar',
+    for (final g in audiences)
+      if ((g['people'] as List? ?? []).contains(a['id']) &&
+          rights[g['id']] != null)
+        '${g['name']} · ${levels[rights[g['id']]]}',
+  ];
+  return sources.join('\n');
+}
+
 class Spaces {
   final String uid;
   final List<RowData> calendars, audiences;
@@ -106,9 +121,14 @@ class Spaces {
               .gte(col, lo)
               .lt(col, hi);
           if (last != null) query = query.gt('sync_key', last);
-          final page = await query.order('sync_key').limit(250);
+          final response = await query
+              .order('sync_key')
+              .limit(250)
+              .count(CountOption.exact);
+          final page = response.data;
           if (page.isEmpty) break;
           result.addAll(page.map((r) => CloudEvent(c, r, note)));
+          if (page.length >= response.count) break;
           last = page.last['sync_key'];
         }
       }

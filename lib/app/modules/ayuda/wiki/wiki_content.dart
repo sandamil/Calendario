@@ -619,6 +619,7 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Menú → Mis calendarios',
     comoAcceder: 'Usa Ajustes → Registro o Login. Puedes registrarte sin ver anuncios. Para usar la misma cuenta en otro dispositivo inicia sesión con el mismo correo.',
     pasos: [
+      'Si olvidas la contraseña, pulsa He olvidado mi contraseña. Pide el enlace en el navegador y ábrelo en ese mismo navegador. Escribe dos veces la contraseña nueva de al menos 8 caracteres. Vuelve a Calendario e inicia sesión.',
       'Pulsa el icono de usuario de arriba para consultar el correo, ver tu cuenta o cerrar sesión.',
       'En Calendarios, pulsa Nuevo calendario, escribe el nombre y elige un color. Repite para Trabajo, Personal y Familia.',
       'Abre cada calendario y activa Mostrar en mi agenda para verlo en este dispositivo.',
@@ -643,7 +644,7 @@ const wikiEntries = <WikiEntry>[
       'Pulsa Nuevo grupo y marca a los integrantes. Recibirán todos los permisos del grupo, incluidos los que ya tenía.',
       'Abre un calendario y entra en Gestionar acceso. Elige Puede ver o Puede editar para cada grupo o persona.',
       'Usa Ver como… para comprobar qué calendarios tuyos tiene asignados. Vuelve a Ver como yo para hacer cambios.',
-      'Para retirar el acceso selecciona Sin asignar y revisa también los grupos y los miembros anteriores. Si retiras un miembro anterior se invalida el código antiguo del calendario.',
+      'Debajo del permiso efectivo aparecen sus orígenes. Para retirar el acceso selecciona Sin asignar y revisa también los grupos y los miembros anteriores. Si retiras un miembro anterior se invalida el código antiguo del calendario.',
     ],
     ejemplos: ['Da a Familia permiso para editar Familia y ver Personal. Asigna Trabajo solo al grupo de compañeros. Tú podrás ver los tres.'],
     limitaciones: ['Los permisos se suman. Un permiso individual de lectura no anula la edición concedida por un grupo. Retirar acceso no elimina copias independientes ya guardadas.'],

@@ -327,7 +327,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
             const ListTile(
               title: Text('Gestionar acceso'),
               subtitle: Text(
-                'Se aplica el permiso más amplio entre la persona y sus grupos.',
+                'Se aplica el permiso más amplio. Sin asignar solo retira el permiso directo. Revisa también los grupos y los miembros anteriores.',
               ),
             ),
             if (s.audiences.isEmpty)
@@ -349,6 +349,10 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
                           ? 'Pendiente'
                           : 'Efectivo · ${levels[effective(c, a, s.audiences)]}',
                     ),
+                    if (a['kind'] == 'person' &&
+                        a['account'] != null &&
+                        effective(c, a, s.audiences) > 0)
+                      Text(accessSources(c, a, s.audiences)),
                     DropdownButton<int>(
                       isExpanded: true,
                       value: rights[a['id']] ?? 0,

@@ -9,7 +9,7 @@ for(let i=1;i<=4;i++)await exec(`insert into auth.users values('${uid(i)}')`)
 const login=i=>exec(`set role authenticated;set qa.uid='${uid(i)}'`)
 const val=async sql=>Object.values((await db.query(sql)).rows[0])[0]
 for(const f of fs.readdirSync('supabase/migrations').sort()){
- if(f.startsWith('202612')){
+ if(f.endsWith('_calendar_spaces.sql')){
  await login(1);await val("select public.create_shared_calendar('Anterior',repeat('a',64))");await login(2);await val("select public.join_shared_calendar(repeat('a',64))");await exec('reset role')}
  await exec(fs.readFileSync('supabase/migrations/'+f,'utf8'))
 }
@@ -39,4 +39,31 @@ assert.equal((await rpc('list')).calendars.length,1);assert.equal(await val('sel
 await login(1);await access(0,ana.id,0);await rpc('membership',{audience:group,person:ana.id,enabled:false})
 await login(3);assert.equal((await rpc('list')).calendars.length,0)
 await login(2);assert.equal((await rpc('list')).calendars[0].id,old.id)
+// The old group, a personal grant and a group grant can overlap.
+await login(1)
+const member = await rpc('person',{name:'Miembro anterior'})
+await login(2)
+await rpc('accept',{code:member.code})
+const check = async (level, members) => {
+  await login(2)
+  const calendar = (await rpc('list')).calendars.find(c=>c.id===old.id)
+  assert.equal(calendar?.level ?? 0, level)
+  assert.equal(await val(`select count(*) from public.shared_calendar_members where calendar_id='${old.id}'`),members)
+  await login(1)
+}
+await check(2,2)
+const grant = (audience,level)=>rpc('access',{calendar:old.id,audience,level})
+await grant(member.id,1)
+await rpc('membership',{audience:group,person:member.id,enabled:true})
+await grant(group,2)
+await rpc('remove_legacy',{calendar:old.id,person:uid(2)})
+await check(2,0)
+await grant(group,0)
+await check(1,0)
+await grant(member.id,0)
+await check(0,0)
+await grant(group,1)
+await check(1,0)
+await rpc('membership',{audience:group,person:member.id,enabled:false})
+await check(0,0)
 await db.close();console.log('OK: legacy, four accounts, direct, group, scoped data, editing, revocation')

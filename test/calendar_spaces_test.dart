@@ -91,6 +91,23 @@ void main() {
       findsOneWidget,
     );
   });
+  test('retirar un permiso conserva las demás vías de acceso', () {
+    final c = {
+      ...shared,
+      'members': ['account-a'],
+    };
+    expect(
+      accessSources(c, ana, audiences),
+      'Directo · Puede ver\nMiembro anterior · Puede editar\nFamilia · Puede editar',
+    );
+    c['rights'] = {'f': 1};
+    expect(effective(c, ana, audiences), 2);
+    c['members'] = [];
+    expect(effective(c, ana, audiences), 1);
+    c['rights'] = {};
+    expect(effective(c, ana, audiences), 0);
+    expect(accessSources(c, ana, audiences), isEmpty);
+  });
   test('permisos por persona y grupo', () {
     expect(effective(personal, ana, audiences), 1);
     expect(effective(shared, ana, audiences), 2);

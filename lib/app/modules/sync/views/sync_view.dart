@@ -1,3 +1,7 @@
+import 'password_reset.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
 import 'account_view.dart';
 import 'spaces_view.dart';
 import '../../../data/local/task_database.dart';
@@ -198,10 +202,11 @@ class _SyncViewState extends State<SyncView> {
   }
 
   Future<void> _authenticate() async {
-    if (_email.text.trim().isEmpty || _password.text.length < 6) {
+    final minimum = _registerMode ? newPasswordMinimum : 6;
+    if (_email.text.trim().isEmpty || _password.text.length < minimum) {
       setState(
         () => _message =
-            'Introduce un correo y una contraseña de al menos 6 caracteres.',
+            'Introduce un correo y una contraseña de al menos $minimum caracteres.',
       );
       return;
     }
@@ -223,8 +228,14 @@ class _SyncViewState extends State<SyncView> {
 
   Future<void> _resetPassword() async {
     await _run(() async {
-      await _service!.sendPasswordReset(_email.text);
-      _message = 'Si el correo está registrado, recibirás un enlace para restablecer la contraseña.';
+      final opened = await launchUrl(
+        Uri.parse(recoveryAddress),
+        mode: LaunchMode.externalApplication,
+        webOnlyWindowName: '_blank',
+      );
+      _message = opened
+          ? 'Solicita el enlace en el navegador y abre el correo en ese mismo navegador.'
+          : 'Abre $recoveryAddress en tu navegador.';
     });
   }
 
@@ -433,7 +444,7 @@ class _SyncViewState extends State<SyncView> {
         return 'Confirma tu correo antes de iniciar sesión.';
       }
       if (message.contains('password')) {
-        return 'Comprueba la contraseña; debe tener al menos 6 caracteres.';
+        return 'Comprueba la contraseña; usa al menos 8 caracteres para una nueva.';
       }
       return error.message;
     }
@@ -623,10 +634,12 @@ class _SyncViewState extends State<SyncView> {
         controller: _password,
         obscureText: true,
         autofillHints: const [AutofillHints.password],
-        decoration: const InputDecoration(
-          labelText: 'Contraseña (mínimo 6 caracteres)',
-          prefixIcon: Icon(Icons.lock_outline),
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          labelText: _registerMode
+              ? 'Contraseña (mínimo 8 caracteres)'
+              : 'Contraseña',
+          prefixIcon: const Icon(Icons.lock_outline),
+          border: const OutlineInputBorder(),
         ),
       ),
       const SizedBox(height: 16),

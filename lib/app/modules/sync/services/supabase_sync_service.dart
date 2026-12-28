@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -82,14 +83,6 @@ class SupabaseSyncService {
       email: email.trim(),
       password: password,
     );
-  }
-
-  Future<void> sendPasswordReset(String email) async {
-    final value = email.trim();
-    if (value.isEmpty) {
-      throw ArgumentError('Introduce el correo de tu cuenta.');
-    }
-    await _client.auth.resetPasswordForEmail(value);
   }
 
   static const _account = 'calendar_cached_uid';
@@ -290,13 +283,13 @@ class SupabaseSyncService {
         .single();
     final members = await _client
         .from('shared_calendar_members')
-        .select('user_id')
+        .count(CountOption.exact)
         .eq('calendar_id', id);
     return SharedCalendarInfo(
       id: id,
       calendarName: calendar['calendar_name'] as String,
       ownerUid: calendar['owner_id'] as String,
-      memberCount: (members as List).length,
+      memberCount: members,
       isOwner: membership['role'] == 'owner',
     );
   }
@@ -689,10 +682,9 @@ class SupabaseSyncService {
       await sync();
     } catch (error) {
       // The durable SQLite outbox is retained; reconnect or manual sync retries it.
-      // ignore: avoid_print
-      print(
-        '[SUPABASE SYNC] Cambios pendientes conservados para reintento: $error',
-      );
+      if (kDebugMode) {
+        debugPrint('[SYNC] Envío pendiente: ${error.runtimeType}');
+      }
     }
   }
 
@@ -759,8 +751,11 @@ class SupabaseSyncService {
                 await sync();
               } catch (error) {
                 // Local outbox is durable; next reconnect or manual sync retries.
-                // ignore: avoid_print
-                print('[SUPABASE SYNC] Reanudación pendiente: $error');
+                if (kDebugMode) {
+                  debugPrint(
+                    '[SYNC] Reanudación pendiente: ${error.runtimeType}',
+                  );
+                }
               }
             }());
           }
@@ -836,12 +831,9 @@ class SupabaseSyncService {
           );
         }
       }
-    } catch (error, stackTrace) {
+    } catch (error) {
       // A notification failure must not roll back the already-saved note.
-      // ignore: avoid_print
-      print('[SUPABASE SYNC] No se pudo actualizar la alarma local: $error');
-      // ignore: avoid_print
-      print(stackTrace);
+      if (kDebugMode) debugPrint('[SYNC] Alarma local: ${error.runtimeType}');
     }
     return true;
   }

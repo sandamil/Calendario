@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'app/modules/sync/views/password_reset.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show kDebugMode, kIsWeb, defaultTargetPlatform;
 
 import 'app/components/custom_snackbar.dart';
 
@@ -44,6 +47,15 @@ import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb && Uri.base.queryParameters['recuperar'] == '1') {
+    runApp(
+      const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: PasswordReset(),
+      ),
+    );
+    return;
+  }
 
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     unawaited(
@@ -106,10 +118,11 @@ Future<void> _initializeBeforeApp() async {
       SupabaseSyncService.instance.startIfLinked().then<void>(
         (_) {},
         onError: (Object error, StackTrace stackTrace) {
-          debugPrint(
-            '[SUPABASE SYNC] No se pudo reanudar la sincronización: $error',
-          );
-          debugPrintStack(stackTrace: stackTrace);
+          if (kDebugMode) {
+            debugPrint(
+              '[SUPABASE SYNC] Reanudación pendiente: ${error.runtimeType}',
+            );
+          }
         },
       ),
     );
@@ -124,12 +137,11 @@ Future<void> _initializeBeforeApp() async {
         },
       ),
     );
-  } catch (error, stackTrace) {
+  } catch (error) {
     supabaseInitialized = false;
-    debugPrint(
-      '[SUPABASE] Sin sincronización cloud; se mantiene el modo local: $error',
-    );
-    debugPrintStack(stackTrace: stackTrace);
+    if (kDebugMode) {
+      debugPrint('[SUPABASE] Modo local: ${error.runtimeType}');
+    }
   }
 }
 
