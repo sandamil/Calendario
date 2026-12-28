@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:calendario2/app/data/model/cuadranteDay.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
 import 'package:calendario2/app/modules/home/utils/shift_time_utils.dart';
 
 CuadranteDay shift({

@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:calendario2/app/data/local/calendarDatabase.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
 import 'package:calendario2/app/data/local/recovery_manifest_store_native.dart';
 import 'package:calendario2/app/data/local/recovery_service.dart';
-import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';

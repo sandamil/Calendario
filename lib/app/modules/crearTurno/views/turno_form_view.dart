@@ -2,12 +2,12 @@ import '../../notas/services/notificaciones_service.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/components/custom_dialog.dart';
-import 'package:calendario2/app/data/model/turnoType.dart';
+import 'package:calendario2/app/data/model/turno_type.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/app_utils.dart';
-import 'package:calendario2/config/util/dateUtils.dart';
-import 'package:calendario2/config/util/hexColor.dart';
+import 'package:calendario2/config/util/date_utils.dart';
+import 'package:calendario2/config/util/hex_color.dart';
 import 'package:calendario2/config/util/validation_utils.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -336,14 +336,14 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
                         width: 46.w,
                         height: 46.w,
                         decoration: BoxDecoration(
-                          color: PRIMARY_COLOR.withValues(alpha: .14),
+                          color: primaryColor.withValues(alpha: .14),
                           borderRadius: BorderRadius.circular(15.r),
                         ),
                         child: Icon(
                           _esEdicion
                               ? Icons.edit_calendar_rounded
                               : Icons.add_task_rounded,
-                          color: PRIMARY_COLOR,
+                          color: primaryColor,
                           size: 24.sp,
                         ),
                       ),
@@ -540,9 +540,9 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
                       OutlinedButton(
                         onPressed: _seleccionarColor,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: PRIMARY_COLOR,
+                          foregroundColor: primaryColor,
                           side: BorderSide(
-                            color: PRIMARY_COLOR.withValues(alpha: .5),
+                            color: primaryColor.withValues(alpha: .5),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12.r),
@@ -630,7 +630,7 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
             ),
             secondary: Icon(
               Icons.notifications_active_rounded,
-              color: PRIMARY_COLOR,
+              color: primaryColor,
               size: 25.sp,
             ),
             value: _recordatorioActivado,
@@ -732,14 +732,14 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, size: 21.sp, color: PRIMARY_COLOR),
+        prefixIcon: Icon(icon, size: 21.sp, color: primaryColor),
         labelStyle: TextStyle(
           fontSize: 13.sp,
           color: colors.onSurface.withValues(alpha: .72),
         ),
         floatingLabelStyle: TextStyle(
           fontSize: 13.sp,
-          color: PRIMARY_COLOR,
+          color: primaryColor,
           fontWeight: FontWeight.w700,
         ),
         hintStyle: TextStyle(
@@ -754,7 +754,7 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
         enabledBorder: roundedBorder,
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(17.r),
-          borderSide: BorderSide(color: PRIMARY_COLOR, width: 1.6),
+          borderSide: BorderSide(color: primaryColor, width: 1.6),
         ),
       ),
     );
@@ -782,7 +782,7 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 13.h),
           child: Row(
             children: [
-              Icon(Icons.schedule_rounded, color: PRIMARY_COLOR, size: 21.sp),
+              Icon(Icons.schedule_rounded, color: primaryColor, size: 21.sp),
               SizedBox(width: 9.w),
               Expanded(
                 child: Column(

@@ -5,7 +5,7 @@ import '../../../../components/ad_banner_slot.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../config/theme/my_colors.dart';
-import '../../../../data/model/cuadranteDay.dart';
+import '../../../../data/model/cuadrante_day.dart';
 import '../../utils/shift_time_utils.dart';
 
 class CalendarShiftEditorSheet extends StatefulWidget {
@@ -245,7 +245,7 @@ class _CalendarShiftEditorSheetState extends State<CalendarShiftEditorSheet> {
                     icon: const Icon(Icons.save_rounded),
                     label: const Text('Guardar cambios'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: PRIMARY_COLOR,
+                      backgroundColor: primaryColor,
                     ),
                   ),
                 ),

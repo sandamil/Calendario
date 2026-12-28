@@ -1,5 +1,5 @@
-import '../../../data/model/cuadranteDay.dart';
-import '../../../data/model/turnoType.dart';
+import '../../../data/model/cuadrante_day.dart';
+import '../../../data/model/turno_type.dart';
 
 /// One contiguous block in a repeating shift rotation.
 class RotationStep {

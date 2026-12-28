@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:calendario2/app/data/model/turnoType.dart';
+import 'package:calendario2/app/data/model/turno_type.dart';
 import 'package:calendario2/app/modules/crearCuadrante/services/rotation_engine.dart';
 
 TurnoType shift(String title) => TurnoType(

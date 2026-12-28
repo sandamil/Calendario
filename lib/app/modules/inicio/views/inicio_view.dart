@@ -22,7 +22,7 @@ class _InicioViewState extends State<InicioView> {
 
   Future<void> _resolveInitialRoute() async {
     try {
-      final firstOpen = await AppStorage.read(key: APP_FIRST_TIME_OPEN);
+      final firstOpen = await AppStorage.read(key: appFirstTimeOpen);
       appRouter.go(firstOpen.isEmpty ? '/boarding' : '/home');
     } catch (error, stackTrace) {
       debugPrint('[STARTUP] No se pudo resolver la ruta inicial: $error');

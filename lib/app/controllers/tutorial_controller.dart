@@ -1,9 +1,9 @@
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:calendario2/config/tutorial/tutorialAddTask.dart';
-import 'package:calendario2/config/tutorial/tutorialCuadrantes.dart';
-import 'package:calendario2/config/tutorial/tutorialInicio.dart';
-import 'package:calendario2/config/tutorial/tutorialTask.dart';
+import 'package:calendario2/config/tutorial/tutorial_add_task.dart';
+import 'package:calendario2/config/tutorial/tutorial_cuadrantes.dart';
+import 'package:calendario2/config/tutorial/tutorial_inicio.dart';
+import 'package:calendario2/config/tutorial/tutorial_task.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
@@ -114,7 +114,7 @@ class TutorialController {
         keyButton8,
         keyButton9,
       ),
-      colorShadow: PRIMARY_COLOR_DARK,
+      colorShadow: primaryColorDark,
       textSkip: 'Finalizar',
       paddingFocus: 2,
       opacityShadow: 0.92,
@@ -149,7 +149,7 @@ class TutorialController {
         keyButton5,
       ),
       alignSkip: Alignment.bottomLeft,
-      colorShadow: PRIMARY_COLOR_DARK,
+      colorShadow: primaryColorDark,
       textSkip: 'Finalizar',
       paddingFocus: 2,
       opacityShadow: 0.92,
@@ -179,7 +179,7 @@ class TutorialController {
         keyButton12,
         keyNotasListAyuda,
       ),
-      colorShadow: PRIMARY_COLOR_DARK,
+      colorShadow: primaryColorDark,
       textSkip: 'Finalizar',
       paddingFocus: 2,
       opacityShadow: 0.92,
@@ -212,7 +212,7 @@ class TutorialController {
         keyButton17,
         keyNotasAyuda,
       ),
-      colorShadow: PRIMARY_COLOR_DARK,
+      colorShadow: primaryColorDark,
       textSkip: 'Finalizar',
       paddingFocus: 2,
       opacityShadow: 0.92,

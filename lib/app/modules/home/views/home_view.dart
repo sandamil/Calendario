@@ -2,13 +2,13 @@ import 'package:calendario2/app/data/platform_files.dart';
 
 import '../../ayuda/views/release_news.dart';
 import '../../notas/services/android_calendar.dart';
-import '../../../data/local/taskDatabase.dart';
-import '../../../data/local/calendarDatabase.dart';
+import '../../../data/local/task_database.dart';
+import '../../../data/local/calendar_database.dart';
 
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/app/controllers/ads_service.dart';
 import 'package:calendario2/app/components/ad_banner_slot.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 
 import 'dart:collection';
 import 'dart:math' as math;
@@ -19,7 +19,6 @@ import 'package:flutter/foundation.dart'
 
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/festivos/providers/festivos_provider.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/table_calendar.dart';
@@ -38,12 +37,11 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../../../config/util/constant.dart';
 
-import '../../../components/toast.dart';
 import '../../../components/custom_dialog.dart';
 import '../../../controllers/tutorial_provider.dart';
-import '../../../controllers/tutorialController.dart';
-import '../../../data/model/cuadranteDay.dart';
-import '../widgets/calendar/dialog_onLongPress_calendar.dart';
+import '../../../controllers/tutorial_controller.dart';
+import '../../../data/model/cuadrante_day.dart';
+import '../widgets/calendar/dialog_on_long_press_calendar.dart';
 import '../widgets/calendar/calendar_view_mode_selector.dart';
 import '../widgets/calendar/calendar_agenda_view.dart';
 
@@ -56,19 +54,6 @@ class HomeView extends StatefulWidget {
 
   @override
   State<HomeView> createState() => _HomeViewState();
-
-  static notaHomeDelete(
-    BuildContext context,
-    id,
-    selectedDay,
-    focusedDay,
-  ) async {
-    final container = ProviderScope.containerOf(context, listen: false);
-    await container.read(notasListProvider.notifier).eliminarNota(id);
-    if (!context.mounted) return;
-
-    Toast.toast(context, msg: "Eliminada!");
-  }
 }
 
 class _HomeViewState extends State<HomeView> {
@@ -111,7 +96,7 @@ class _HomeViewState extends State<HomeView> {
     return result;
   }
 
-  onDaySelected(DateTime selectedDate, DateTime focusedDate) {
+  void onDaySelected(DateTime selectedDate, DateTime focusedDate) {
     final container = ProviderScope.containerOf(context, listen: false);
     container.read(selectedDayProvider.notifier).setSelectedDay(selectedDate);
     container.read(focusedMonthProvider.notifier).setFocusedDay(focusedDate);
@@ -282,7 +267,7 @@ class _HomeViewState extends State<HomeView> {
                           children: [
                             Icon(
                               Icons.share_rounded,
-                              color: PRIMARY_COLOR,
+                              color: primaryColor,
                               size: 23.sp,
                             ),
                             SizedBox(width: 10.w),
@@ -320,7 +305,7 @@ class _HomeViewState extends State<HomeView> {
                           decoration: InputDecoration(
                             prefixIcon: Icon(
                               Icons.date_range_rounded,
-                              color: PRIMARY_COLOR,
+                              color: primaryColor,
                             ),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 12.w,
@@ -374,11 +359,11 @@ class _HomeViewState extends State<HomeView> {
                           contentPadding: EdgeInsets.zero,
                           dense: true,
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: PRIMARY_COLOR,
+                          activeColor: primaryColor,
                           title: const Text('Turnos'),
                           secondary: Icon(
                             Icons.work_history_outlined,
-                            color: PRIMARY_COLOR,
+                            color: primaryColor,
                           ),
                           onChanged: (value) => setSheetState(
                             () => includeTurnos = value ?? false,
@@ -389,11 +374,11 @@ class _HomeViewState extends State<HomeView> {
                           contentPadding: EdgeInsets.zero,
                           dense: true,
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: PRIMARY_COLOR,
+                          activeColor: primaryColor,
                           title: const Text('Notas'),
                           secondary: Icon(
                             Icons.sticky_note_2_outlined,
-                            color: PRIMARY_COLOR,
+                            color: primaryColor,
                           ),
                           onChanged: (value) => setSheetState(
                             () => includeNotas = value ?? false,
@@ -453,7 +438,7 @@ class _HomeViewState extends State<HomeView> {
                             icon: const Icon(Icons.share_rounded),
                             label: const Text('Continuar'),
                             style: FilledButton.styleFrom(
-                              backgroundColor: PRIMARY_COLOR,
+                              backgroundColor: primaryColor,
                               padding: EdgeInsets.symmetric(vertical: 13.h),
                             ),
                           ),
@@ -574,7 +559,7 @@ class _HomeViewState extends State<HomeView> {
     final lines = <String>[];
     final entries = <CuadranteDay>[];
 
-    if (includeTurnos)
+    if (includeTurnos) {
       for (final values in calendar.values) {
         for (final day in values) {
           final date = day.dateTime;
@@ -585,7 +570,7 @@ class _HomeViewState extends State<HomeView> {
           }
         }
       }
-
+    }
     entries.sort((a, b) {
       final dateCompare = (a.dateTime ?? DateTime(1900)).compareTo(
         b.dateTime ?? DateTime(1900),
@@ -1013,8 +998,8 @@ class _HomeViewState extends State<HomeView> {
                       );
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: PRIMARY_COLOR,
-                  backgroundColor: PRIMARY_COLOR.withValues(alpha: .10),
+                  foregroundColor: primaryColor,
+                  backgroundColor: primaryColor.withValues(alpha: .10),
                   minimumSize: Size(0, 32.h),
                   padding: EdgeInsets.symmetric(horizontal: 10.w),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1035,7 +1020,7 @@ class _HomeViewState extends State<HomeView> {
             ),
             const CalendarViewModeSelector(),
             IconButton(
-              color: PRIMARY_COLOR,
+              color: primaryColor,
               icon: Icon(Icons.share_rounded, size: 22.sp),
               tooltip: 'Compartir calendario',
               onPressed: _openShareMenu,
@@ -1227,13 +1212,13 @@ class _ShareFormatChip extends StatelessWidget {
       avatar: Icon(
         icon,
         size: 17.sp,
-        color: selected ? Colors.white : PRIMARY_COLOR,
+        color: selected ? Colors.white : primaryColor,
       ),
       label: Text(
         label,
         style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
       ),
-      selectedColor: PRIMARY_COLOR,
+      selectedColor: primaryColor,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest
           .withValues(alpha: .55),
       labelStyle: TextStyle(
@@ -1245,7 +1230,7 @@ class _ShareFormatChip extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       side: BorderSide(
         color: selected
-            ? PRIMARY_COLOR
+            ? primaryColor
             : Theme.of(context).dividerColor.withValues(alpha: .35),
       ),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 5.h),

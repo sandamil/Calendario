@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/model/turnoType.dart';
+import '../../../data/model/turno_type.dart';
 import 'turno_form_view.dart';
 
 class EditTurnoView extends StatelessWidget {

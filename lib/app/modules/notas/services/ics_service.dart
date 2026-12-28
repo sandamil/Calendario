@@ -2,7 +2,7 @@ import 'calendar_time_zones.dart';
 
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../../data/model/taskModel.dart';
+import '../../../data/model/task_model.dart';
 
 /// Importación/exportación iCalendar (.ics) de notas/eventos.
 ///
@@ -49,8 +49,9 @@ abstract class IcsService {
 
   static const _rules = {'daily', 'weekly', 'monthly', 'yearly'};
   static List<Task> importTasks(String content, {List<String>? warnings}) {
-    if (content.toUpperCase().contains('TZID='))
+    if (content.toUpperCase().contains('TZID=')) {
       CalendarTimeZones.ensureInitialized();
+    }
     final lines = _unfold(content);
     final tasks = <Task>[];
     Map<String, String>? current;
@@ -117,11 +118,9 @@ abstract class IcsService {
     final start = _parseDate(event['DTSTART']);
     if (start == null) return null;
     var end = _parseDate(event['DTEND']);
-    if (end == null) {
-      end = event['DTSTART']!.contains('T')
-          ? start.add(const Duration(hours: 1))
-          : start.add(const Duration(days: 1) - const Duration(seconds: 1));
-    }
+    end ??= event['DTSTART']!.contains('T')
+        ? start.add(const Duration(hours: 1))
+        : start.add(const Duration(days: 1) - const Duration(seconds: 1));
     final title = _unescape(event['SUMMARY'] ?? '').trim();
     return Task(
       recurrence: event['RRULE']?.split('=').last.toLowerCase() ?? '',

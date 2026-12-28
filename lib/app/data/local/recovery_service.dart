@@ -7,11 +7,11 @@ import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'backup_service.dart';
-import 'calendarDatabase.dart';
+import 'calendar_database.dart';
 import 'recovery_manifest.dart';
 import 'recovery_manifest_store.dart';
 import 'persistence_coordinator.dart';
-import 'taskDatabase.dart';
+import 'task_database.dart';
 
 class RecoveryDatabasePaths {
   const RecoveryDatabasePaths({

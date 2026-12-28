@@ -45,7 +45,9 @@ class TurnoType {
       reminderEnabled: (map['reminderEnabled'] as num?)?.toInt() == 1,
       reminderMinutesBefore:
           (map['reminderMinutesBefore'] as num?)?.toInt() ?? 0,
-      reminderMode: map['reminderMode']?.toString() == 'alarma' ? 'alarma' : 'notificacion',
+      reminderMode: map['reminderMode']?.toString() == 'alarma'
+          ? 'alarma'
+          : 'notificacion',
     );
   }
 }

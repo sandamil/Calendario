@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 
-import 'package:calendario2/app/data/local/calendarDatabase.dart';
-import 'package:calendario2/app/data/model/cuadranteDay.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
 
 import '../services/shift_analytics.dart';
 
@@ -132,10 +132,10 @@ class _ReportOption extends StatelessWidget {
                   width: 48.w,
                   height: 48.w,
                   decoration: BoxDecoration(
-                    color: PRIMARY_COLOR.withValues(alpha: .12),
+                    color: primaryColor.withValues(alpha: .12),
                     borderRadius: BorderRadius.circular(15.r),
                   ),
-                  child: Icon(icon, color: PRIMARY_COLOR, size: 25.sp),
+                  child: Icon(icon, color: primaryColor, size: 25.sp),
                 ),
                 SizedBox(width: 13.w),
                 Expanded(
@@ -694,7 +694,7 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
                 Container(
                   padding: EdgeInsets.all(14.w),
                   decoration: BoxDecoration(
-                    color: PRIMARY_COLOR.withValues(alpha: .08),
+                    color: primaryColor.withValues(alpha: .08),
                     borderRadius: BorderRadius.circular(18.r),
                   ),
                   child: Row(
@@ -702,7 +702,7 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
                     children: [
                       Icon(
                         Icons.info_outline_rounded,
-                        color: PRIMARY_COLOR,
+                        color: primaryColor,
                         size: 21.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -875,7 +875,7 @@ class _PeriodSelector extends StatelessWidget {
                 Expanded(
                   child: Text(label, style: TextStyle(fontSize: 14.sp)),
                 ),
-                Icon(Icons.edit_calendar_rounded, color: PRIMARY_COLOR),
+                Icon(Icons.edit_calendar_rounded, color: primaryColor),
               ],
             ),
           ),
@@ -980,10 +980,10 @@ class _SummaryCard extends StatelessWidget {
             width: 42.w,
             height: 42.w,
             decoration: BoxDecoration(
-              color: PRIMARY_COLOR.withValues(alpha: .12),
+              color: primaryColor.withValues(alpha: .12),
               borderRadius: BorderRadius.circular(13.r),
             ),
-            child: Icon(icon, color: PRIMARY_COLOR, size: 22.sp),
+            child: Icon(icon, color: primaryColor, size: 22.sp),
           ),
           SizedBox(width: 11.w),
           Expanded(

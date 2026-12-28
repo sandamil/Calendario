@@ -5,7 +5,8 @@ extension Date on DateTime {
   String get formatDateD => DateFormat.d().format(this).toString();
   String get formatDateMMM => DateFormat('MMMM', 'es').format(this).toString();
   String get formatDateYMD => DateFormat.yMd('es').format(this).toString();
-  String get formatDateYMMMd => DateFormat('yMMMMd', 'es').format(this).toString();
+  String get formatDateYMMMd =>
+      DateFormat('yMMMMd', 'es').format(this).toString();
 }
 
 class DataConvert {

@@ -8,11 +8,11 @@ import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart
 import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:calendario2/app/modules/notas/views/alarmas/views/widget/alarmTile.dart';
+import 'package:calendario2/app/modules/notas/views/alarmas/views/widget/alarm_tile.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/app_utils.dart';
-import 'package:calendario2/config/util/dateUtils.dart';
+import 'package:calendario2/config/util/date_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -95,7 +95,7 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
             style: CustomTextStyle.appBarTitle(context: context),
           ),
           leading: IconButton(
-            icon: Icon(Icons.clear, color: PRIMARY_COLOR, size: 26.sp),
+            icon: Icon(Icons.clear, color: primaryColor, size: 26.sp),
             onPressed: () async {
               // adcontroller.loadNotesListBannerAd();
 
@@ -104,7 +104,7 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
           ),
           actions: <Widget>[
             IconButton(
-              icon: Icon(Icons.check, color: PRIMARY_COLOR, size: 26.sp),
+              icon: Icon(Icons.check, color: primaryColor, size: 26.sp),
               padding: EdgeInsets.only(right: 3.w),
               onPressed: _savingNote
                   ? null
@@ -382,7 +382,7 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                             Icon(
                               Icons.arrow_forward_ios,
                               size: 16.sp,
-                              color: PRIMARY_COLOR,
+                              color: primaryColor,
                             ),
                           ],
                         ),
@@ -410,7 +410,7 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                   padding: EdgeInsets.symmetric(horizontal: 8.w),
                   child: Row(
                     children: [
-                      const Icon(Icons.repeat, color: PRIMARY_COLOR),
+                      const Icon(Icons.repeat, color: primaryColor),
                       SizedBox(width: 10.w),
                       Text('Repetir', style: CustomTextStyle.rowButomText),
                       const Spacer(),
@@ -608,7 +608,7 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
                 fontSize: 16.sp,
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 16.sp, color: PRIMARY_COLOR),
+            Icon(Icons.arrow_forward_ios, size: 16.sp, color: primaryColor),
           ],
         ),
       ],
@@ -667,13 +667,13 @@ class _AddNotasViewState extends ConsumerState<AddNotasView> {
             textCapitalization: TextCapitalization.sentences,
             style: TextStyle(fontSize: 14.sp, color: textColor),
             decoration: InputDecoration(
-              prefixIcon: Icon(icon, color: PRIMARY_COLOR, size: 20.sp),
+              prefixIcon: Icon(icon, color: primaryColor, size: 20.sp),
               suffixIcon: onLocationTap == null
                   ? null
                   : IconButton(
                       tooltip: 'Buscar ubicación',
                       icon: const Icon(Icons.location_searching),
-                      color: PRIMARY_COLOR,
+                      color: primaryColor,
                       onPressed: onLocationTap,
                     ),
               hintText: hint,

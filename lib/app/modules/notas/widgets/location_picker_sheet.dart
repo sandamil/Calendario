@@ -408,7 +408,7 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         saved ? Icons.star_rounded : Icons.history_rounded,
-        color: saved ? Colors.amber.shade700 : PRIMARY_COLOR,
+        color: saved ? Colors.amber.shade700 : primaryColor,
       ),
       title: Text(location.name),
       subtitle: Text(

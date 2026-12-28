@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/views/widgets/category_filter_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -191,7 +191,7 @@ void main() {
   });
 
   group('filtro por categoría combinado con importantes', () {
-    var _orden = 0;
+    var orden = 0;
     Task t(
       String title, {
       bool important = false,
@@ -201,7 +201,7 @@ void main() {
       // (la lista ordena por próxima ocurrencia, más reciente primero).
       final start =
           DateTime(2026, 12, 22, 10).millisecondsSinceEpoch -
-          (_orden++) * 3600000;
+          (orden++) * 3600000;
       return Task(
         title: title,
         isImportant: important,

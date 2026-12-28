@@ -1,12 +1,12 @@
-import 'package:calendario2/app/data/local/calendarDatabase.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../config/theme/my_colors.dart';
-import '../../../../../config/util/hexColor.dart';
-import '../../../../data/model/cuadranteDay.dart';
+import '../../../../../config/util/hex_color.dart';
+import '../../../../data/model/cuadrante_day.dart';
 
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 
@@ -248,7 +248,7 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
                               ),
                               Icon(
                                 Icons.add_circle_rounded,
-                                color: PRIMARY_COLOR,
+                                color: primaryColor,
                                 size: 23.sp,
                               ),
                             ],
@@ -270,8 +270,8 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
               icon: const Icon(Icons.add_rounded),
               label: const Text('Crear turno'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: PRIMARY_COLOR,
-                side: BorderSide(color: PRIMARY_COLOR.withValues(alpha: .55)),
+                foregroundColor: primaryColor,
+                side: BorderSide(color: primaryColor.withValues(alpha: .55)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
                 ),

@@ -1,6 +1,6 @@
 import 'package:calendario2/app/data/platform_files.dart';
 
-import '../../../data/local/calendarDatabase.dart';
+import '../../../data/local/calendar_database.dart';
 import '../../../data/local/persistence_coordinator.dart';
 import '../../sync/services/supabase_sync_service.dart';
 import '../../sync/services/sync_events.dart';

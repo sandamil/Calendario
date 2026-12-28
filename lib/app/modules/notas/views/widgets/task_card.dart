@@ -1,10 +1,10 @@
 import 'package:calendario2/app/components/toast.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:calendario2/config/util/dateUtils.dart';
+import 'package:calendario2/config/util/date_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,8 +25,8 @@ class TaskCard extends ConsumerWidget {
   final Task noteData;
   final Function(Task noteData) onTapAction;
   final bool routeToNotas;
-  final selectedDay;
-  final focusedDay;
+  final DateTime? selectedDay;
+  final DateTime? focusedDay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,7 +46,7 @@ class TaskCard extends ConsumerWidget {
     );
     final accent = noteData.isImportant == true
         ? Colors.deepOrange
-        : PRIMARY_COLOR;
+        : primaryColor;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 5.h),
       child: Slidable(
@@ -58,7 +58,7 @@ class TaskCard extends ConsumerWidget {
             SlidableAction(
               label: 'Compartir',
               icon: Icons.share_rounded,
-              backgroundColor: PRIMARY_COLOR,
+              backgroundColor: primaryColor,
               foregroundColor: Colors.black,
               borderRadius: BorderRadius.circular(16.r),
               onPressed: (_) => SharePlus.instance.share(

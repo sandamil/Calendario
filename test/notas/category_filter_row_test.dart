@@ -1,4 +1,4 @@
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/views/widgets/category_filter_row.dart';
 import 'package:flutter/gestures.dart';

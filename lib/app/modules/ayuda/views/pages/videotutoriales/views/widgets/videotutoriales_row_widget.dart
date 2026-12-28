@@ -1,4 +1,4 @@
-import 'package:calendario2/app/modules/ayuda/views/pages/videotutoriales/views/widgets/youtubeThumbnail.dart';
+import 'package:calendario2/app/modules/ayuda/views/pages/videotutoriales/views/widgets/youtube_thumbnail.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 

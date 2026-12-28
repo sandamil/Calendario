@@ -1,4 +1,4 @@
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,3 @@
-
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,7 +57,7 @@ import 'package:material_ui/material_ui.dart';
 //                     width: Get.width - 20.w,
 //                     padding: EdgeInsets.symmetric(horizontal: 10.w),
 //                     decoration: BoxDecoration(
-//                       border: Border.all(color: PRIMARY_COLOR),
+//                       border: Border.all(color: primaryColor),
 //                       color: MyColors.backgroundColor,
 //                       borderRadius: BorderRadius.all(
 //                         Radius.circular(5.r),
@@ -343,7 +342,7 @@ import 'package:material_ui/material_ui.dart';
 //                                                       horizontal: 10.w),
 //                                                   decoration: BoxDecoration(
 //                                                     border: Border.all(
-//                                                         color: PRIMARY_COLOR),
+//                                                         color: primaryColor),
 //                                                     // color: theme.scaffoldBackgroundColor,
 //                                                     borderRadius:
 //                                                         BorderRadius.all(
@@ -496,7 +495,7 @@ class DrawTriangle extends CustomPainter {
     path.lineTo(0, size.height);
     path.lineTo(size.height, size.width);
     path.close();
-    canvas.drawPath(path, Paint()..color = PRIMARY_COLOR);
+    canvas.drawPath(path, Paint()..color = primaryColor);
   }
 
   @override

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/model/turnoType.dart';
+import '../data/model/turno_type.dart';
 import '../modules/boarding/views/boarding_view.dart';
 import '../modules/inicio/views/inicio_view.dart';
 import '../modules/home/views/home_view.dart';

@@ -1,6 +1,6 @@
 // ignore_for_file: unused_import, unnecessary_import, unnecessary_const
 
-import 'package:calendario2/config/util/hexColor.dart';
+import 'package:calendario2/config/util/hex_color.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 

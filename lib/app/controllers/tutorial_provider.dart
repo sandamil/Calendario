@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'tutorialController.dart';
+import 'tutorial_controller.dart';
 
 final tutorialControllerProvider = Provider<TutorialController>((ref) {
   return TutorialController();

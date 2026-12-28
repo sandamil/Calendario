@@ -1,4 +1,4 @@
-import 'package:calendario2/app/data/model/cuadranteDay.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
 import 'package:calendario2/app/modules/home/utils/shift_conflict_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';

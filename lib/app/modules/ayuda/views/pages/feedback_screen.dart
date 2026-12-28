@@ -66,7 +66,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Widget _header() {
     return Container(
       padding: EdgeInsets.only(left: 12.w, right: 12.w, top: 16.h),
-      // color: ACCENT_COLOR,
+      // color: accentColor,
       child: IntrinsicHeight(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -118,7 +118,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isEnable ? PRIMARY_COLOR : MyColors.disableBgColorBtn,
+                  color: isEnable ? primaryColor : MyColors.disableBgColorBtn,
                   borderRadius: BorderRadius.circular(5.r),
                 ),
                 child: Text(
@@ -175,7 +175,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             },
       child: Container(
         decoration: BoxDecoration(
-          color: isSelected ? PRIMARY_COLOR.withValues(alpha: 0.1) : null,
+          color: isSelected ? primaryColor.withValues(alpha: 0.1) : null,
           borderRadius: BorderRadius.circular(8.r),
         ),
         padding: EdgeInsets.only(
@@ -195,7 +195,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               _ => Icons.sentiment_very_satisfied,
             },
             semanticLabel: emoji,
-            color: PRIMARY_COLOR,
+            color: primaryColor,
             size: isSelected ? 40.sp : 32.sp,
           ),
         ),
@@ -223,7 +223,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               .withValues(alpha: 0.26)
               .withValues(alpha: 0.3),
         ),
-        // fillColor: ACCENT_COLOR,
+        // fillColor: accentColor,
         filled: true,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16.r),
@@ -236,7 +236,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16.r),
           borderSide: BorderSide(
-            color: PRIMARY_COLOR.withValues(alpha: .75),
+            color: primaryColor.withValues(alpha: .75),
             width: 1.2,
           ),
         ),
@@ -268,10 +268,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isEnable ? PRIMARY_COLOR : MyColors.disableBgColorBtn,
+                color: isEnable ? primaryColor : MyColors.disableBgColorBtn,
                 boxShadow: [
                   BoxShadow(
-                    color: PRIMARY_COLOR.withValues(alpha: 0.03),
+                    color: primaryColor.withValues(alpha: 0.03),
                     spreadRadius: 5,
                     blurRadius: 7,
                     offset: const Offset(0, 3), // changes position of shadow

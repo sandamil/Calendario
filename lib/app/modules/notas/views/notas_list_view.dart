@@ -9,8 +9,8 @@ import 'package:flutter/foundation.dart'
 import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
-import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/services/ics_service.dart';
@@ -25,7 +25,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'widgets/button_row_view.dart';
 import 'widgets/category_filter_row.dart';
-import 'widgets/taskCard.dart';
+import 'widgets/task_card.dart';
 
 class NotasListView extends ConsumerStatefulWidget {
   const NotasListView({super.key});
@@ -193,7 +193,7 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            icon: Icon(Icons.home, color: PRIMARY_COLOR, size: 26.sp),
+            icon: Icon(Icons.home, color: primaryColor, size: 26.sp),
             onPressed: () {
               ProviderScope.containerOf(
                 context,
@@ -273,7 +273,7 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18.r),
           ),
-          backgroundColor: PRIMARY_COLOR,
+          backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           onPressed: () => context.push('/add-notas'),
           label: Text(
@@ -307,12 +307,12 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
                           width: 68.w,
                           height: 68.w,
                           decoration: BoxDecoration(
-                            color: PRIMARY_COLOR.withValues(alpha: .14),
+                            color: primaryColor.withValues(alpha: .14),
                             borderRadius: BorderRadius.circular(22.r),
                           ),
                           child: Icon(
                             Icons.sticky_note_2_outlined,
-                            color: PRIMARY_COLOR,
+                            color: primaryColor,
                             size: 34.sp,
                           ),
                         ),

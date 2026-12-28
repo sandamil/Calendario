@@ -113,7 +113,7 @@ class _WikiScreenState extends State<WikiScreen> {
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
-                color: PRIMARY_COLOR,
+                color: primaryColor,
                 letterSpacing: .4,
               ),
             ),
@@ -233,7 +233,7 @@ class WikiEntryScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
-                color: PRIMARY_COLOR,
+                color: primaryColor,
               ),
             ),
             SizedBox(height: 8.h),
@@ -259,13 +259,13 @@ class WikiEntryScreen extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 11.r,
-                        backgroundColor: PRIMARY_COLOR.withValues(alpha: .15),
+                        backgroundColor: primaryColor.withValues(alpha: .15),
                         child: Text(
                           '${i + 1}',
                           style: TextStyle(
                             fontSize: 11.sp,
                             fontWeight: FontWeight.w800,
-                            color: PRIMARY_COLOR,
+                            color: primaryColor,
                           ),
                         ),
                       ),

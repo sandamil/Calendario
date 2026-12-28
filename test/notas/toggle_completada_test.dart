@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

@@ -10,9 +10,9 @@ import 'package:table_calendar/table_calendar.dart';
 import '../../../festivos/providers/festivos_provider.dart';
 import '../../../../../config/theme/my_colors.dart';
 import '../../../../../config/theme/my_fonts.dart';
-import '../../../../../config/util/hexColor.dart';
-import '../../../../data/model/cuadranteDay.dart';
-import '../../../../data/model/taskModel.dart';
+import '../../../../../config/util/hex_color.dart';
+import '../../../../data/model/cuadrante_day.dart';
+import '../../../../data/model/task_model.dart';
 import '../../../notas/services/recurrence_service.dart';
 
 class TableCalendarWidget extends ConsumerStatefulWidget {
@@ -484,9 +484,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                   child: Container(
                     decoration: BoxDecoration(
                       color: MyColors.menuCardBackground,
-                      // color: PRIMARY_COLOR_TRANSPARENTE,
+                      // color: primaryColorTransparente,
                       // border: Border.all(
-                      //     color: PRIMARY_COLOR_TRANSPARENTE, width: 1.h),
+                      //     color: primaryColorTransparente, width: 1.h),
                       borderRadius: BorderRadius.circular(3.r),
                     ),
                     height: 13.h,
@@ -548,12 +548,12 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
           height: double.maxFinite,
           decoration: BoxDecoration(
             color: isSelected
-                ? PRIMARY_COLOR.withValues(alpha: .20)
+                ? primaryColor.withValues(alpha: .20)
                 : MyColors.cellColor,
             border: Border.all(
               width: isSelected ? 2.w : 0.7.w,
               color: isSelected
-                  ? PRIMARY_COLOR
+                  ? primaryColor
                   : MyColors.borderCellColor.withAlpha(150),
             ),
             borderRadius: BorderRadius.circular(8.r),
@@ -566,7 +566,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                   day.day.toString(),
                   style: CustomTextStyle.numberCalendar.copyWith(
                     color: isSelected
-                        ? PRIMARY_COLOR
+                        ? primaryColor
                         : esFestivo
                         ? const Color(0xFFD32F2F)
                         : MyColors.cellTextColor,
@@ -596,12 +596,12 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: PRIMARY_COLOR.withValues(alpha: .20),
-            border: Border.all(color: PRIMARY_COLOR, width: 2.w),
+            color: primaryColor.withValues(alpha: .20),
+            border: Border.all(color: primaryColor, width: 2.w),
             borderRadius: BorderRadius.circular(8.r),
             boxShadow: [
               BoxShadow(
-                color: PRIMARY_COLOR.withValues(alpha: .12),
+                color: primaryColor.withValues(alpha: .12),
                 blurRadius: 5.r,
                 spreadRadius: 1.r,
               ),
@@ -614,7 +614,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
               style: CustomTextStyle.numberCalendar.copyWith(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
-                color: esFestivo ? const Color(0xFFD32F2F) : PRIMARY_COLOR,
+                color: esFestivo ? const Color(0xFFD32F2F) : primaryColor,
               ),
             ),
           ),
@@ -632,9 +632,9 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: PRIMARY_COLOR.withAlpha(28),
+            color: primaryColor.withAlpha(28),
             // backgroundBlendMode: dayType == 'outside' ? BlendMode.modulate :  BlendMode.darken,
-            border: Border.all(color: PRIMARY_COLOR, width: 1.w),
+            border: Border.all(color: primaryColor, width: 1.w),
             borderRadius: BorderRadius.circular(8.r),
           ),
           child: Align(
@@ -646,7 +646,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                 fontSize: 15.sp,
                 fontWeight: FontWeight.bold,
                 // fontFamily: 'FiraCode',
-                color: esFestivo ? const Color(0xFFD32F2F) : PRIMARY_COLOR,
+                color: esFestivo ? const Color(0xFFD32F2F) : primaryColor,
               ),
             ),
           ),

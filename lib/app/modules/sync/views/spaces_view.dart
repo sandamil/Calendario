@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/spaces.dart';
-import '../../../data/local/calendarDatabase.dart';
-import '../../../data/local/taskDatabase.dart';
+import '../../../data/local/calendar_database.dart';
+import '../../../data/local/task_database.dart';
 
 const colors = [
   '#9672EF',

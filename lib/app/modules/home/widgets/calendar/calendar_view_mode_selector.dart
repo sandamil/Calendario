@@ -28,7 +28,6 @@ class CalendarViewModeSelector extends ConsumerWidget {
         child: OutlinedButton(
           onPressed: () =>
               ref.read(calendarViewModeProvider.notifier).setMode(next),
-          child: Text(label, maxLines: 1),
           style: OutlinedButton.styleFrom(
             foregroundColor: theme.colorScheme.primary,
             backgroundColor: theme.colorScheme.primary.withValues(alpha: .10),
@@ -45,6 +44,7 @@ class CalendarViewModeSelector extends ConsumerWidget {
               borderRadius: BorderRadius.circular(10.r),
             ),
           ),
+          child: Text(label, maxLines: 1),
         ),
       ),
     );

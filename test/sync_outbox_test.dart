@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:calendario2/app/data/local/calendarDatabase.dart';
-import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/cuadranteDay.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

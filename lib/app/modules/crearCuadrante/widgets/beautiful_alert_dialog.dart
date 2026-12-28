@@ -16,12 +16,14 @@ class BeautifulAlertDialog extends StatelessWidget {
           padding: const EdgeInsets.only(right: 16.0),
           height: 250.h,
           decoration: BoxDecoration(
-              color: MyColors.backgroundColor,
-              borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(100.r),
-                  bottomLeft: Radius.circular(100.r),
-                  topRight: Radius.circular(10.r),
-                  bottomRight: Radius.circular(10.r))),
+            color: MyColors.backgroundColor,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(100.r),
+              bottomLeft: Radius.circular(100.r),
+              topRight: Radius.circular(10.r),
+              bottomRight: Radius.circular(10.r),
+            ),
+          ),
           child: Row(
             children: <Widget>[
               SizedBox(width: 20.w),
@@ -40,11 +42,14 @@ class BeautifulAlertDialog extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text("Atención ‼️",
-                        style: TextStyle(
-                            color: Colors.red,
-                            fontSize: 25.sp,
-                            fontWeight: FontWeight.bold)),
+                    Text(
+                      "Atención ‼️",
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontSize: 25.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     SizedBox(height: 10.h),
                     Flexible(
                       child: Text(
@@ -61,7 +66,9 @@ class BeautifulAlertDialog extends StatelessWidget {
                             isOutline: true,
                             radius: 5.r,
                             textStyle: TextStyle(
-                                fontSize: 26.sp, fontWeight: FontWeight.bold),
+                              fontSize: 26.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
                             onTap: () {
                               Navigator.pop(context);
                             },
@@ -69,10 +76,10 @@ class BeautifulAlertDialog extends StatelessWidget {
                           ),
                         ),
                       ],
-                    )
+                    ),
                   ],
                 ),
-              )
+              ),
             ],
           ),
         ),

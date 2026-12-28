@@ -5,12 +5,12 @@ import '../../sync/services/sync_events.dart';
 
 import 'package:table_calendar/table_calendar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:calendario2/app/data/local/calendarDatabase.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
-import 'package:calendario2/app/data/model/cuadranteDay.dart';
-import 'package:calendario2/app/data/model/turnoType.dart';
-import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
+import 'package:calendario2/app/data/model/turno_type.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 
 int _turnosDayHashCode(DateTime key) {
   return key.day * 1000000 + key.month * 10000 + key.year;

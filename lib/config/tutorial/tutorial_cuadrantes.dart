@@ -1,10 +1,10 @@
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:calendario2/widgets/customText.dart';
+import 'package:calendario2/widgets/custom_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
-// import 'package:tutorial_coach_mark/animated_focus_light.dart';
 
+// import 'package:tutorial_coach_mark/animated_focus_light.dart';
 
 const _info =
     "Pulsa en este boton y seleccionas la fecha de inicio de tu Cuadrante o el primer dia que quieres marcar en el calendario";
@@ -27,12 +27,16 @@ const _info8 =
 const _info9 =
     'Cuando la secuencia esté lista, pulsa este botón para guardar el cuadrante: se marcará en el calendario desde la fecha de inicio hasta la de fin, repitiéndose automáticamente.';
 
-
 class ListTargetCuadrantes {
   ListTargetCuadrantes();
 
-
-  List<TargetFocus> createTargets(keyButton, keyButton2, keyButton3,keyButton4,keyButton5) {
+  List<TargetFocus> createTargets(
+    GlobalKey? keyButton,
+    GlobalKey? keyButton2,
+    GlobalKey? keyButton3,
+    GlobalKey? keyButton4,
+    GlobalKey? keyButton5,
+  ) {
     List<TargetFocus> targets = [];
     targets.add(
       TargetFocus(
@@ -45,9 +49,7 @@ class ListTargetCuadrantes {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                SizedBox(
-                  height: 2.h,
-                ),
+                SizedBox(height: 2.h),
                 Padding(
                   padding: EdgeInsets.all(1.h),
                   child: Text(
@@ -65,9 +67,7 @@ class ListTargetCuadrantes {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      SizedBox(
-                        height: 2.h,
-                      ),
+                      SizedBox(height: 2.h),
                       CustomTextWidget(
                         data: _info,
                         // style: GoogleFonts.lato(),
@@ -85,67 +85,66 @@ class ListTargetCuadrantes {
         shape: ShapeLightFocus.RRect,
       ),
     );
-    targets.add(TargetFocus(
-      identify: "Target 2",
-      keyTarget: keyButton2,
-      contents: [
-        TargetContent(
-          align: ContentAlign.bottom,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              SizedBox(
-                height: 2.h,
-              ),
-              Padding(
-                padding: EdgeInsets.all(1.h),
-                child: Text(
-                  "Fin de Cuadrante",
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.90),
-                    fontSize: 26.sp,
-                    fontWeight: FontWeight.bold,
+    targets.add(
+      TargetFocus(
+        identify: "Target 2",
+        keyTarget: keyButton2,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                SizedBox(height: 2.h),
+                Padding(
+                  padding: EdgeInsets.all(1.h),
+                  child: Text(
+                    "Fin de Cuadrante",
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.90),
+                      fontSize: 26.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(2.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    SizedBox(
-                      height: 2.h,
-                    ),
-                    CustomTextWidget(
-                      data: _info2,
-                      // style: GoogleFonts.lato(),
-                      color: Colors.white,
-                      textAlign: TextAlign.center,
-                      fontSize: 20.sp,
-                    ),
-                    CustomTextWidget(
-                      data: _info3,
-                      // style: GoogleFonts.lato(),
-                      color: Colors.white,
-                      textAlign: TextAlign.center,
-                      fontSize: 20.sp,
-                    ),
-                  ],
+                Padding(
+                  padding: EdgeInsets.all(2.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      SizedBox(height: 2.h),
+                      CustomTextWidget(
+                        data: _info2,
+                        // style: GoogleFonts.lato(),
+                        color: Colors.white,
+                        textAlign: TextAlign.center,
+                        fontSize: 20.sp,
+                      ),
+                      CustomTextWidget(
+                        data: _info3,
+                        // style: GoogleFonts.lato(),
+                        color: Colors.white,
+                        textAlign: TextAlign.center,
+                        fontSize: 20.sp,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-      shape: ShapeLightFocus.RRect,
-    ));
-    targets.add(TargetFocus(
-      identify: "Target 3",
-      keyTarget: keyButton3,
-      contents: [
-        TargetContent(
+        ],
+        shape: ShapeLightFocus.RRect,
+      ),
+    );
+    targets.add(
+      TargetFocus(
+        identify: "Target 3",
+        keyTarget: keyButton3,
+        contents: [
+          TargetContent(
             align: ContentAlign.bottom,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -178,8 +177,9 @@ class ListTargetCuadrantes {
                   fontSize: 20.sp,
                 ),
               ],
-            )),
-        TargetContent(
+            ),
+          ),
+          TargetContent(
             align: ContentAlign.top,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -189,7 +189,7 @@ class ListTargetCuadrantes {
                   "Recomendación",
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: ACCENT_COLOR,
+                    color: accentColor,
                     fontSize: 26.sp,
                   ),
                   textAlign: TextAlign.start,
@@ -197,24 +197,26 @@ class ListTargetCuadrantes {
                 Padding(
                   padding: const EdgeInsets.only(top: 0.0),
                   child: CustomTextWidget(
-                    data:
-                        "Si creas un cuadrante para tu turno de trabajo, pon la fecha de inicio el dia que empiezas el ciclo o los turnos, no dejes la de hoy",
+                    data: "Si creas un cuadrante para tu turno de trabajo, pon la fecha de inicio el dia que empiezas el ciclo o los turnos, no dejes la de hoy",
                     // style: GoogleFonts.lato(),
                     color: Colors.white,
                     textAlign: TextAlign.center,
                     fontSize: 20.sp,
                   ),
-                )
+                ),
               ],
-            ))
-      ],
-      shape: ShapeLightFocus.RRect,
-    ));
-    targets.add(TargetFocus(
-      identify: "Target 4",
-      keyTarget: keyButton4,
-      contents: [
-        TargetContent(
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.RRect,
+      ),
+    );
+    targets.add(
+      TargetFocus(
+        identify: "Target 4",
+        keyTarget: keyButton4,
+        contents: [
+          TargetContent(
             align: ContentAlign.top,
             child: Container(
               padding: EdgeInsets.only(top: 10.h),
@@ -225,8 +227,11 @@ class ListTargetCuadrantes {
                     Row(
                       children: <Widget>[
                         Padding(
-                          padding:
-                              EdgeInsets.only(top: 50.h, left: 2.w, right: 2.w),
+                          padding: EdgeInsets.only(
+                            top: 50.h,
+                            left: 2.w,
+                            right: 2.w,
+                          ),
                           child: Image.asset(
                             'assets/images/cuadranteTuto.png',
                             fit: BoxFit.fill,
@@ -262,9 +267,7 @@ class ListTargetCuadrantes {
                         ),
                       ],
                     ),
-                    const SizedBox(
-                      height: 10,
-                    ),
+                    const SizedBox(height: 10),
                     Padding(
                       padding: const EdgeInsets.only(top: 8.0),
                       child: Text(
@@ -287,85 +290,85 @@ class ListTargetCuadrantes {
                   ],
                 ),
               ),
-            ))
-      ],
-      shape: ShapeLightFocus.Circle,
-    ));
-    targets.add(TargetFocus(
-      identify: "Target 5",
-      keyTarget: keyButton5,
-      contents: [
-        TargetContent(
-          align: ContentAlign.left,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              const SizedBox(
-                height: 25,
-              ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Text(
-                  "Publicar Cuadrante",
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.90),
-                    fontSize: 26.sp,
-                    fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.Circle,
+      ),
+    );
+    targets.add(
+      TargetFocus(
+        identify: "Target 5",
+        keyTarget: keyButton5,
+        contents: [
+          TargetContent(
+            align: ContentAlign.left,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                const SizedBox(height: 25),
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    "Publicar Cuadrante",
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.90),
+                      fontSize: 26.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
+                ),
+                CustomTextWidget(
+                  data: _info8,
+                  // style: GoogleFonts.lato(),
+                  color: Colors.white,
                   textAlign: TextAlign.center,
+                  fontSize: 20.sp,
                 ),
-              ),
-              CustomTextWidget(
-                data: _info8,
-                // style: GoogleFonts.lato(),
-                color: Colors.white,
-                textAlign: TextAlign.center,
-                fontSize: 20.sp,
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        TargetContent(
-          align: ContentAlign.bottom,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: 100.0),
-                child: Column(
-                  children: <Widget>[
-                    Text(
-                      "Resultado",
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.90),
-                        fontSize: 26.sp,
-                        fontWeight: FontWeight.bold,
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 100.0),
+                  child: Column(
+                    children: <Widget>[
+                      Text(
+                        "Resultado",
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.90),
+                          fontSize: 26.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                    CustomTextWidget(
-                      data: _info9,
-                      // style: GoogleFonts.lato(),
-                      color: Colors.white,
-                      textAlign: TextAlign.center,
-                      fontSize: 20.sp,
-                    ),
-                    Padding(
-                      padding: EdgeInsets.only(top: 8.h),
-                      child: Image.asset(
-                        'assets/images/mesTuto.png',
+                      CustomTextWidget(
+                        data: _info9,
+                        // style: GoogleFonts.lato(),
+                        color: Colors.white,
+                        textAlign: TextAlign.center,
+                        fontSize: 20.sp,
                       ),
-                    ),
-                  ],
+                      Padding(
+                        padding: EdgeInsets.only(top: 8.h),
+                        child: Image.asset('assets/images/mesTuto.png'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-      shape: ShapeLightFocus.Circle,
-    ));
+        ],
+        shape: ShapeLightFocus.Circle,
+      ),
+    );
     return targets;
   }
 }

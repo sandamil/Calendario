@@ -1,4 +1,4 @@
-import '../../../data/model/taskModel.dart';
+import '../../../data/model/task_model.dart';
 
 /// Expansión de ocurrencias para notas recurrentes (sin RRULE completo):
 /// '', daily, weekly, monthly, yearly. Cada ocurrencia es una copia de la

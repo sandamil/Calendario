@@ -1,9 +1,9 @@
-import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/config/util/constant.dart';
-import 'package:calendario2/config/util/dateUtils.dart';
+import 'package:calendario2/config/util/date_utils.dart';
 import 'package:calendario2/app/modules/notas/services/notificaciones_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:calendario2/app/modules/notas/services/location_service.dart';

@@ -13,18 +13,18 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../../config/theme/my_colors.dart';
-import '../../../../../config/util/hexColor.dart';
-import '../../../../data/local/calendarDatabase.dart';
-import '../../../../data/model/cuadranteDay.dart';
-import '../../../../data/model/taskModel.dart';
+import '../../../../../config/util/hex_color.dart';
+import '../../../../data/local/calendar_database.dart';
+import '../../../../data/model/cuadrante_day.dart';
+import '../../../../data/model/task_model.dart';
 import '../../../notas/services/recurrence_service.dart';
-import '../../../notas/views/widgets/taskCard.dart';
+import '../../../notas/views/widgets/task_card.dart';
 import '../../../tiempo/providers/weather_provider.dart';
 import '../../../tiempo/services/weather_service.dart';
 import '../../providers/calendar_providers.dart';
 import '../../utils/shift_conflict_dialog.dart';
 import 'calendar_shift_editor_sheet.dart';
-import 'dialog_addTurnosTo_calendar.dart';
+import 'dialog_add_turnos_to_calendar.dart';
 
 class CalendarAgendaView extends ConsumerWidget {
   const CalendarAgendaView({
@@ -841,7 +841,7 @@ class _AgendaSectionHeader extends StatelessWidget {
           style: TextStyle(
             fontSize: 10.sp,
             fontWeight: FontWeight.w800,
-            color: PRIMARY_COLOR,
+            color: primaryColor,
           ),
         ),
       ],

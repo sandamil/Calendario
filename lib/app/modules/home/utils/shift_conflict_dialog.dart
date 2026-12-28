@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../components/ad_banner_slot.dart';
 
-import '../../../data/model/cuadranteDay.dart';
+import '../../../data/model/cuadrante_day.dart';
 import 'shift_time_utils.dart';
 
 Future<bool> confirmShiftConflicts(

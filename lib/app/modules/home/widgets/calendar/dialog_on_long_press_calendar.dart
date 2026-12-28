@@ -10,9 +10,9 @@ import '../../../../components/ad_banner_slot.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../config/theme/my_colors.dart';
-import '../../../../data/model/cuadranteDay.dart';
-import 'dialog_addTurnosTo_calendar.dart';
-import 'turnos_notas_onHomeDialog.dart';
+import '../../../../data/model/cuadrante_day.dart';
+import 'dialog_add_turnos_to_calendar.dart';
+import 'turnos_notas_on_home_dialog.dart';
 
 class CalendarDaySheet extends ConsumerWidget {
   const CalendarDaySheet({
@@ -95,7 +95,7 @@ class CalendarDaySheet extends ConsumerWidget {
         leading: TextButton(
           onPressed: () => noteKey.currentState?.save(),
           style: TextButton.styleFrom(
-            foregroundColor: PRIMARY_COLOR,
+            foregroundColor: primaryColor,
             textStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             minimumSize: Size(0, 34.h),
@@ -150,7 +150,7 @@ class CalendarDaySheet extends ConsumerWidget {
                               width: 42.w,
                               height: 42.w,
                               decoration: BoxDecoration(
-                                color: PRIMARY_COLOR.withValues(alpha: .11),
+                                color: primaryColor.withValues(alpha: .11),
                                 borderRadius: BorderRadius.circular(13.r),
                               ),
                               alignment: Alignment.center,
@@ -161,7 +161,7 @@ class CalendarDaySheet extends ConsumerWidget {
                                   fontWeight: FontWeight.w800,
                                   color: festivoNombres.isNotEmpty
                                       ? const Color(0xFFD32F2F)
-                                      : PRIMARY_COLOR,
+                                      : primaryColor,
                                 ),
                               ),
                             ),
@@ -339,7 +339,7 @@ class _ActionTile extends StatelessWidget {
           padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
           child: Column(
             children: [
-              Icon(icon, color: PRIMARY_COLOR, size: 24.sp),
+              Icon(icon, color: primaryColor, size: 24.sp),
               SizedBox(height: 5.h),
               Text(
                 title,
@@ -410,12 +410,12 @@ class _CalendarSheetFrame extends StatelessWidget {
                                   ? const SizedBox.shrink()
                                   : CircleAvatar(
                                       radius: 20.r,
-                                      backgroundColor: PRIMARY_COLOR.withValues(
+                                      backgroundColor: primaryColor.withValues(
                                         alpha: .12,
                                       ),
                                       child: Icon(
                                         icon,
-                                        color: PRIMARY_COLOR,
+                                        color: primaryColor,
                                         size: 21.sp,
                                       ),
                                     )),

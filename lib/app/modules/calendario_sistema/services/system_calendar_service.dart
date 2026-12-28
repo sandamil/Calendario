@@ -1,5 +1,5 @@
-import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';

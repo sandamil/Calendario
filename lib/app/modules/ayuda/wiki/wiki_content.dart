@@ -8,6 +8,7 @@
 /// Cada ficha: nombre, descripción, para qué sirve, pantalla, cómo
 /// acceder, pasos, ejemplos, opciones, limitaciones, relacionadas
 /// (ids de otras fichas) y palabras clave/sinónimos para el buscador.
+library;
 
 String normalizeWikiText(String input) {
   const accents = {
@@ -758,7 +759,7 @@ const wikiEntries = <WikiEntry>[
     subsection: 'Widgets',
     description:
         'Widgets del móvil en varios tamaños: Calendario (día, semana, '
-        'mes y redimensionable) y Notas (pequeño, mediano y grande).',
+        'mes y redimensionable) y Notas (pequeño, mediano, grande y redimensionable).',
     pantalla: 'Pantalla de inicio del teléfono',
     comoAcceder: 'Mantén pulsada la pantalla de inicio → Widgets → Calendario y elige tamaño.',
     pasos: [
@@ -768,10 +769,10 @@ const wikiEntries = <WikiEntry>[
     ],
     opciones: [
       'Los festivos se ven por el número en rojo y las notas por su punto.',
-      'El widget de calendario muestra el tiempo cacheado si está disponible.',
+      'Si hay espacio, el calendario muestra la última previsión guardada. En tamaños pequeños se da prioridad a los días, turnos y notas.',
     ],
     limitaciones: [
-      'Tras reinstalar la app hay que volver a colocar los widgets.',
+      'Si Android indica que no se puede cargar el widget tras actualizar, abre Calendario. Si sigue igual, quita solo el widget de la pantalla de inicio y vuelve a añadirlo. Tus datos se conservan.',
       'Se actualizan tras cambios locales, restauraciones y sincronización. Muestran la agenda local de Android.',
     ],
     relacionadas: ['calendario-principal', 'notas', 'tiempo'],

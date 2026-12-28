@@ -48,8 +48,9 @@ class AppBtn extends StatelessWidget {
     double? iconSize,
   }) : child = null,
        circular = false {
-    if (semanticLabel == null && text == null)
+    if (semanticLabel == null && text == null) {
       throw ('AppBtn.from must include either text or semanticLabel');
+    }
     this.semanticLabel = semanticLabel ?? text ?? '';
     _builder = (context) {
       if (text == null && icon == null) return const SizedBox.shrink();

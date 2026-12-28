@@ -6,8 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../data/local/calendarDatabase.dart';
-import '../../../data/local/taskDatabase.dart';
+import '../../../data/local/calendar_database.dart';
+import '../../../data/local/task_database.dart';
 import '../../notas/services/notificaciones_service.dart';
 import 'sync_events.dart';
 import 'sync_merge_engine.dart';

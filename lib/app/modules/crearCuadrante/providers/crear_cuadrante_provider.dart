@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/local/calendarDatabase.dart';
+import '../../../data/local/calendar_database.dart';
 import '../../../data/local/my_shared_pref.dart';
-import '../../../data/model/turnoType.dart';
+import '../../../data/model/turno_type.dart';
 import '../services/rotation_engine.dart';
 
 class CrearCuadranteState {

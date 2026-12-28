@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:calendario2/app/data/model/cuadranteDay.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
 import 'package:calendario2/app/modules/informes/services/shift_analytics.dart';
 
 CuadranteDay shift(

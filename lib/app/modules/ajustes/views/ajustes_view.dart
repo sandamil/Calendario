@@ -45,7 +45,7 @@ class AjustesView extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            icon: Icon(Icons.home, color: PRIMARY_COLOR, size: 26.sp),
+            icon: Icon(Icons.home, color: primaryColor, size: 26.sp),
             onPressed: () => _goHome(context, ref),
           ),
           centerTitle: false,

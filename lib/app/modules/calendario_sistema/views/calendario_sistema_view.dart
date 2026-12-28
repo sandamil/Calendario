@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/ayuda/wiki/wiki_screen.dart';
@@ -407,7 +407,7 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Calendario del sistema'),
-        foregroundColor: PRIMARY_COLOR,
+        foregroundColor: primaryColor,
         actions: [
           IconButton(
             tooltip: 'Cómo importar otros calendarios',

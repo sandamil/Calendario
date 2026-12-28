@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../data/model/cuadranteDay.dart';
+import '../../../data/model/cuadrante_day.dart';
 
 class SalarySettings {
   const SalarySettings({

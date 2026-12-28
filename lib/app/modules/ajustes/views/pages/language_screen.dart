@@ -56,7 +56,7 @@ class LanguageScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(18.r),
                     border: Border.all(
                       color: selected
-                          ? PRIMARY_COLOR.withValues(alpha: .75)
+                          ? primaryColor.withValues(alpha: .75)
                           : theme.colorScheme.outlineVariant.withValues(
                               alpha: .4,
                             ),
@@ -69,14 +69,14 @@ class LanguageScreen extends ConsumerWidget {
                         width: 40.w,
                         height: 40.w,
                         decoration: BoxDecoration(
-                          color: PRIMARY_COLOR.withValues(
+                          color: primaryColor.withValues(
                             alpha: selected ? .18 : .1,
                           ),
                           borderRadius: BorderRadius.circular(13.r),
                         ),
                         child: Icon(
                           Icons.language_rounded,
-                          color: PRIMARY_COLOR,
+                          color: primaryColor,
                           size: 21.sp,
                         ),
                       ),

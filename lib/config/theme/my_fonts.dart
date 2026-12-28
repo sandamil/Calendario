@@ -59,12 +59,12 @@ class CustomTextStyle {
     Color? color,
     FontWeight fontWeight = FontWeight.w400,
   }) {
-    color = color ?? PRIMARY_COLOR;
+    color = color ?? primaryColor;
     // return TextStyle(fontSize: fontSize, color: color);
     return TextStyle(
       fontFamily: 'Roboto',
       fontSize: 30.sp,
-      color: PRIMARY_COLOR,
+      color: primaryColor,
       fontWeight: FontWeight.w800,
     );
   }
@@ -78,13 +78,13 @@ class CustomTextStyle {
     fontFamily: 'Roboto',
     fontWeight: FontWeight.w900,
     fontSize: 50.w,
-    color: PRIMARY_COLOR,
+    color: primaryColor,
   );
   static TextStyle textCuadranteMenu = TextStyle(
     fontFamily: 'Roboto',
     fontWeight: FontWeight.w900,
     fontSize: 30.w,
-    color: PRIMARY_COLOR,
+    color: primaryColor,
   );
 
   static TextStyle get text => TextStyle(

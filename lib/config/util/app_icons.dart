@@ -8,18 +8,23 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String i = icon.name.toLowerCase().replaceAll('_', '-');
+    String i = icon.name.replaceAllMapped(
+      RegExp('[A-Z]'),
+      (match) => '-${match[0]!.toLowerCase()}',
+    );
     String path = 'assets/images/_common/icons/icon-$i.png';
     //print(path);
     return SizedBox(
       width: size,
       height: size,
       child: Center(
-        child: Image.asset(path,
-            width: size,
-            height: size,
-            color: color ?? const Color(0xFFF8ECE5),
-            filterQuality: FilterQuality.high),
+        child: Image.asset(
+          path,
+          width: size,
+          height: size,
+          color: color ?? const Color(0xFFF8ECE5),
+          filterQuality: FilterQuality.high,
+        ),
       ),
     );
   }
@@ -32,7 +37,7 @@ enum AppIcons {
   informacion,
   menu,
   prev,
-  telefono_alarma,
-  share_android,
-  share_ios
+  telefonoAlarma,
+  shareAndroid,
+  shareIos,
 }

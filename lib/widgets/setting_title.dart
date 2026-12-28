@@ -33,9 +33,9 @@ class SettingTile extends StatelessWidget {
                   width: 40.w,
                   height: 40.w,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: PRIMARY_COLOR.withValues(alpha: .13), borderRadius: BorderRadius.circular(13.r)),
+                  decoration: BoxDecoration(color: primaryColor.withValues(alpha: .13), borderRadius: BorderRadius.circular(13.r)),
                   child: IconTheme(
-                    data: IconThemeData(color: PRIMARY_COLOR, size: 21.sp),
+                    data: IconThemeData(color: primaryColor, size: 21.sp),
                     child: SizedBox(width: 25.w, height: 25.w, child: FittedBox(child: icon ?? const SizedBox.shrink())),
                   ),
                 ),

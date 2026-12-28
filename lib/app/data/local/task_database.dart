@@ -15,7 +15,7 @@ import 'persistence_coordinator.dart';
 import '../../modules/sync/services/sync_identity.dart';
 import '../../modules/sync/services/sync_events.dart';
 
-import '../model/taskModel.dart';
+import '../model/task_model.dart';
 
 class NotasDB {
   static final NotasDB instance = NotasDB._();

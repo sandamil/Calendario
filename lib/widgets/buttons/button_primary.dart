@@ -57,7 +57,7 @@ class ButtonPrimary extends StatelessWidget {
                 borderRadius: BorderRadius.circular(
                   isLoading ? 24.w : radius ?? Insets.xl,
                 ),
-                color: enabled ? color ?? PRIMARY_COLOR : Colors.transparent,
+                color: enabled ? color ?? primaryColor : Colors.transparent,
                 border: Border.all(color: outlineColor ?? Colors.white),
               )
             : BoxDecoration(
@@ -65,8 +65,8 @@ class ButtonPrimary extends StatelessWidget {
                   isLoading ? 24.w : radius ?? Insets.xl,
                 ),
                 color: enabled
-                    ? color ?? PRIMARY_COLOR
-                    : PRIMARY_COLOR_TRANSPARENTE,
+                    ? color ?? primaryColor
+                    : primaryColorTransparente,
               ),
         child: Align(
           child: Material(

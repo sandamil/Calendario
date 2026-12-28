@@ -7,7 +7,7 @@ import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart
 import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
-import 'package:calendario2/config/util/dateUtils.dart';
+import 'package:calendario2/config/util/date_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,13 +99,13 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
             textCapitalization: TextCapitalization.sentences,
             style: TextStyle(fontSize: 14.sp, color: textColor),
             decoration: InputDecoration(
-              prefixIcon: Icon(icon, color: PRIMARY_COLOR, size: 20.sp),
+              prefixIcon: Icon(icon, color: primaryColor, size: 20.sp),
               suffixIcon: onLocationTap == null
                   ? null
                   : IconButton(
                       tooltip: 'Buscar ubicación',
                       icon: const Icon(Icons.location_searching),
-                      color: PRIMARY_COLOR,
+                      color: primaryColor,
                       onPressed: onLocationTap,
                     ),
               hintText: hint,
@@ -141,7 +141,7 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                 fontSize: 16.sp,
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 16.sp, color: PRIMARY_COLOR),
+            Icon(Icons.arrow_forward_ios, size: 16.sp, color: primaryColor),
           ],
         ),
       ],
@@ -203,7 +203,7 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                 state.notificationMode == 'alarma'
                     ? Icons.alarm_rounded
                     : Icons.notifications_outlined,
-                color: PRIMARY_COLOR,
+                color: primaryColor,
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -270,12 +270,12 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
           softWrap: false,
         ),
         leading: IconButton(
-          icon: Icon(Icons.clear, color: PRIMARY_COLOR, size: 26.sp),
+          icon: Icon(Icons.clear, color: primaryColor, size: 26.sp),
           onPressed: () => context.go('/notas'),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.check, color: PRIMARY_COLOR, size: 26.sp),
+            icon: Icon(Icons.check, color: primaryColor, size: 26.sp),
             padding: EdgeInsets.only(right: 3.w),
             onPressed: () async {
               await notifier.editNote(note);
@@ -450,7 +450,7 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.repeat, color: PRIMARY_COLOR),
+                        const Icon(Icons.repeat, color: primaryColor),
                         SizedBox(width: 10.w),
                         Expanded(
                           child: Text(
@@ -500,7 +500,7 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
                                 : Icons.outlined_flag,
                             color: state.isImportant
                                 ? Colors.red
-                                : PRIMARY_COLOR,
+                                : primaryColor,
                           ),
                           SizedBox(width: 10.w),
                           Expanded(

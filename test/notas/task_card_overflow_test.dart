@@ -1,6 +1,6 @@
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
-import 'package:calendario2/app/modules/notas/views/widgets/taskCard.dart';
+import 'package:calendario2/app/modules/notas/views/widgets/task_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';

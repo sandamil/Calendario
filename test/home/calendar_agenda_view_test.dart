@@ -1,5 +1,5 @@
-import 'package:calendario2/app/data/model/cuadranteDay.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/calendar_agenda_view.dart';
 import 'package:material_ui/material_ui.dart';

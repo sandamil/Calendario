@@ -1,4 +1,4 @@
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/providers/edit_nota_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

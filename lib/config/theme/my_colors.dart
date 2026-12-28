@@ -70,20 +70,16 @@ class MyColors {
   static Color get textDisable => MyTheme().getThemeIsLight
       ? const Color(0xffa2a2a2)
       : const Color(0xff676767);
-
-
 }
 
-
-
-const Color PRIMARY_COLOR = Color.fromRGBO(255, 152, 0, 1.0);
-const Color PRIMARY_COLOR_ICON_GREY = Color.fromRGBO(242, 242, 242, 1.0);
-const Color PRIMARY_COLOR_ICON_GREY_BLACK = Color.fromRGBO(102, 102, 102, 1.0);
-// const Color PRIMARY_COLOR = Colors.black;
-// const Color PRIMARY_COLOR = Color.fromRGBO(215, 129, 0, 1.0);
-const Color ACCENT_COLOR = Color(0xff005AFF);
-const Color PRIMARY_COLOR_TRANSPARENTE = Color.fromRGBO(255, 152, 0, 0.15);
-const Color PRIMARY_COLOR_DARK = Color.fromRGBO(215, 129, 0, 1.0);
+const Color primaryColor = Color.fromRGBO(255, 152, 0, 1.0);
+const Color primaryColorIconGrey = Color.fromRGBO(242, 242, 242, 1.0);
+const Color primaryColorIconGreyBlack = Color.fromRGBO(102, 102, 102, 1.0);
+// const Color primaryColor = Colors.black;
+// const Color primaryColor = Color.fromRGBO(215, 129, 0, 1.0);
+const Color accentColor = Color(0xff005AFF);
+const Color primaryColorTransparente = Color.fromRGBO(255, 152, 0, 0.15);
+const Color primaryColorDark = Color.fromRGBO(215, 129, 0, 1.0);
 
 const Color accent1 = Color(0xFFE4935D);
 const Color accent2 = Color(0xFFBEABA1);

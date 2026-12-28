@@ -202,8 +202,8 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
           dotsDecorator: const DotsDecorator(
             size: Size(10, 10),
             activeSize: Size(40, 10),
-            color: PRIMARY_COLOR_TRANSPARENTE,
-            activeColor: PRIMARY_COLOR,
+            color: primaryColorTransparente,
+            activeColor: primaryColor,
             activeShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(25)),
             ),
@@ -223,7 +223,7 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
             style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
           ),
           onDone: () {
-            AppStorage.write(key: APP_FIRST_TIME_OPEN, value: 'true');
+            AppStorage.write(key: appFirstTimeOpen, value: 'true');
             // calendarController.onInit();
             context.go('/home');
             // if (Provider.of<SettingsManager>(context, listen: false)

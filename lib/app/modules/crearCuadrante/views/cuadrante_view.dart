@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:calendario2/app/components/custom_dialog.dart';
-import 'package:calendario2/app/modules/crearCuadrante/widgets/beautifulAlertDialog.dart';
+import 'package:calendario2/app/modules/crearCuadrante/widgets/beautiful_alert_dialog.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +37,7 @@ class CrearCuadranteView extends ConsumerWidget {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           centerTitle: false,
           leading: IconButton(
-            icon: Icon(Icons.home, color: PRIMARY_COLOR, size: 26.sp),
+            icon: Icon(Icons.home, color: primaryColor, size: 26.sp),
             onPressed: () {
               ProviderScope.containerOf(
                 context,
@@ -68,7 +68,7 @@ class CrearCuadranteView extends ConsumerWidget {
           //           )
           //         : Icon(
           //             Icons.done_outline,
-          //             color: PRIMARY_COLOR.withValues(alpha: 0.4),
+          //             color: primaryColor.withValues(alpha: 0.4),
           //             size: 24.sp,
           //           ),
           //     key: controller.firstTime.value
@@ -79,7 +79,7 @@ class CrearCuadranteView extends ConsumerWidget {
         floatingActionButton: FloatingActionButton.extended(
           heroTag: 'crearCuadrante',
           elevation: 2,
-          backgroundColor: PRIMARY_COLOR,
+          backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18.r),
@@ -167,7 +167,7 @@ class CrearCuadranteView extends ConsumerWidget {
                         SizedBox(height: 15.h),
                         Consumer(
                           builder: (context, ref, child) {
-                            return Container(
+                            return SizedBox(
                               height: 200.h,
                               child: ListView.builder(
                                 physics: const BouncingScrollPhysics(),
@@ -251,9 +251,8 @@ class CrearCuadranteView extends ConsumerWidget {
                                                   );
                                                 },
                                                 style: IconButton.styleFrom(
-                                                  foregroundColor:
-                                                      PRIMARY_COLOR,
-                                                  backgroundColor: PRIMARY_COLOR
+                                                  foregroundColor: primaryColor,
+                                                  backgroundColor: primaryColor
                                                       .withValues(alpha: .10),
                                                   shape: RoundedRectangleBorder(
                                                     borderRadius:
@@ -334,7 +333,7 @@ class CrearCuadranteView extends ConsumerWidget {
     );
   }
 
-  alertDialog(BuildContext context) {
+  void alertDialog(BuildContext context) {
     showAnimatedDialog(
       animationType: DialogTransitionType.scale,
       curve: Curves.fastOutSlowIn,
@@ -347,7 +346,7 @@ class CrearCuadranteView extends ConsumerWidget {
     );
   }
 
-  showAlertLoadingDialog(BuildContext context) {
+  void showAlertLoadingDialog(BuildContext context) {
     Widget okButton = Consumer(
       builder: (context, ref, child) {
         return TextButton(

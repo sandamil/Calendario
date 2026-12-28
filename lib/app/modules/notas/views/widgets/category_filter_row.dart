@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,7 +101,7 @@ class CategoryFilterRow extends ConsumerWidget {
                     )
                   : null),
         selected: selected,
-        selectedColor: PRIMARY_COLOR.withValues(alpha: .25),
+        selectedColor: primaryColor.withValues(alpha: .25),
         labelStyle: TextStyle(
           fontSize: 12.sp,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

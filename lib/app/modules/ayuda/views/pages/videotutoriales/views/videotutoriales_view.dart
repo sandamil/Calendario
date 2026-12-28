@@ -31,7 +31,7 @@ class VideotutorialesView extends StatelessWidget {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new,
-            color: PRIMARY_COLOR,
+            color: primaryColor,
             size: 26.sp,
           ),
           onPressed: () {

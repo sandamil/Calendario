@@ -219,7 +219,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                 state.notificationMode == 'alarma'
                     ? Icons.alarm_rounded
                     : Icons.notifications_outlined,
-                color: PRIMARY_COLOR,
+                color: primaryColor,
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -306,7 +306,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                 child: Icon(
                   icon,
                   size: 20.sp,
-                  color: PRIMARY_COLOR.withValues(alpha: .9),
+                  color: primaryColor.withValues(alpha: .9),
                 ),
               ),
               SizedBox(width: 10.w),
@@ -339,7 +339,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                   tooltip: 'Buscar ubicación',
                   icon: Icon(
                     Icons.location_searching,
-                    color: PRIMARY_COLOR,
+                    color: primaryColor,
                     size: 20.sp,
                   ),
                   onPressed: onTrailingTap,
@@ -376,7 +376,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
         child: Row(
           children: [
-            Icon(icon, size: 20.sp, color: PRIMARY_COLOR),
+            Icon(icon, size: 20.sp, color: primaryColor),
             SizedBox(width: 9.w),
             Expanded(
               child: Column(
@@ -419,7 +419,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
           child: Row(
             children: [
-              Icon(icon, color: PRIMARY_COLOR),
+              Icon(icon, color: primaryColor),
               SizedBox(width: 10.w),
               Expanded(
                 child: Column(

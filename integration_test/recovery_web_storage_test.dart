@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:calendario2/app/data/local/calendarDatabase.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
 import 'package:calendario2/app/data/local/recovery_manifest_store_web.dart';
 import 'package:calendario2/app/data/local/recovery_service.dart';
-import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:sqflite/sqflite.dart';

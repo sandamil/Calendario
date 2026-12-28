@@ -1,14 +1,14 @@
 import '../../../sync/services/spaces.dart';
 
-import 'package:calendario2/config/util/dateUtils.dart';
+import 'package:calendario2/config/util/date_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../../../../../config/theme/my_colors.dart';
-import '../../../../../config/util/hexColor.dart';
+import '../../../../../config/util/hex_color.dart';
 import '../../../../components/custom_dialog.dart';
-import '../../../../data/local/calendarDatabase.dart';
+import '../../../../data/local/calendar_database.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
@@ -71,7 +71,7 @@ class _TurnosNotasOnHomeDialogState
             Icon(
               Icons.event_available_rounded,
               size: 28.sp,
-              color: PRIMARY_COLOR.withValues(alpha: .8),
+              color: primaryColor.withValues(alpha: .8),
             ),
             SizedBox(height: 6.h),
             Text(
@@ -238,7 +238,7 @@ class _TurnosNotasOnHomeDialogState
                               width: 34.w,
                               height: 34.w,
                               decoration: BoxDecoration(
-                                color: PRIMARY_COLOR.withValues(alpha: .12),
+                                color: primaryColor.withValues(alpha: .12),
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                               alignment: Alignment.center,
@@ -246,7 +246,7 @@ class _TurnosNotasOnHomeDialogState
                                 nota.isImportant == true
                                     ? Icons.star_rounded
                                     : Icons.notes_rounded,
-                                color: PRIMARY_COLOR,
+                                color: primaryColor,
                                 size: 18.sp,
                               ),
                             ),
@@ -285,7 +285,7 @@ class _TurnosNotasOnHomeDialogState
                                       start.formatDateTime24H,
                                       style: TextStyle(
                                         fontSize: 11.sp,
-                                        color: PRIMARY_COLOR,
+                                        color: primaryColor,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -344,14 +344,14 @@ class _SectionLabel extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.h),
           decoration: BoxDecoration(
-            color: PRIMARY_COLOR.withValues(alpha: .12),
+            color: primaryColor.withValues(alpha: .12),
             borderRadius: BorderRadius.circular(20.r),
           ),
           child: Text(
             '$count',
             style: TextStyle(
               fontSize: 10.sp,
-              color: PRIMARY_COLOR,
+              color: primaryColor,
               fontWeight: FontWeight.w700,
             ),
           ),

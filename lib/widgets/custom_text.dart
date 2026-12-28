@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 class CustomTextWidget extends StatelessWidget {
-  const CustomTextWidget({super.key,
+  const CustomTextWidget({
+    super.key,
     this.data,
     this.color,
     this.textAlign,
@@ -11,9 +12,6 @@ class CustomTextWidget extends StatelessWidget {
     this.textDirection,
     this.height,
     this.style,
-
-
-
   }) : assert(data != null);
 
   final String? data;
@@ -33,7 +31,7 @@ class CustomTextWidget extends StatelessWidget {
         height: height,
         child: Text(
           ' ',
-          style:  TextStyle(
+          style: TextStyle(
             color: color,
             fontWeight: fontWeight,
             fontSize: fontSize,
@@ -48,11 +46,11 @@ class CustomTextWidget extends StatelessWidget {
         height: height,
         child: Text(
           data!,
-          style:  TextStyle(
-              color: color,
-              fontWeight: fontWeight,
-              fontSize: fontSize,
-              ),
+          style: TextStyle(
+            color: color,
+            fontWeight: fontWeight,
+            fontSize: fontSize,
+          ),
           maxLines: maxLines,
           textDirection: textDirection,
           textAlign: textAlign,
@@ -61,4 +59,3 @@ class CustomTextWidget extends StatelessWidget {
     }
   }
 }
-

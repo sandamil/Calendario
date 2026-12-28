@@ -1,12 +1,12 @@
-import '../../../../../data/local/taskDatabase.dart';
+import '../../../../../data/local/task_database.dart';
 import '../../../services/notificaciones_service.dart';
 
 import 'package:calendario2/app/components/toast.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
-import 'package:calendario2/config/util/dateUtils.dart';
+import 'package:calendario2/config/util/date_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -201,7 +201,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
         children: [
           Row(
             children: [
-              Icon(Icons.schedule_rounded, color: PRIMARY_COLOR, size: 21.sp),
+              Icon(Icons.schedule_rounded, color: primaryColor, size: 21.sp),
               SizedBox(width: 10.w),
               Expanded(
                 child: Column(
@@ -236,7 +236,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
             children: [
               Icon(
                 Icons.event_available_rounded,
-                color: PRIMARY_COLOR,
+                color: primaryColor,
                 size: 21.sp,
               ),
               SizedBox(width: 10.w),
@@ -275,7 +275,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
         children: [
           Icon(
             important ? Icons.flag_rounded : Icons.outlined_flag,
-            color: important ? Colors.red : PRIMARY_COLOR,
+            color: important ? Colors.red : primaryColor,
             size: 21.sp,
           ),
           SizedBox(width: 10.w),
@@ -346,7 +346,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
           overflow: TextOverflow.visible,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: PRIMARY_COLOR, size: 24.sp),
+          icon: Icon(Icons.arrow_back_ios, color: primaryColor, size: 24.sp),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
@@ -355,7 +355,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
             icon: Icon(
               important ? Icons.flag_rounded : Icons.outlined_flag,
               size: 24.sp,
-              color: important ? Colors.red : PRIMARY_COLOR,
+              color: important ? Colors.red : primaryColor,
             ),
             onPressed: _toggleImportant,
           ),
@@ -363,19 +363,19 @@ class _NotasViewState extends ConsumerState<NotasView> {
             tooltip: 'Eliminar nota',
             icon: Icon(
               Icons.delete_outline_rounded,
-              color: PRIMARY_COLOR,
+              color: primaryColor,
               size: 24.sp,
             ),
             onPressed: _deleteNote,
           ),
           IconButton(
             tooltip: 'Compartir nota',
-            icon: Icon(Icons.share_outlined, color: PRIMARY_COLOR, size: 24.sp),
+            icon: Icon(Icons.share_outlined, color: primaryColor, size: 24.sp),
             onPressed: _shareNote,
           ),
           IconButton(
             tooltip: 'Editar nota',
-            icon: Icon(Icons.edit_outlined, color: PRIMARY_COLOR, size: 24.sp),
+            icon: Icon(Icons.edit_outlined, color: primaryColor, size: 24.sp),
             onPressed: _editNote,
           ),
         ],
@@ -416,7 +416,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
                       children: [
                         Icon(
                           Icons.location_on_outlined,
-                          color: PRIMARY_COLOR,
+                          color: primaryColor,
                           size: 21.sp,
                         ),
                         SizedBox(width: 10.w),
@@ -453,7 +453,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
                         if (_note.site != null && _note.site!.trim().isNotEmpty)
                           Icon(
                             Icons.open_in_new_rounded,
-                            color: PRIMARY_COLOR,
+                            color: primaryColor,
                             size: 19.sp,
                           ),
                       ],

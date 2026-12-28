@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'package:calendario2/widgets/customText.dart';
+import 'package:calendario2/widgets/custom_text.dart';
 
 const _info = "Pantalla Notas";
 const _info2 =
@@ -24,13 +24,15 @@ const _info8 =
 const _info9 =
     "Este tutorial solo se vera de forma automática la primera vez que abres esta pantalla tras la instalación de la app.";
 
-
-
 class ListTargetTask {
   ListTargetTask();
 
   List<TargetFocus> createTargets(
-      keyButton10, keyButton11, keyButton12, keyNotasListAyuda) {
+    GlobalKey? keyButton10,
+    GlobalKey? keyButton11,
+    GlobalKey? keyButton12,
+    GlobalKey? keyNotasListAyuda,
+  ) {
     List<TargetFocus> targets = [];
     targets.add(
       TargetFocus(
@@ -43,12 +45,8 @@ class ListTargetTask {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Image.asset(
-                  AppAsset.imageTutorial('Notas1.png'),
-                ),
-                SizedBox(
-                  height: 2.h,
-                ),
+                Image.asset(AppAsset.imageTutorial('Notas1.png')),
+                SizedBox(height: 2.h),
                 Padding(
                   padding: EdgeInsets.all(1.h),
                   child: Text(
@@ -66,9 +64,7 @@ class ListTargetTask {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      SizedBox(
-                        height: 2.h,
-                      ),
+                      SizedBox(height: 2.h),
                       CustomTextWidget(
                         data: _info2,
                         // style: GoogleFonts.lato(),
@@ -86,60 +82,59 @@ class ListTargetTask {
         shape: ShapeLightFocus.RRect,
       ),
     );
-    targets.add(TargetFocus(
-      identify: "Target 11",
-      keyTarget: keyButton11,
-      contents: [
-        TargetContent(
-          align: ContentAlign.bottom,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              SizedBox(
-                height: 2.h,
-              ),
-              Padding(
-                padding: EdgeInsets.all(1.h),
-                child: Text(
-                  _info3,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.90),
-                    fontSize: 26.sp,
-                    fontWeight: FontWeight.bold,
+    targets.add(
+      TargetFocus(
+        identify: "Target 11",
+        keyTarget: keyButton11,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                SizedBox(height: 2.h),
+                Padding(
+                  padding: EdgeInsets.all(1.h),
+                  child: Text(
+                    _info3,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.90),
+                      fontSize: 26.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(2.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    SizedBox(
-                      height: 2.h,
-                    ),
-                    CustomTextWidget(
-                      data: _info4,
-                      // style: GoogleFonts.lato(),
-                      color: Colors.white,
-                      textAlign: TextAlign.center,
-                      fontSize: 20.sp,
-                    ),
-                  ],
+                Padding(
+                  padding: EdgeInsets.all(2.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      SizedBox(height: 2.h),
+                      CustomTextWidget(
+                        data: _info4,
+                        // style: GoogleFonts.lato(),
+                        color: Colors.white,
+                        textAlign: TextAlign.center,
+                        fontSize: 20.sp,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-      shape: ShapeLightFocus.RRect,
-    ));
-    targets.add(TargetFocus(
-      identify: "Target 12",
-      keyTarget: keyButton12,
-      contents: [
-        TargetContent(
+        ],
+        shape: ShapeLightFocus.RRect,
+      ),
+    );
+    targets.add(
+      TargetFocus(
+        identify: "Target 12",
+        keyTarget: keyButton12,
+        contents: [
+          TargetContent(
             align: ContentAlign.bottom,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -165,16 +160,19 @@ class ListTargetTask {
                   ),
                 ),
               ],
-            )),
-      ],
-      shape: ShapeLightFocus.RRect,
-    ));
-    targets.add(TargetFocus(
-      identify: "Target NotasListAyuda",
-      keyTarget: keyNotasListAyuda,
-      shape: ShapeLightFocus.Circle,
-      contents: [
-        TargetContent(
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.RRect,
+      ),
+    );
+    targets.add(
+      TargetFocus(
+        identify: "Target NotasListAyuda",
+        keyTarget: keyNotasListAyuda,
+        shape: ShapeLightFocus.Circle,
+        contents: [
+          TargetContent(
             align: ContentAlign.left,
             child: Container(
               padding: EdgeInsets.only(top: 26.h),
@@ -187,37 +185,37 @@ class ListTargetTask {
                 ),
                 textAlign: TextAlign.center,
               ),
-            )),
-        TargetContent(
-          align: ContentAlign.bottom,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              const SizedBox(
-                height: 25,
-              ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: CustomTextWidget(
-                  data: _info8,
+            ),
+          ),
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                const SizedBox(height: 25),
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: CustomTextWidget(
+                    data: _info8,
+                    color: Colors.white,
+                    textAlign: TextAlign.center,
+                    fontSize: 20.sp,
+                  ),
+                ),
+                CustomTextWidget(
+                  data: _info9,
+                  style: const TextStyle(),
                   color: Colors.white,
                   textAlign: TextAlign.center,
                   fontSize: 20.sp,
                 ),
-              ),
-              CustomTextWidget(
-                data: _info9,
-                style: const TextStyle(),
-                color: Colors.white,
-                textAlign: TextAlign.center,
-                fontSize: 20.sp,
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    ));
+        ],
+      ),
+    );
 
     return targets;
   }

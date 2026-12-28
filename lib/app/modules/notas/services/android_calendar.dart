@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../data/local/calendarDatabase.dart';
-import '../../../data/local/taskDatabase.dart';
+import '../../../data/local/calendar_database.dart';
+import '../../../data/local/task_database.dart';
 import '../../sync/services/sync_events.dart';
 import '../../ajustes/views/pages/util/notifications/notifications.dart';
 import 'notificaciones_service.dart';

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/data/local/my_shared_pref.dart';
 
 import 'dark_theme_colors.dart';
@@ -7,7 +8,7 @@ import 'my_colors.dart';
 import 'my_styles.dart';
 
 class MyTheme {
-  static getThemeData({required bool isLight}) {
+  static ThemeData getThemeData({required bool isLight}) {
     return ThemeData(
       useMaterial3: true,
       cardTheme: CardThemeData(
@@ -22,7 +23,9 @@ class MyTheme {
         surfaceTintColor: Colors.transparent,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: isLight ? LightThemeColors.cardColor : DarkThemeColors.cardColor,
+        backgroundColor: isLight
+            ? LightThemeColors.cardColor
+            : DarkThemeColors.cardColor,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
@@ -35,13 +38,17 @@ class MyTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
       ),
@@ -59,8 +66,9 @@ class MyTheme {
       // color contrast (if the theme is dark text should be white for example)
       brightness: isLight ? Brightness.light : Brightness.dark,
       // card widget background color
-      cardColor:
-          isLight ? LightThemeColors.cardColor : DarkThemeColors.cardColor,
+      cardColor: isLight
+          ? LightThemeColors.cardColor
+          : DarkThemeColors.cardColor,
 
       // divider color
       dividerColor: isLight
@@ -68,15 +76,14 @@ class MyTheme {
           : DarkThemeColors.dividerColor,
 
       /// app background color
-
       scaffoldBackgroundColor: isLight
           ? LightThemeColors.scaffoldBackgroundColor
           : DarkThemeColors.scaffoldBackgroundColor,
       colorScheme: isLight
           ? ColorScheme.light(
-              primary: PRIMARY_COLOR,
+              primary: primaryColor,
               onPrimary: Colors.black,
-              secondary: PRIMARY_COLOR,
+              secondary: primaryColor,
               onSecondary: Colors.black,
               surface: LightThemeColors.cardColor,
               onSurface: LightThemeColors.bodyTextColor,
@@ -85,9 +92,9 @@ class MyTheme {
               onError: Colors.white,
             )
           : ColorScheme.dark(
-              primary: PRIMARY_COLOR,
+              primary: primaryColor,
               onPrimary: Colors.black,
-              secondary: PRIMARY_COLOR,
+              secondary: primaryColor,
               onSecondary: Colors.black,
               surface: DarkThemeColors.cardColor,
               onSurface: DarkThemeColors.bodyTextColor,
@@ -100,14 +107,12 @@ class MyTheme {
         backgroundColor: isLight
             ? LightThemeColors.cardColor
             : DarkThemeColors.cardColor,
-        headerBackgroundColor: PRIMARY_COLOR,
+        headerBackgroundColor: primaryColor,
         headerForegroundColor: Colors.black,
         surfaceTintColor: Colors.transparent,
-        todayForegroundColor:
-            WidgetStateProperty.all(PRIMARY_COLOR),
-        todayBorder: const BorderSide(color: PRIMARY_COLOR),
-        yearForegroundColor:
-            WidgetStateProperty.resolveWith<Color?>((states) {
+        todayForegroundColor: WidgetStateProperty.all(primaryColor),
+        todayBorder: const BorderSide(color: primaryColor),
+        yearForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
             return Colors.black;
           }
@@ -115,15 +120,13 @@ class MyTheme {
               ? LightThemeColors.bodyTextColor
               : DarkThemeColors.bodyTextColor;
         }),
-        yearBackgroundColor:
-            WidgetStateProperty.resolveWith<Color?>((states) {
+        yearBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return PRIMARY_COLOR;
+            return primaryColor;
           }
           return Colors.transparent;
         }),
-        dayForegroundColor:
-            WidgetStateProperty.resolveWith<Color?>((states) {
+        dayForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
             return Colors.black;
           }
@@ -134,22 +137,15 @@ class MyTheme {
               ? LightThemeColors.bodyTextColor
               : DarkThemeColors.bodyTextColor;
         }),
-        dayBackgroundColor:
-            WidgetStateProperty.resolveWith<Color?>((states) {
+        dayBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return PRIMARY_COLOR;
+            return primaryColor;
           }
           return Colors.transparent;
         }),
-        confirmButtonStyle: TextButton.styleFrom(
-          foregroundColor: PRIMARY_COLOR,
-        ),
-        cancelButtonStyle: TextButton.styleFrom(
-          foregroundColor: PRIMARY_COLOR,
-        ),
+        confirmButtonStyle: TextButton.styleFrom(foregroundColor: primaryColor),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: primaryColor),
       ),
-
-
 
       // progress bar theme
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -162,8 +158,9 @@ class MyTheme {
       appBarTheme: MyStyles.getAppBarTheme(isLightTheme: isLight),
 
       // elevated button theme
-      elevatedButtonTheme:
-          MyStyles.getElevatedButtonTheme(isLightTheme: isLight),
+      elevatedButtonTheme: MyStyles.getElevatedButtonTheme(
+        isLightTheme: isLight,
+      ),
 
       // text theme
       textTheme: MyStyles.getTextTheme(isLightTheme: isLight),
@@ -177,16 +174,17 @@ class MyTheme {
       // textButton theme
       textButtonTheme: MyStyles.getTextButtonTheme(isLightTheme: isLight),
 
-      floatingActionButtonTheme: MyStyles.getFloatingActionButtonTheme(isLightTheme: isLight),
-
-
+      floatingActionButtonTheme: MyStyles.getFloatingActionButtonTheme(
+        isLightTheme: isLight,
+      ),
 
       // timePicker theme
       timePickerTheme: MyStyles.getTimePickerTheme(isLightTheme: isLight),
 
- // timePicker theme
-      inputDecorationTheme: MyStyles.getInputDecorationTheme(isLightTheme: isLight),
-
+      // timePicker theme
+      inputDecorationTheme: MyStyles.getInputDecorationTheme(
+        isLightTheme: isLight,
+      ),
 
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
@@ -197,7 +195,7 @@ class MyTheme {
         }),
         trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return PRIMARY_COLOR;
+            return primaryColor;
           }
           return isLight ? Colors.black26 : Colors.white24;
         }),
@@ -208,11 +206,9 @@ class MyTheme {
           if (states.contains(WidgetState.disabled)) {
             return isLight ? Colors.black38 : Colors.white30;
           }
-          return PRIMARY_COLOR;
+          return primaryColor;
         }),
       ),
-
-
     );
   }
 
@@ -236,18 +232,14 @@ class MyTheme {
     }
 
     if (states.contains(WidgetState.selected)) {
-      return PRIMARY_COLOR;
+      return primaryColor;
     }
 
     return const Color(0xFF353535);
   }
 
-
-
-
   bool get getThemeIsLight => MySharedPref.getThemeIsLight();
 }
-
 
 // const Map<String, Color> dayColors = {
 //   '': Colors.black,

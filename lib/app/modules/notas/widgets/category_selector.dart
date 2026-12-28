@@ -1,5 +1,5 @@
-import 'package:calendario2/app/data/local/taskDatabase.dart';
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -219,7 +219,7 @@ class _CategoryChipsSelectorState extends State<CategoryChipsSelector> {
                   onSelected: (_) => _toggle(category),
                 ),
               ActionChip(
-                avatar: Icon(Icons.add, size: 16.sp, color: PRIMARY_COLOR),
+                avatar: Icon(Icons.add, size: 16.sp, color: primaryColor),
                 label: const Text('Nueva'),
                 onPressed: _createCategory,
               ),

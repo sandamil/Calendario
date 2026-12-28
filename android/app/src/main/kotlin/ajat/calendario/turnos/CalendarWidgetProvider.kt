@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -78,15 +79,27 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
             }
             else -> variant()
         }
+        // El lanzador puede asignar solo 110 dp. Reservar primero las filas de datos.
+        val compact = minHeight < 150
+        val showFooter = when (effectiveVariant) {
+            Variant.WEEK -> true
+            Variant.MONTH -> minHeight >= 270
+            else -> !compact
+        }
+        views.setViewVisibility(R.id.widget_footer, if (showFooter) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.widget_subheader, if (compact) View.GONE else View.VISIBLE)
+        if (compact && effectiveVariant == Variant.DAY) {
+            views.setTextViewText(R.id.widget_header, CalendarioWidgetData.todayLabel(today))
+        }
         when (effectiveVariant) {
             Variant.DAY -> {
                 // Día: turnos y notas de hoy, según el alto disponible.
-                val budget = (minHeight - 84).coerceAtLeast(34)
+                val budget = (minHeight - if (compact) 44 else 84).coerceAtLeast(42)
                 val notesToday = CalendarioWidgetData.notesOnDay(context, today, 8)
-                val shiftRows = minOf(todayShifts.size, maxOf(1, budget / 64))
+                val shiftRows = minOf(todayShifts.size, maxOf(1, budget / 76))
                 val noteRows = minOf(
                     notesToday.size,
-                    maxOf(0, (budget - shiftRows * 32) / 38),
+                    maxOf(0, (budget - shiftRows * 38) / 42),
                 )
                 if (todayShifts.isEmpty() && notesToday.isEmpty()) {
                     val empty = RemoteViews(context.packageName, R.layout.widget_empty_row)
@@ -101,7 +114,7 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
                 // Semana: cabecera de semana, semana actual y 1 turno.
                 addWeekHeaderRow(context, views)
                 addWeekRow(context, views, mondayOf(today), today, shiftsByDate, noteDates, festivoNames)
-                addShiftRows(context, views, todayShifts, 1)
+                if (!compact) addShiftRows(context, views, todayShifts, 1)
             }
             Variant.MONTH -> {
                 // Mes: cabecera y rejilla del mes. En AUTO se limita al alto
@@ -110,7 +123,7 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
                 val maxMonthRows = if (variant() == Variant.MONTH) {
                     6
                 } else {
-                    ((minHeight - 96) / 30).coerceIn(1, 6)
+                    ((minHeight - (if (showFooter) 102 else 80)) / 27).coerceIn(1, 6)
                 }
                 addMonthRows(
                     context,
@@ -163,6 +176,7 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
         letters.forEachIndexed { index, letter ->
             val cell = RemoteViews(context.packageName, R.layout.widget_day_cell)
             cell.setTextViewText(R.id.day_number, letter)
+            cell.setViewVisibility(R.id.day_dot, View.GONE)
             cell.setTextViewText(R.id.day_dot, "")
             cell.setInt(
                 R.id.day_number,
@@ -320,7 +334,7 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
             if (timeLabel.isNotBlank()) subtitleParts.add(timeLabel)
             if (!note.site.isNullOrBlank()) subtitleParts.add(note.site!!)
             row.setOnClickPendingIntent(R.id.open_note, CalendarioWidgetData.target(context, "nota:${note.id}"))
-                row.setTextViewText(R.id.note_subtitle, subtitleParts.joinToString(" · "))
+            row.setTextViewText(R.id.note_subtitle, subtitleParts.joinToString(" · "))
             container.addView(R.id.widget_rows, row)
         }
     }

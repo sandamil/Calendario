@@ -9,7 +9,7 @@ class BigText extends StatelessWidget {
   final TextOverflow overflow;
 
   const BigText({
-    this.color = PRIMARY_COLOR,
+    this.color = primaryColor,
     required this.text,
     this.size = 0,
     this.overflow = TextOverflow.fade,

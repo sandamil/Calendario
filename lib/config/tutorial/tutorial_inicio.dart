@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:calendario2/widgets/customText.dart';
+import 'package:calendario2/widgets/custom_text.dart';
 
 const _info = "Botón menú:";
 const _info2 =
@@ -19,12 +19,15 @@ const _info9 =
     "Pulsando en cada nota te llevará a una pantalla con toda la información de esta y donde la podrás editar."
     "\n\nSi deslizas la nota hacia la izquierda aparecerán Compartir y Eliminar.";
 
-
 class InicioListTarget {
   InicioListTarget();
 
   List<TargetFocus> createTargets(
-      calKeys1, calKeys2, calKeys3, calKeys4) {
+    GlobalKey? calKeys1,
+    GlobalKey? calKeys2,
+    GlobalKey? calKeys3,
+    GlobalKey? calKeys4,
+  ) {
     List<TargetFocus> targets = [];
     targets.add(
       TargetFocus(
@@ -38,9 +41,7 @@ class InicioListTarget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                SizedBox(
-                  height: 2.h,
-                ),
+                SizedBox(height: 2.h),
                 Padding(
                   padding: EdgeInsets.all(1.h),
                   child: Text(
@@ -58,9 +59,7 @@ class InicioListTarget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      SizedBox(
-                        height: 2.h,
-                      ),
+                      SizedBox(height: 2.h),
                       CustomTextWidget(
                         data: _info2,
                         // style: GoogleFonts.lato(),
@@ -85,12 +84,13 @@ class InicioListTarget {
         ],
       ),
     );
-targets.add(TargetFocus(
-      identify: "Target 3",
-      keyTarget: calKeys3,
-      contents: [
-        TargetContent(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 1),
+    targets.add(
+      TargetFocus(
+        identify: "Target 3",
+        keyTarget: calKeys3,
+        contents: [
+          TargetContent(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 1),
             align: ContentAlign.top,
             child: Text(
               _info5,
@@ -100,8 +100,9 @@ targets.add(TargetFocus(
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,
-            )),
-        TargetContent(
+            ),
+          ),
+          TargetContent(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 1),
 
             align: ContentAlign.bottom,
@@ -116,23 +117,24 @@ targets.add(TargetFocus(
                   fontSize: 16.sp,
                 ),
               ),
-            )),
-      ],
-      shape: ShapeLightFocus.RRect,
-    ));
-    targets.add(TargetFocus(
-      identify: "Target 4",
-      keyTarget: calKeys4,
-      contents: [
-        TargetContent(
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.RRect,
+      ),
+    );
+    targets.add(
+      TargetFocus(
+        identify: "Target 4",
+        keyTarget: calKeys4,
+        contents: [
+          TargetContent(
             align: ContentAlign.top,
             child: SingleChildScrollView(
               child: Column(
                 children: <Widget>[
                   Padding(
-                    padding: EdgeInsets.only(
-                      bottom: 14.h,
-                    ),
+                    padding: EdgeInsets.only(bottom: 14.h),
                     child: Text(
                       _info7,
                       style: TextStyle(
@@ -159,10 +161,12 @@ targets.add(TargetFocus(
                   ),
                 ],
               ),
-            )),
-      ],
-      shape: ShapeLightFocus.RRect,
-    ));
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.RRect,
+      ),
+    );
 
     return targets;
   }

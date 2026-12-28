@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:calendario2/app/data/local/calendarDatabase.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
 import 'package:calendario2/app/data/local/recovery_manifest.dart';
 import 'package:calendario2/app/data/local/recovery_manifest_store.dart';
 import 'package:calendario2/app/data/local/recovery_service.dart';
-import 'package:calendario2/app/data/local/taskDatabase.dart';
+import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

@@ -1,8 +1,8 @@
-import 'package:calendario2/app/data/model/taskModel.dart';
+import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/theme/styles.dart';
-import 'package:calendario2/config/util/dateUtils.dart';
+import 'package:calendario2/config/util/date_utils.dart';
 import 'package:calendario2/widgets/buttons/app_round_mini_btn.dart';
 import 'package:calendario2/widgets/buttons/button_primary.dart';
 import 'package:material_ui/material_ui.dart';
@@ -181,7 +181,7 @@ class MyCustomDialog {
     );
   }
 
-  static alertaInfo(String msj, {required BuildContext context}) {
+  static void alertaInfo(String msj, {required BuildContext context}) {
     BuildContext? dialogContext;
     showDialog(
       context: context,
@@ -228,7 +228,11 @@ class MyCustomDialog {
     });
   }
 
-  static alertaError(String msj, {required BuildContext context, duracion}) {
+  static void alertaError(
+    String msj, {
+    required BuildContext context,
+    int? duracion,
+  }) {
     BuildContext? dialogContext;
     showDialog(
       context: context,
@@ -275,7 +279,7 @@ class MyCustomDialog {
     });
   }
 
-  static showPopUpInfo({
+  static void showPopUpInfo({
     required BuildContext context,
     String? title,
     String? description,
@@ -327,7 +331,7 @@ class MyCustomDialog {
     );
   }
 
-  static mostrarTask(Task nota, context) {
+  static void mostrarTask(Task nota, BuildContext context) {
     showAnimatedDialog(
       context: context,
       barrierDismissible: true,
@@ -348,7 +352,7 @@ class MyCustomDialog {
                   style: TextStyle(
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight.bold,
-                    color: PRIMARY_COLOR,
+                    color: primaryColor,
                   ),
                 ),
               ],

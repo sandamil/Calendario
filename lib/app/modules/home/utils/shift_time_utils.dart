@@ -1,4 +1,4 @@
-import '../../../data/model/cuadranteDay.dart';
+import '../../../data/model/cuadrante_day.dart';
 
 class ShiftOverlap {
   const ShiftOverlap(this.first, this.second);

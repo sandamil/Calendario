@@ -34,7 +34,7 @@ class ValidationUtils {
       try {
         double.parse(doubleValue);
         return true;
-      } catch (NumberFormatException) {
+      } on FormatException {
         return false;
       }
     }

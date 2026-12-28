@@ -20,7 +20,7 @@ class MySharedPref {
     _sharedPreferences = await SharedPreferences.getInstance();
   }
 
-  static setStorage(SharedPreferences sharedPreferences) {
+  static void setStorage(SharedPreferences sharedPreferences) {
     _sharedPreferences = sharedPreferences;
   }
 
@@ -55,20 +55,18 @@ class MySharedPref {
     await _sharedPreferences.remove(_cuadranteName);
   }
 
-  static getStringList() {
-    List<String>? cuadranteNamesList =
-        _sharedPreferences.getStringList(_cuadranteName);
+  static List<String>? getStringList() {
+    List<String>? cuadranteNamesList = _sharedPreferences.getStringList(
+      _cuadranteName,
+    );
     return cuadranteNamesList;
   }
 
-
-
-/// ________________________TUTORIAL____________________________
+  /// ________________________TUTORIAL____________________________
   static Future<void> setTutoHomeFirst(bool first) =>
       _sharedPreferences.setBool('tutoHomeFirst', first);
 
   static bool getTutoHomeFirst() {
-
     return _sharedPreferences.getBool("tutoHomeFirst") ?? true;
   }
 

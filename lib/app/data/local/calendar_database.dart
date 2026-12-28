@@ -8,8 +8,8 @@ import 'package:path/path.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import '../model/cuadranteDay.dart';
-import '../model/turnoType.dart';
+import '../model/cuadrante_day.dart';
+import '../model/turno_type.dart';
 import '../../modules/notas/services/notificaciones_service.dart';
 import 'persistence_coordinator.dart';
 import '../../modules/sync/services/sync_identity.dart';
@@ -312,8 +312,6 @@ class CalendarioDB {
         if (result.isEmpty) return null;
         return CuadranteDay.fromMap(result.first);
       });
-
-  getCuadrantesName() {}
 
   Future<List<CuadranteDay>> getCuadranteList() =>
       PersistenceCoordinator.read(() async {

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:calendario2/config/util/hexColor.dart';
+import 'package:calendario2/config/util/hex_color.dart';
 
 void main() {
   test('HexColor adds full opacity to six-digit hex colors', () {

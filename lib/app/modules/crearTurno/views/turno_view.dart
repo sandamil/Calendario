@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:calendario2/config/util/hexColor.dart';
+import 'package:calendario2/config/util/hex_color.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -26,8 +26,9 @@ class TurnoView extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop &&
             !kIsWeb &&
-            defaultTargetPlatform == TargetPlatform.android)
+            defaultTargetPlatform == TargetPlatform.android) {
           _volverInicio(context, ref);
+        }
       },
       child: Scaffold(
         appBar: AppBar(
@@ -35,7 +36,7 @@ class TurnoView extends ConsumerWidget {
             tooltip: 'Volver al calendario',
             icon: Icon(
               Icons.arrow_back_rounded,
-              color: PRIMARY_COLOR,
+              color: primaryColor,
               size: 25.sp,
             ),
             onPressed: () => _volverInicio(context, ref),
@@ -80,7 +81,7 @@ class TurnoView extends ConsumerWidget {
                       Icon(
                         Icons.work_history_outlined,
                         size: 52.sp,
-                        color: PRIMARY_COLOR.withValues(alpha: .75),
+                        color: primaryColor.withValues(alpha: .75),
                       ),
                       SizedBox(height: 12.h),
                       Text(
@@ -202,7 +203,7 @@ class TurnoView extends ConsumerWidget {
                           onPressed: () =>
                               context.push('/edit-turno', extra: turno),
                           icon: const Icon(Icons.edit_outlined),
-                          color: PRIMARY_COLOR,
+                          color: primaryColor,
                         ),
                         IconButton(
                           tooltip: 'Eliminar turno',

@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -37,13 +38,14 @@ open class NotesWidgetProvider : AppWidgetProvider() {
         val opts = options ?: manager.getAppWidgetOptions(appWidgetId)
         val minWidth = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
         val minHeight = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
-        val maxRows = if (minWidth < 180) {
-            ((minHeight - 84) / 38).coerceIn(1, 2)
-        } else {
-            ((minHeight - 84) / 38).coerceIn(1, 12)
-        }
+        val compact = minHeight < 150
+        val available = minHeight - if (compact) 44 else 84
+        val maxRows = (available / 42).coerceIn(1, if (minWidth < 180) 2 else 12)
 
         val views = RemoteViews(context.packageName, R.layout.widget_notas)
+        val details = if (compact) View.GONE else View.VISIBLE
+        views.setViewVisibility(R.id.widget_footer, details)
+        views.setViewVisibility(R.id.widget_subheader, details)
         val today = Calendar.getInstance()
         views.setTextViewText(R.id.widget_subheader, CalendarioWidgetData.todayLabel(today))
         views.removeAllViews(R.id.widget_rows)
@@ -51,7 +53,7 @@ open class NotesWidgetProvider : AppWidgetProvider() {
         val notes = CalendarioWidgetData.upcomingNotes(context, maxRows)
         if (notes.isEmpty()) {
             val empty = RemoteViews(context.packageName, R.layout.widget_empty_row)
-            empty.setTextViewText(R.id.empty_text, "No tienes notas próximas")
+            empty.setTextViewText(R.id.empty_text, if (minWidth < 180) "Sin notas" else "No tienes notas próximas")
             views.addView(R.id.widget_rows, empty)
         } else {
             notes.forEach { note ->

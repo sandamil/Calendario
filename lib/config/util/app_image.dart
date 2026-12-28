@@ -81,8 +81,9 @@ class _AppImageState extends State<AppImage> {
         );
       },
       loadingBuilder: (_, child, event) {
-        if (event == null || (!widget.distractor && !widget.progress))
+        if (event == null || (!widget.distractor && !widget.progress)) {
           return child;
+        }
         final total = event.expectedTotalBytes;
         final value = widget.progress && total != null && total > 0
             ? (event.cumulativeBytesLoaded / total).clamp(0.0, 1.0)

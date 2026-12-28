@@ -1,9 +1,9 @@
+import 'package:go_router/go_router.dart';
 import 'package:calendario2/app/modules/ajustes/views/pages/util/cloud_messaging_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../config/util/list_view_animator.dart';
-import '../../../../../debug/log/log.dart';
 import '../../../../components/toast.dart';
 
 enum OnListViewPress { cloudMessageToken, appLog }
@@ -26,11 +26,11 @@ class DevPage extends StatelessWidget {
     },
   ];
 
-  void _onListViewPress(context, OnListViewPress value) async {
+  void _onListViewPress(BuildContext context, OnListViewPress value) async {
     switch (value) {
       case OnListViewPress.cloudMessageToken:
         final token = await CloudMessagingUtils.getInstallationId();
-        Log.e("Firebase Installation ID = $token");
+        if (!context.mounted) return;
 
         Toast.toast(
           context,

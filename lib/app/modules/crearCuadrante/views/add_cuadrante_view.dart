@@ -4,10 +4,10 @@ import 'package:calendario2/app/components/custom_dialog.dart';
 import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/app/modules/crearTurno/views/widgets/input_field.dart';
-import 'package:calendario2/app/modules/crearCuadrante/widgets/beautifulAlertDialog.dart';
+import 'package:calendario2/app/modules/crearCuadrante/widgets/beautiful_alert_dialog.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/my_fonts.dart';
-import 'package:calendario2/config/util/hexColor.dart';
+import 'package:calendario2/config/util/hex_color.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,7 +122,7 @@ class _AddCuadranteViewState extends ConsumerState<AddCuadranteView> {
                 backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                 centerTitle: false,
                 leading: IconButton(
-                  icon: Icon(Icons.home, color: PRIMARY_COLOR, size: 26.sp),
+                  icon: Icon(Icons.home, color: primaryColor, size: 26.sp),
                   onPressed: () {
                     ProviderScope.containerOf(
                       context,
@@ -156,7 +156,7 @@ class _AddCuadranteViewState extends ConsumerState<AddCuadranteView> {
                         ? Icon(Icons.done, color: Colors.green, size: 24.sp)
                         : Icon(
                             Icons.done_outline,
-                            color: PRIMARY_COLOR.withValues(alpha: 0.4),
+                            color: primaryColor.withValues(alpha: 0.4),
                             size: 24.sp,
                           ),
                     key: state.firstTime ? tutorialController.keyButton5 : null,
@@ -597,7 +597,7 @@ class _AddCuadranteViewState extends ConsumerState<AddCuadranteView> {
     );
   }
 
-  alertDialog(BuildContext context) {
+  void alertDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -606,7 +606,7 @@ class _AddCuadranteViewState extends ConsumerState<AddCuadranteView> {
     );
   }
 
-  showAlertLoadingDialog(BuildContext context) {
+  void showAlertLoadingDialog(BuildContext context) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) {

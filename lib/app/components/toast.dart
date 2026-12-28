@@ -1,14 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 //Toast Control de posición de pantalla
-enum ToastPostion {
-  top,
-  center,
-  bottom,
-}
+enum ToastPostion { top, center, bottom }
 
 class Toast {
-// Toast se agrega a la pantalla  static OverlayEntry _overlayEntry;
+  // Toast se agrega a la pantalla  static OverlayEntry _overlayEntry;
   static OverlayEntry? _overlayEntry;
   // toast showing
   static bool _showing = false;
@@ -58,23 +54,25 @@ class Toast {
       //OverlayEntry es responsable de construir el diseño
       //Inserte el diseño construido en la capa superior del diseño a través de OverlayEntry
       _overlayEntry = OverlayEntry(
-          builder: (BuildContext context) => Positioned(
-            //valor superior, puede cambiar este valor para cambiar la posición del toast en la pantalla
-            top: buildToastPosition(context),
-                child: Container(
-                    alignment: Alignment.center,
-                    width: MediaQuery.of(context).size.width,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 40.0),
-                      child: AnimatedOpacity(
-                        opacity: _showing ? 1.0 : 0.0, //Transparencia objetivo
-                        duration: _showing
-                            ? const Duration(milliseconds: 100)
-                            : const Duration(milliseconds: 400),
-                        child: _buildToastWidget(),
-                      ),
-                    )),
-              ));
+        builder: (BuildContext context) => Positioned(
+          //valor superior, puede cambiar este valor para cambiar la posición del toast en la pantalla
+          top: buildToastPosition(context),
+          child: Container(
+            alignment: Alignment.center,
+            width: MediaQuery.of(context).size.width,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40.0),
+              child: AnimatedOpacity(
+                opacity: _showing ? 1.0 : 0.0, //Transparencia objetivo
+                duration: _showing
+                    ? const Duration(milliseconds: 100)
+                    : const Duration(milliseconds: 400),
+                child: _buildToastWidget(),
+              ),
+            ),
+          ),
+        ),
+      );
       //Insertar en la capa superior del diseño
       overlayState.insert(_overlayEntry!);
     } else {
@@ -94,27 +92,26 @@ class Toast {
   }
 
   //toast dibujar
-  static _buildToastWidget() {
+  static Widget _buildToastWidget() {
     return Center(
       child: Card(
         color: _bgColor,
         child: Padding(
           padding: EdgeInsets.symmetric(
-              horizontal: _pdHorizontal!, vertical: _pdVertical!),
+            horizontal: _pdHorizontal!,
+            vertical: _pdVertical!,
+          ),
           child: Text(
             _msg!,
-            style: TextStyle(
-              fontSize: _textSize,
-              color: _textColor,
-            ),
+            style: TextStyle(fontSize: _textSize, color: _textColor),
           ),
         ),
       ),
     );
   }
 
-//  Establecer ubicación de toast
-  static buildToastPosition(context) {
+  //  Establecer ubicación de toast
+  static double buildToastPosition(BuildContext context) {
     double backResult;
     if (_toastPosition == ToastPostion.top) {
       backResult = MediaQuery.of(context).size.height * 1 / 4;

@@ -76,7 +76,7 @@ class MenuView extends StatelessWidget {
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Volver al calendario',
-          icon: Icon(Icons.arrow_back_rounded, color: PRIMARY_COLOR, size: 25),
+          icon: Icon(Icons.arrow_back_rounded, color: primaryColor, size: 25),
           onPressed: () => _open(context, '/home'),
         ),
         title: const Text('Menú'),
@@ -145,7 +145,7 @@ class _MenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final accent = scheme.brightness == Brightness.dark
-        ? PRIMARY_COLOR
+        ? primaryColor
         : const Color(0xff9a4900);
     return InkWell(
       onTap: onTap,
@@ -159,7 +159,7 @@ class _MenuCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: PRIMARY_COLOR.withValues(alpha: .14),
+                  color: primaryColor.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(item.icon, color: accent, size: 22),

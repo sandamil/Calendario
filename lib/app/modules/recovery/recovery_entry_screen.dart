@@ -4,10 +4,10 @@ import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import '../../bootstrap/bootstrap_root.dart';
-import '../../data/local/calendarDatabase.dart';
+import '../../data/local/calendar_database.dart';
 import '../../data/local/recovery_manifest_store.dart';
 import '../../data/local/recovery_service.dart';
-import '../../data/local/taskDatabase.dart';
+import '../../data/local/task_database.dart';
 import 'recovery_controller.dart';
 import 'recovery_file_picker.dart';
 import 'recovery_screen.dart';

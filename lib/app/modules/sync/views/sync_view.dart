@@ -1,6 +1,6 @@
 import 'account_view.dart';
 import 'spaces_view.dart';
-import '../../../data/local/taskDatabase.dart';
+import '../../../data/local/task_database.dart';
 
 import 'dart:async';
 
@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/local/calendarDatabase.dart';
+import '../../../data/local/calendar_database.dart';
 import '../../../controllers/ads_service.dart';
 import '../services/account_access_gate.dart';
 import '../services/supabase_sync_service.dart';

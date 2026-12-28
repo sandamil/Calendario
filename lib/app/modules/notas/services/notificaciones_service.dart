@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../components/custom_snackbar.dart';
-import '../../../data/model/taskModel.dart';
+import '../../../data/model/task_model.dart';
 import 'recurrence_service.dart';
 
 import 'package:flutter/foundation.dart';
