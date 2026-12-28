@@ -13,6 +13,13 @@ String? passwordProblem(String first, String second) {
   return null;
 }
 
+String passwordUpdateError(Object error) {
+  if (error is AuthException && error.code == 'same_password') {
+    return 'Esa es tu contraseña actual. Elige una diferente y repítela en el segundo campo.';
+  }
+  return 'No se pudo guardar. Comprueba la contraseña o solicita otro enlace.';
+}
+
 class PasswordReset extends StatefulWidget {
   const PasswordReset({super.key});
   @override
@@ -94,10 +101,8 @@ class _PasswordResetState extends State<PasswordReset> {
         first.clear();
         second.clear();
       }
-    } catch (_) {
-      message = verified
-          ? 'No se pudo guardar. Comprueba la contraseña o solicita otro enlace.'
-          : 'No se pudo enviar el correo. Espera unos minutos e inténtalo de nuevo.';
+    } catch (error) {
+      message = verified ? passwordUpdateError(error) : 'No se pudo enviar el correo. Espera unos minutos e inténtalo de nuevo.';
     } finally {
       if (mounted) setState(() => busy = false);
     }
