@@ -16,8 +16,9 @@ if ('serviceWorker' in navigator) {
     // No interrumpir enlaces de recuperación ni recargar otras pestañas.
     if (new URL(location.href).searchParams.has('recuperar')) return;
     let requested = false;
+    let postponed = null;
     const offer = () => {
-      if (!reg.waiting || !navigator.serviceWorker.controller ||
+      if (reg.waiting === postponed || !reg.waiting || !navigator.serviceWorker.controller ||
           document.getElementById('calendar-update')) return;
       const box = document.createElement('aside');
       box.id = 'calendar-update';
@@ -34,7 +35,7 @@ if ('serviceWorker' in navigator) {
         b.onclick = action;
         box.append(b);
       };
-      button('Más tarde', () => box.remove());
+      button('Más tarde', () => { postponed = reg.waiting; box.remove(); });
       button('Actualizar', () => {
         if (!reg.waiting) { box.remove(); return; }
         if (!confirm('Calendario se volverá a abrir. ¿Has guardado los cambios pendientes?')) return;
@@ -50,9 +51,12 @@ if ('serviceWorker' in navigator) {
       }
     });
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      document.getElementById('calendar-update')?.remove();
       if (requested) location.reload();
     });
-    const observe = worker => worker?.addEventListener('statechange', offer);
+    const observe = worker => worker?.addEventListener('statechange', () => {
+      if (worker.state === 'installed') setTimeout(offer, 0);
+    });
     reg.addEventListener('updatefound', () => observe(reg.installing));
     let lastCheck = Date.now();
     const check = () => {
@@ -64,6 +68,7 @@ if ('serviceWorker' in navigator) {
     };
     document.addEventListener('visibilitychange', check);
     window.addEventListener('online', check);
+    window.addEventListener('pageshow', check);
     observe(reg.installing);
     offer();
   }).catch(error => console.warn('Modo sin conexión no disponible', error));
@@ -98,4 +103,14 @@ window.calendarPush = async (action, endpoint, key) => {
     catch (e) { await sub.unsubscribe(); throw e; }
     return 'on';
   } catch { return 'error'; }
+};
+
+window.calendarSchedule = async (endpoint, times) => {
+  const registration = await navigator.serviceWorker.getRegistration();
+  const sub = await registration?.pushManager.getSubscription();
+  if (!sub || !endpoint.startsWith('https://')) return false;
+  const response = await fetch(endpoint, {method:'POST', redirect:'error',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...sub.toJSON(),times})});
+  return response.status === 204;
 };

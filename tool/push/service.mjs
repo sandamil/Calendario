@@ -11,6 +11,7 @@ if (!PUSH_DB || !isAbsolute(PUSH_DB) || new URL(PUSH_ORIGIN).origin !== PUSH_ORI
 process.umask(0o077);
 const db = new DatabaseSync(PUSH_DB);
 db.exec('CREATE TABLE IF NOT EXISTS devices(endpoint TEXT PRIMARY KEY, subscription TEXT NOT NULL, last_id TEXT)');
+db.exec('PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS reminders(endpoint TEXT REFERENCES devices(endpoint) ON DELETE CASCADE, due INTEGER NOT NULL, PRIMARY KEY(endpoint,due))');
 const remove = db.prepare('DELETE FROM devices WHERE endpoint=? AND subscription=?');
 function validate(input) {
   const {endpoint, keys:{auth,p256dh}} = input;
@@ -34,9 +35,23 @@ if (process.argv[2] === 'serve') {
     try {
       let raw='';
       for await(const part of req){raw+=part;if(raw.length>4096)return end(413);}
-      const sub=validate(JSON.parse(raw));
+      const body=JSON.parse(raw);
+      const sub=validate(body);
       const data=JSON.stringify(sub);
-      if(req.method==='DELETE') remove.run(sub.endpoint,data);
+      if(req.method==='POST' && body.times!==undefined){
+        if(!Array.isArray(body.times)||body.times.length>64||
+          body.times.some(t=>!Number.isSafeInteger(t)||t<=Date.now()||t>Date.now()+8*86400000)) return end(400);
+        db.exec('BEGIN IMMEDIATE');
+        try {
+          if(db.prepare('SELECT subscription FROM devices WHERE endpoint=?').get(sub.endpoint)?.subscription!==data){
+            db.exec('ROLLBACK'); return end(403);
+          }
+          db.prepare('DELETE FROM reminders WHERE endpoint=?').run(sub.endpoint);
+          const insert=db.prepare('INSERT OR IGNORE INTO reminders VALUES (?,?)');
+          for(const t of body.times) insert.run(sub.endpoint,t);
+          db.exec('COMMIT');
+        } catch(e){ db.exec('ROLLBACK'); throw e; }
+      } else if(req.method==='DELETE') remove.run(sub.endpoint,data);
       else {
         webpush.generateRequestDetails(sub,'test',{vapidDetails:{subject:VAPID_CONTACT,publicKey:VAPID_PUBLIC,privateKey:VAPID_PRIVATE}});
         db.prepare('INSERT OR IGNORE INTO devices(endpoint,subscription) VALUES (?,?)').run(sub.endpoint,data);
@@ -58,4 +73,17 @@ if (process.argv[2] === 'serve') {
       else {console.error('Entrega pendiente',error.statusCode??'red');process.exitCode=1;}
     }
   }
-} else throw Error('Usa serve o send ID');
+} else if(process.argv[2]==='due'){
+  webpush.setVapidDetails(VAPID_CONTACT,VAPID_PUBLIC,VAPID_PRIVATE);
+  db.prepare('DELETE FROM reminders WHERE due<?').run(Date.now()-900000);
+  for(const row of db.prepare('SELECT * FROM reminders JOIN devices USING(endpoint) WHERE due<=? ORDER BY due').all(Date.now())){
+    const id='agenda_'+row.due;
+    try{
+      await webpush.sendNotification(validate(JSON.parse(row.subscription)),JSON.stringify({id}),{TTL:900,topic:id,timeout:10000});
+      db.prepare('DELETE FROM reminders WHERE endpoint=? AND due=?').run(row.endpoint,row.due);
+    } catch(error){
+      if([404,410].includes(error.statusCode)) remove.run(row.endpoint,row.subscription);
+      else process.exitCode=1;
+    }
+  }
+} else throw Error('Usa serve, due o send ID');

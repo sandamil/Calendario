@@ -709,6 +709,8 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Agenda del día → Añadir nota o turno → Guardar en',
     comoAcceder: 'Selecciona el día. Si tienes calendarios editables también puedes elegir el destino desde los botones de turno y nota.',
     pasos: [
+      'En una nota del dispositivo usa Repetir para elegir cada día, semana, mes o año. Al guardar verás la fecha de inicio. Si eliges un calendario en línea, se guarda una sola fecha.',
+      'Al añadir un turno se revisan los cruces de horario, incluidos los que pasan de medianoche. En línea se revisan los turnos visibles ya cargados del calendario elegido.',
       'En Guardar en elige Agenda del dispositivo o un calendario en línea donde puedas editar. Si eliges un calendario en línea, las personas con acceso verán el evento y no se creará otra copia local.',
       'Elige un tipo de turno o escribe la nota. Pulsa Añadir a la derecha para confirmar o la X a la izquierda para cerrar. Los turnos locales se agrupan en Turnos sueltos para conservar el historial.',
       'Pulsa un evento para consultarlo. Si puedes editarlo, los cambios y la eliminación afectan a todos los participantes.',
@@ -738,6 +740,11 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Safari → Compartir → Añadir a pantalla de inicio',
     comoAcceder: 'Abre Calendario con conexión y añade la aplicación a la pantalla de inicio. Abre el nuevo icono y deja que se complete la carga.',
     pasos: [
+      'Abre Menú → Planificador. En Hoy puedes anotar un turno o una nota. En Buscar selecciona el año y el calendario que quieras consultar.',
+      'En Jornada y permisos configura tu objetivo y los días disponibles. Comparar busca huecos entre las agendas visibles. Revisa los horarios antes de confirmar un cambio de turno.',
+      'Las series, permisos, suscripciones ICS y adjuntos se guardan en este dispositivo dentro del Planificador. No se comparten ni se incluyen en la copia general. Conserva los originales.',
+      'En Archivos e importación revisa las fechas y horas detectadas antes de guardar. Para leer una foto o PDF en la PWA necesitas conexión la primera vez.',
+      'En Conexión y copias puedes cifrar la agenda y exportar notas o turnos al descifrar. Guarda la contraseña por separado. Los archivos exportados tras descifrar se pueden leer sin clave.',
       'Cuando aparezca una nueva versión, guarda tus cambios, cierra las demás ventanas de Calendario y pulsa Actualizar. También puedes pulsar Más tarde y cerrar todas las ventanas para actualizar al volver a abrir.',
       'Consulta Ayuda → Novedades para repasar los cambios.',
     ],

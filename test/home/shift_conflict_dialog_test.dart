@@ -1,3 +1,4 @@
+import 'package:calendario2/app/modules/home/utils/shift_time_utils.dart';
 import 'package:calendario2/app/data/model/cuadrante_day.dart';
 import 'package:calendario2/app/modules/home/utils/shift_conflict_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,20 @@ CuadranteDay _shift(int id, String start, String end) => CuadranteDay(
 );
 
 void main() {
+  test('solo conflictos del candidato, sin identificar por id nulo', () {
+    final prior = _shift(1, '22:00', '06:00')
+      ..id = null
+      ..dateTime = DateTime(2026, 10, 24);
+    final day = _shift(2, '05:30', '09:00')
+      ..id = null
+      ..dateTime = DateTime(2026, 10, 25);
+    final later = _shift(3, '09:00', '12:00')
+      ..id = null
+      ..dateTime = DateTime(2026, 10, 25);
+    expect(ShiftTimeUtils.conflictsFor(day, [prior, later, later]), [prior]);
+    day.startHour = '06:00';
+    expect(ShiftTimeUtils.conflictsFor(day, [prior, later, later]), isEmpty);
+  });
   testWidgets('pide confirmación y permite cancelar un turno solapado', (
     tester,
   ) async {

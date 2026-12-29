@@ -1,0 +1,1 @@
+{"private":true,"name":"calendario-lector","type":"module","dependencies":{"@tesseract.js-data/spa":"1.0.0","pdfjs-dist":"6.5.438","tesseract.js":"7.0.0"}}

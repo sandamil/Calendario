@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/local/app_storage.dart';
@@ -23,7 +24,18 @@ class _InicioViewState extends State<InicioView> {
   Future<void> _resolveInitialRoute() async {
     try {
       final firstOpen = await AppStorage.read(key: appFirstTimeOpen);
-      appRouter.go(firstOpen.isEmpty ? '/boarding' : '/home');
+      final today =
+          (await SharedPreferences.getInstance()).getBool('planner.start') ??
+          false;
+      if (mounted) {
+        appRouter.go(
+          firstOpen.isEmpty
+              ? '/boarding'
+              : today
+              ? '/planificador'
+              : '/home',
+        );
+      }
     } catch (error, stackTrace) {
       debugPrint('[STARTUP] No se pudo resolver la ruta inicial: $error');
       debugPrintStack(stackTrace: stackTrace);

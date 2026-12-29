@@ -1,6 +1,5 @@
 import '../../notas/services/recurrence_service.dart';
 
-import 'dart:collection';
 import 'dart:async';
 
 import '../../sync/services/sync_events.dart';
@@ -14,20 +13,18 @@ import 'package:calendario2/app/data/model/turno_type.dart';
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
 
-int _turnosDayHashCode(DateTime key) {
-  return key.day * 1000000 + key.month * 10000 + key.year;
-}
-
 List<CuadranteDay> getTurnosOfDayFromMap(
   DateTime day,
   Map<DateTime, List<CuadranteDay>> mapa,
 ) {
-  final events = LinkedHashMap<DateTime, List<CuadranteDay>>(
-    equals: isSameDay,
-    hashCode: _turnosDayHashCode,
-  )..addAll(mapa);
-
-  return events[day] ?? <CuadranteDay>[];
+  // Los registros normales usan medianoche local. Admitir también claves antiguas con hora.
+  final civil = DateTime(day.year, day.month, day.day);
+  final found = mapa[civil] ?? mapa[DateTime.utc(day.year, day.month, day.day)];
+  if (found != null) return found;
+  for (final entry in mapa.entries) {
+    if (isSameDay(entry.key, day)) return entry.value;
+  }
+  return <CuadranteDay>[];
 }
 
 enum CalendarViewMode { month, week, agenda }

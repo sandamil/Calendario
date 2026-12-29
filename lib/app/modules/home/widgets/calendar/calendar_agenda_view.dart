@@ -49,8 +49,8 @@ class CalendarAgendaView extends ConsumerWidget {
       .where((entry) {
         final day = DateTime(entry.key.year, entry.key.month, entry.key.day);
         final base = DateTime(date.year, date.month, date.day);
-        return !day.isBefore(base.subtract(const Duration(days: 1))) &&
-            !day.isAfter(base.add(const Duration(days: 1)));
+        return !day.isBefore(DateTime(base.year, base.month, base.day - 1)) &&
+            !day.isAfter(DateTime(base.year, base.month, base.day + 1));
       })
       .expand((entry) => entry.value)
       .toList();

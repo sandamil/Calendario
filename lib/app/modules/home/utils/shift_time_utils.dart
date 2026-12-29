@@ -44,11 +44,14 @@ class ShiftTimeUtils {
     if (date == null || minute == null) {
       return null;
     }
-    return DateTime(
+    // Comparar horas de reloj, también en las noches de cambio horario.
+    return DateTime.utc(
       date.year,
       date.month,
       date.day,
-    ).add(Duration(minutes: minute));
+      minute ~/ 60,
+      minute % 60,
+    );
   }
 
   static DateTime? _end(CuadranteDay item) {
@@ -62,6 +65,33 @@ class ShiftTimeUtils {
     final label = '${item.title ?? ''} ${item.description ?? ''}'.toLowerCase();
     return label.contains('libre') ||
         (item.startHour == '00:00' && item.endHour == '23:59');
+  }
+
+  static List<CuadranteDay> conflictsFor(
+    CuadranteDay candidate,
+    Iterable<CuadranteDay> items, {
+    int? ignoreId,
+  }) {
+    final from = _start(candidate);
+    final to = _end(candidate);
+    if (from == null || to == null || _isAllDayOff(candidate)) return [];
+    final result = <CuadranteDay>[];
+    for (final item in items) {
+      if (identical(item, candidate) ||
+          (ignoreId != null && item.id == ignoreId) ||
+          _isAllDayOff(item)) {
+        continue;
+      }
+      final start = _start(item);
+      final end = _end(item);
+      if (start != null &&
+          end != null &&
+          start.isBefore(to) &&
+          end.isAfter(from)) {
+        result.add(item);
+      }
+    }
+    return result;
   }
 
   static List<ShiftOverlap> findOverlaps(List<CuadranteDay> items) {

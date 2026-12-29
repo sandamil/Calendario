@@ -29,6 +29,12 @@ class MenuView extends StatelessWidget {
         '/sincronizacion',
       ),
       _MenuItemData(
+        'Planificador',
+        'Hoy, buscar, comparar y gestionar la jornada',
+        Icons.dashboard_outlined,
+        '/planificador',
+      ),
+      _MenuItemData(
         'Notas',
         'Tareas, citas y recordatorios',
         Icons.sticky_note_2_outlined,

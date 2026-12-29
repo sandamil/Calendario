@@ -50,3 +50,23 @@ assert.equal(await push('enable'),'error');
 assert.equal(unsubscribed,2);
 assert.deepEqual(calls,['POST','DELETE','POST']);
 console.log('OK actualización al volver, intervalo, permiso, alta y baja y fallo de red.');
+
+let banner;
+const buttons = {};
+env.navigator.serviceWorker.controller = {};
+Object.assign(env.document,{
+  getElementById:()=>banner,
+  body:{append:node=>{banner=node;}},
+  createElement:()=>({style:{},setAttribute(){},remove(){banner=null;},
+    append(node){if(node.onclick)buttons[node.textContent]=node.onclick;}}),
+});
+reg.waiting={};
+events.pageshow();
+assert.ok(banner);
+buttons['Más tarde']();
+events.visibilitychange();
+assert.equal(banner,null);
+reg.waiting={};
+events.pageshow();
+assert.ok(banner);
+console.log('OK aplazamiento por actualización y detección de una versión posterior.');

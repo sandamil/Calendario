@@ -7,7 +7,7 @@ import json
 root = Path(__file__).resolve().parents[1] / "build/web"
 template = Path(__file__).with_name("pwa_worker.js").read_text()
 files = [
-    "index.html", "flutter_bootstrap.js", "main.dart.js", "manifest.json",
+    "index.html", "reader.js", "flutter_bootstrap.js", "main.dart.js", "manifest.json",
     "favicon.png", "sqlite3.wasm", "sqflite_sw.js", "version.json",
     "canvaskit/canvaskit.js", "canvaskit/canvaskit.wasm",
 ]

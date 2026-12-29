@@ -34,6 +34,7 @@ Future<void> openCalendarEntry(
   await showModalBottomSheet<void>(
     context: closeDay ? parent.overlay!.context : context,
     isScrollControlled: true,
+    enableDrag: false,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (_) => CalendarEntrySheet(day: date, note: note),
@@ -72,7 +73,8 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
       busy = true;
       error = null;
     });
-    final day = DateTime(widget.day.year, widget.day.month, widget.day.day);
+    final date = widget.note ? ref.read(addNotaProvider).startTime : widget.day;
+    final day = DateTime(date.year, date.month, date.day);
     try {
       if (widget.note) {
         final data = ref.read(addNotaProvider);
@@ -106,7 +108,44 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
         }
       } else {
         final t = shift!;
+        final candidate = CuadranteDay(
+          cuadranteName: online ? target!['name'] : 'Turnos sueltos',
+          dateTime: day,
+          color: t.color,
+          description: t.description,
+          startHour: t.startHour,
+          endHour: t.endHour,
+          title: t.title,
+        );
+        final existing = online
+            ? [
+                for (final event in ref.read(cloudEventsProvider))
+                  if (!event.note && event.calendar['id'] == destination)
+                    CuadranteDay(
+                      dateTime: DateTime.tryParse(event.day),
+                      title: event.title,
+                      startHour: event.row['start_hour'],
+                      endHour: event.row['end_hour'],
+                      description: event.row['description'],
+                    ),
+              ]
+            : await CalendarioDB.db.shiftsAround(day);
+        if (!mounted) return;
+        final allowed = await confirmShiftConflicts(
+          context,
+          candidate: candidate,
+          existing: existing,
+        );
+        if (!allowed || !mounted) return;
         if (online) {
+          final current = ref.read(activeSpacesProvider);
+          if (current?.uid != owner ||
+              !(current?.writable.any((c) => c['id'] == destination) ??
+                  false)) {
+            setState(() => error = 'Comprueba los permisos del calendario.');
+            return;
+          }
+
           await ref.read(calendarWriterProvider)(
             'save_shared_calendar_shift',
             params: {
@@ -122,23 +161,6 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
             },
           );
         } else {
-          final candidate = CuadranteDay(
-            cuadranteName: 'Turnos sueltos',
-            dateTime: day,
-            color: t.color,
-            description: t.description,
-            startHour: t.startHour,
-            endHour: t.endHour,
-            title: t.title,
-          );
-          final existing = await CalendarioDB.db.getCuadranteList();
-          if (!mounted) return;
-          final allowed = await confirmShiftConflicts(
-            context,
-            candidate: candidate,
-            existing: existing,
-          );
-          if (!allowed || !mounted) return;
           final id = await CalendarioDB.db.addCuadranteItem(candidate);
           if (id <= 0) throw StateError('Turno sin guardar');
         }
@@ -156,30 +178,36 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
     if (!mounted) return;
     final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.maybeOf(context);
+    container.read(focusedMonthProvider.notifier).setFocusedDay(day);
+    container.read(selectedDayProvider.notifier).setSelectedDay(day);
+    container
+        .read(selectedDayTurnosProvider.notifier)
+        .setTurnos(
+          getTurnosOfDayFromMap(day, container.read(cuadranteMapProvider)),
+        );
     if (online) {
       container.invalidate(cloudMonthProvider);
-      if (widget.note) container.read(addNotaProvider.notifier).resetForm();
     }
     Navigator.of(context).pop();
     if (online) {
       messenger?.showSnackBar(
-        SnackBar(content: Text('Guardado en ${target!['name']}')),
+        SnackBar(
+          content: Text(
+            "Guardado en ${target!['name']}${spaces!.hidden.contains(destination) ? ' · Calendario oculto' : ''}",
+          ),
+        ),
       );
       return;
     }
+    if (widget.note) return;
     try {
-      if (widget.note) {
-        await container.read(notasProvider.notifier).reload();
-      } else {
-        await container.read(cuadranteMapProvider.notifier).reload();
-        container.read(focusedMonthProvider.notifier).setFocusedDay(day);
-        container.read(selectedDayProvider.notifier).setSelectedDay(day);
-        container
-            .read(selectedDayTurnosProvider.notifier)
-            .setTurnos(
-              getTurnosOfDayFromMap(day, container.read(cuadranteMapProvider)),
-            );
-      }
+      await container.read(cuadranteMapProvider.notifier).reload();
+
+      container
+          .read(selectedDayTurnosProvider.notifier)
+          .setTurnos(
+            getTurnosOfDayFromMap(day, container.read(cuadranteMapProvider)),
+          );
     } catch (_) {
       if (messenger != null && messenger.mounted) {
         messenger.showSnackBar(
@@ -206,6 +234,10 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
     final missing = online && target == null;
     final colors = Theme.of(context).colorScheme;
     final date = MaterialLocalizations.of(context).formatMediumDate(widget.day);
+    final counts = <String, int>{};
+    for (final c in list) {
+      counts.update(c['name'], (n) => n + 1, ifAbsent: () => 1);
+    }
     final hidden = online && (spaces?.hidden.contains(destination) ?? false);
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
@@ -244,7 +276,7 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            list.where((v) => v['name'] == c['name']).length > 1
+                            counts[c['name']]! > 1
                                 ? "${c['name']} · ${c['id'].toString().split('-').first}"
                                 : c['name'],
                             overflow: TextOverflow.ellipsis,
@@ -274,7 +306,7 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
             online
                 ? missing
                       ? 'Elige otro destino o recupera el acceso.'
-                      : "Visible para quienes tienen acceso a ${target!['name']}. ${widget.note ? 'Se comparten los textos y la ubicación escrita. Las categorías y avisos quedan fuera.' : '$date · Sin avisos personales.'}${hidden ? ' Está oculto en tu agenda.' : ''}"
+                      : "Visible para quienes tienen acceso a ${target!['name']}. ${widget.note ? 'Se comparte la ubicación escrita. Se guarda una sola fecha, sin categorías ni avisos.' : '$date · Sin avisos personales.'}${hidden ? ' Está oculto en tu agenda.' : ''}"
                 : widget.note
                 ? 'Nota local con categorías y avisos en Android.'
                 : '$date · Se agrupa en «Turnos sueltos».',
@@ -296,10 +328,16 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
             !(spaces?.writable.any((c) => c['id'] == destination) ?? false));
     final online = destination != null;
     final colors = Theme.of(context).colorScheme;
+
     final ready = !busy && !missing && (widget.note || shift != null);
 
     return PopScope(
       canPop: !busy,
+      onPopInvokedWithResult: (popped, result) {
+        if (popped && widget.note && mounted) {
+          ref.read(addNotaProvider.notifier).resetForm();
+        }
+      },
       child: Material(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),

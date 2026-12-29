@@ -58,6 +58,26 @@ void main() {
     return notes.select(id);
   }
 
+  test('consulta solo días adyacentes al cambiar de año', () async {
+    for (var i = -2; i <= 2; i++) {
+      await calendar.addCuadranteItem(
+        CuadranteDay(
+          cuadranteName: 'Turnos sueltos',
+          title: 'M',
+          description: 'Día',
+          startHour: '08:00',
+          endHour: '16:00',
+          color: '#ffffff',
+          dateTime: DateTime(2027, 1, 1 + i),
+        ),
+      );
+    }
+    expect(
+      (await calendar.shiftsAround(DateTime(2027, 1, 1)))
+          .map((d) => d.dateTime!.day),
+      [31, 1, 2],
+    );
+  });
   test(
     'deshacer un turno conserva la identidad y no permite repetir',
     () async {

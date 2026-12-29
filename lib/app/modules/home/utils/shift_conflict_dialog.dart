@@ -13,41 +13,14 @@ Future<bool> confirmShiftConflicts(
 }) async {
   final date = candidate.dateTime;
   if (date == null) return false;
-  final start = DateTime(
-    date.year,
-    date.month,
-    date.day,
-  ).subtract(const Duration(days: 1));
-  final end = DateTime(
-    date.year,
-    date.month,
-    date.day,
-  ).add(const Duration(days: 1));
-  final nearby = existing.where((item) {
-    if (ignoreId != null && item.id == ignoreId) return false;
-    final itemDate = item.dateTime;
-    if (itemDate == null) return false;
-    final normalized = DateTime(itemDate.year, itemDate.month, itemDate.day);
-    return !normalized.isBefore(start) && !normalized.isAfter(end);
-  }).toList();
-  final conflicts = ShiftTimeUtils.findOverlaps([...nearby, candidate]);
-  final relevant = conflicts
-      .where(
-        (pair) =>
-            pair.first.id == candidate.id ||
-            pair.second.id == candidate.id ||
-            identical(pair.first, candidate) ||
-            identical(pair.second, candidate),
-      )
-      .toList();
+  final relevant = ShiftTimeUtils.conflictsFor(
+    candidate,
+    existing,
+    ignoreId: ignoreId,
+  );
   if (relevant.isEmpty) return true;
-
   final labels = relevant
-      .map((pair) {
-        final other =
-            identical(pair.first, candidate) || pair.first.id == candidate.id
-            ? pair.second
-            : pair.first;
+      .map((other) {
         final name = other.description?.trim().isNotEmpty == true
             ? other.description!.trim()
             : (other.title ?? 'Turno');
@@ -60,6 +33,7 @@ Future<bool> confirmShiftConflicts(
   return await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           icon: const Icon(Icons.warning_amber_rounded),
           title: const Text('Posible solapamiento'),
           content: Column(
@@ -123,6 +97,7 @@ Future<bool> confirmShiftBatchConflicts(
   return await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           icon: const Icon(Icons.warning_amber_rounded),
           title: const Text('Hay turnos que se solapan'),
           content: Column(

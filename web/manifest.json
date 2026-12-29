@@ -31,5 +31,19 @@
             "type": "image/png",
             "purpose": "maskable"
         }
+    ],
+    "shortcuts": [
+        {
+            "name": "Hoy",
+            "url": "./#/planificador?vista=0"
+        },
+        {
+            "name": "Buscar",
+            "url": "./#/planificador?vista=1"
+        },
+        {
+            "name": "Año",
+            "url": "./#/planificador?vista=8"
+        }
     ]
 }

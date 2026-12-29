@@ -30,8 +30,17 @@ try {
   const db=new DatabaseSync(file,{readOnly:true});
   const count=()=>db.prepare('SELECT count(*) AS n FROM devices').get().n;
   assert.equal(count(),1);
+  const t=Date.now()+600000;
+  const reminders=()=>db.prepare('SELECT count(*) AS n FROM reminders').get().n;
+  assert.equal(await call('POST',{...data,times:[t,t]}),204);
+  assert.equal(await call('POST',{...data,times:[-1]}),400);
+  assert.equal(await call('POST',{...data,keys:{...data.keys,auth:randomBytes(16).toString('base64url')},times:[]}),403);
+  assert.equal(reminders(),1);
+  assert.equal(await call('POST',{...data,times:[]}),204);
+  assert.equal(reminders(),0);
+  assert.equal(await call('POST',{...data,times:[t]}),204);
   assert.equal(await call('DELETE'),204);
-  assert.equal(count(),0);
+  assert.equal(count(),0); assert.equal(reminders(),0);
   db.close();
   console.log('OK alta, duplicado, origen, destino y baja. Sin envíos.');
 } finally {

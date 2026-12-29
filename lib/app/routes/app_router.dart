@@ -1,3 +1,5 @@
+import '../modules/planner/planner.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -40,6 +42,12 @@ import '../modules/rewards/views/rewards_view.dart';
 final GoRouter appRouter = GoRouter(
   initialLocation: '/inicio',
   routes: [
+    GoRoute(
+      path: '/planificador',
+      builder: (context, state) => Planner(
+        initial: int.tryParse(state.uri.queryParameters['vista'] ?? '') ?? 0,
+      ),
+    ),
     GoRoute(path: '/inicio', builder: (context, state) => const InicioView()),
     GoRoute(path: '/boarding', builder: (context, state) => BoardingView()),
     GoRoute(

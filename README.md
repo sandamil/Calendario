@@ -122,3 +122,11 @@ Android y PWA permiten crear cuentas, iniciar sesión y recuperar la contraseña
 En el día, la semana y la agenda usa **Añadir turno** o **Añadir nota**. El campo **Guardar en** muestra la agenda del dispositivo y, cuando hay acceso, los calendarios en línea editables. La X de la izquierda cierra el borrador y **Añadir**, a la derecha, confirma la operación.
 
 Para un turno, selecciona una plantilla o define los datos solo para ese día. **Crear tipo de turno** sirve para preparar una plantilla reutilizable. Se conserva el nombre interno «Turnos sueltos» para los turnos manuales del dispositivo, incluidos los antiguos. Consulta [Calendarios compartidos](docs/calendarios-compartidos.md) para ver qué datos se comparten.
+
+En las notas de la agenda del dispositivo, **Repetir** permite programar una serie diaria, semanal, mensual o anual. Si eliges un calendario en línea se guarda una única fecha. Después de guardar, la agenda selecciona la fecha de inicio. Al añadir turnos se comprueban los cruces de horario con los días contiguos. En línea se usan los turnos visibles ya cargados del destino, por lo que un calendario oculto o una carga incompleta pueden dejar cruces sin detectar.
+
+En la PWA, **Más tarde** aplaza el aviso de esa actualización mientras siga abierta la sesión de la página. Otra versión pendiente puede mostrar un aviso nuevo. Para validar el comportamiento ejecuta `node tool/test_pwa_client.mjs`.
+
+## Planificador
+
+[Guía de uso, datos locales y servicios opcionales](docs/planificador.md)

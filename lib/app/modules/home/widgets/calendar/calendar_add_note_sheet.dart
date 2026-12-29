@@ -1,3 +1,5 @@
+import '../../../notas/services/recurrence_service.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
@@ -150,7 +152,29 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                 onTap: notifier.toggleImportant,
               ),
               SizedBox(height: 8.h),
-              if (!widget.online) _reminderTile(state, notifier),
+              if (!widget.online) ...[
+                DropdownButtonFormField<String>(
+                  key: ValueKey(state.recurrence),
+                  initialValue: state.recurrence,
+                  isExpanded: true,
+                  itemHeight: null,
+                  decoration: const InputDecoration(
+                    labelText: 'Repetir',
+                    prefixIcon: Icon(Icons.repeat),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final option in RecurrenceService.options.entries)
+                      DropdownMenuItem(
+                        value: option.key,
+                        child: Text(option.value),
+                      ),
+                  ],
+                  onChanged: (rule) => notifier.setRecurrence(rule ?? ''),
+                ),
+                SizedBox(height: 10.h),
+                _reminderTile(state, notifier),
+              ],
               SizedBox(height: 8.h),
             ],
           ),

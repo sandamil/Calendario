@@ -313,6 +313,23 @@ class CalendarioDB {
         return CuadranteDay.fromMap(result.first);
       });
 
+  Future<List<CuadranteDay>> shiftsAround(DateTime day) =>
+      PersistenceCoordinator.read(() async {
+        final client = (await database)!;
+        String boundary(int offset) => DateTime(
+          day.year,
+          day.month,
+          day.day + offset,
+        ).toIso8601String().substring(0, 10);
+        final rows = await client.query(
+          _cuadrantesTable,
+          where: 'datetime >= ? AND datetime < ?',
+          whereArgs: [boundary(-1), boundary(2)],
+          orderBy: 'datetime, id',
+        );
+        return rows.map(CuadranteDay.fromMap).toList();
+      });
+
   Future<List<CuadranteDay>> getCuadranteList() =>
       PersistenceCoordinator.read(() async {
         final dbClient = await database;

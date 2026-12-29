@@ -1,3 +1,5 @@
+import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
 import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/calendar_entry_sheet.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
@@ -12,6 +14,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('consulta civil con fechas locales, UTC y registros antiguos', () {
+    final items = [CuadranteDay(title: 'Día')];
+    final day = DateTime(2028, 2, 29);
+    for (final key in [
+      day,
+      DateTime.utc(2028, 2, 29),
+      DateTime(2028, 2, 29, 17),
+    ]) {
+      expect(getTurnosOfDayFromMap(day, {key: items}), same(items));
+      expect(
+        getTurnosOfDayFromMap(DateTime(2028, 3, 1), {key: items}),
+        isEmpty,
+      );
+    }
+  });
   final family = {
     'id': 'f',
     'kind': 'group',
@@ -97,6 +114,7 @@ void main() {
                 writes.add({'op': op, ...params});
                 if (writes.length == 1) throw StateError('offline');
               }),
+              cloudEventsProvider.overrideWith((ref) => []),
               turnoTypesProvider.overrideWith(_Types.new),
               categoryLoaderProvider.overrideWithValue(() async => []),
             ],
@@ -139,7 +157,18 @@ void main() {
           tester.getCenter(find.byTooltip('Cerrar')).dx,
           lessThan(tester.getCenter(find.text('Añadir')).dx),
         );
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(CalendarEntrySheet)),
+          listen: false,
+        );
         if (note) {
+          expect(find.text('Repetir'), findsOneWidget);
+          container
+              .read(addNotaProvider.notifier)
+              .setInitialDate(DateTime(2027, 4, 8));
+          container.read(addNotaProvider.notifier).setRecurrence('weekly');
+          await tester.pumpAndSettle();
+          expect(find.text('Cada semana'), findsOneWidget);
           await tester.enterText(
             find.byType(EditableText).first,
             'Texto pendiente',
@@ -185,7 +214,7 @@ void main() {
         expect(writes.single['p_calendar_id'], 'familia');
         expect(
           writes.single[note ? 'p_note_date' : 'p_shift_date'],
-          '2027-03-07',
+          note ? '2027-04-08' : '2027-03-07',
         );
         expect(writes.single['p_title'], note ? 'Texto pendiente' : 'M');
         if (note) expect(find.text('Texto pendiente'), findsOneWidget);
@@ -193,6 +222,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(writes, hasLength(2));
         expect(writes.first, writes.last);
+        expect(
+          container.read(selectedDayProvider),
+          note ? DateTime(2027, 4, 8) : DateTime(2027, 3, 7),
+        );
+        expect(writes.first.containsKey('p_recurrence'), isFalse);
         expect(find.text('Día'), findsOneWidget);
         expect(find.text('Abrir formulario'), findsNothing);
       },
