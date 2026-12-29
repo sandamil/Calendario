@@ -7,6 +7,24 @@ abstract class RecurrenceService {
   static const maxOccurrences = 400;
   static const _maxIterations = 5000;
 
+  // Saltar años anteriores sin dividir horas locales en días de 24 horas.
+  static int _first(DateTime base, DateTime from, String rule) {
+    final days = DateTime.utc(
+      from.year,
+      from.month,
+      from.day,
+    ).difference(DateTime.utc(base.year, base.month, base.day)).inDays;
+    final months = (from.year - base.year) * 12 + from.month - base.month;
+    final k = switch (rule) {
+      'daily' => days,
+      'weekly' => days ~/ 7,
+      'monthly' => months,
+      'yearly' => from.year - base.year,
+      _ => 0,
+    };
+    return k > 1 ? k - 1 : 0;
+  }
+
   static const options = <String, String>{
     '': 'Sin repetir',
     'daily': 'Cada día',
@@ -31,11 +49,17 @@ abstract class RecurrenceService {
     final durationMs =
         (base.endTimeMilliseconds ?? startMs + 3600000) - startMs;
     final result = <Task>[];
-    for (var k = 0; k < _maxIterations; k++) {
+    final snapshot = base.recurrence.isEmpty
+        ? null
+        : base.seriesSnapshot ?? base.toMap();
+    final first = _first(baseStart, windowStart, base.recurrence);
+    for (var k = first; k < first + _maxIterations; k++) {
       final occurrenceStart = _occurrenceAt(baseStart, base.recurrence, k);
       if (!occurrenceStart.isBefore(windowEnd)) break;
       if (!occurrenceStart.isBefore(windowStart)) {
-        result.add(_copyAt(base, occurrenceStart, durationMs));
+        result.add(
+          _copyAt(base, occurrenceStart, durationMs)..seriesSnapshot = snapshot,
+        );
         if (result.length >= maxOccurrences) break;
       }
       if (base.recurrence.isEmpty) break;
@@ -59,7 +83,8 @@ abstract class RecurrenceService {
     if (task.recurrence.isEmpty) {
       return baseStart.isBefore(from) ? null : baseStart;
     }
-    for (var k = 0; k < _maxIterations; k++) {
+    final first = _first(baseStart, from, task.recurrence);
+    for (var k = first; k < first + _maxIterations; k++) {
       final occurrence = _occurrenceAt(baseStart, task.recurrence, k);
       if (!occurrence.isBefore(from)) return occurrence;
     }
@@ -122,11 +147,12 @@ abstract class RecurrenceService {
   }
 
   static Task _copyAt(Task base, DateTime start, int durationMs) {
+    final custom = base.overrides?[start.millisecondsSinceEpoch];
     return Task(
       id: base.id,
-      title: base.title,
+      title: custom?.title ?? base.title,
       site: base.site,
-      notes: base.notes,
+      notes: custom?.body ?? base.notes,
       startTimeMilliseconds: start.millisecondsSinceEpoch,
       endTimeMilliseconds: start.millisecondsSinceEpoch + durationMs,
       isImportant: base.isImportant,
@@ -150,6 +176,6 @@ abstract class RecurrenceService {
       systemCalendarLocation: base.systemCalendarLocation,
       systemCalendarSourceStartMs: base.systemCalendarSourceStartMs,
       systemCalendarSourceEndMs: base.systemCalendarSourceEndMs,
-    );
+    )..overrides = base.overrides;
   }
 }

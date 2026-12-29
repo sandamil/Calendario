@@ -348,6 +348,8 @@ class CalendarioDB {
   }
 
   Future<void> recuperarTurnos() async {
+    if (!_syncNotifications) return;
+    bool complete = true;
     final ahora = DateTime.now();
     final items = await PersistenceCoordinator.read(() async {
       final client = (await database)!;
@@ -384,13 +386,14 @@ class CalendarioDB {
       try {
         await _syncTurnoNotification(item, item.id!, known: tipo);
       } catch (e) {
+        complete = false;
         debugPrint('Aviso de turno pendiente: $e');
       }
     }
+    if (!complete) return;
     for (final req in await NotificacionesService.instance.pendientes()) {
-      if (req.payload?.startsWith('turno:') == true &&
-          !validos.contains(-req.id)) {
-        await _cancelNotification(-req.id);
+      if (obsoleteShiftAlarm(req.payload, req.id, validos)) {
+        await NotificacionesService.instance.cancelar(req.id);
       }
     }
   }
@@ -554,7 +557,7 @@ class CalendarioDB {
     return insertedIds;
   });
 
-  Future<int> updateItem(CuadranteDay item) =>
+  Future<int> updateItem(CuadranteDay item, {CuadranteDay? expected}) =>
       PersistenceCoordinator.run(() async {
         final dbClient = (await database)!;
         final fecha = item.dateTime?.toIso8601String().substring(0, 10);
@@ -576,6 +579,27 @@ class CalendarioDB {
         }
 
         final res = await dbClient.transaction((txn) async {
+          if (expected != null) {
+            if (item.id == null ||
+                item.id != expected.id ||
+                antiguos.length != 1 ||
+                antiguos.single['id'] != expected.id ||
+                expected.syncKey == null ||
+                (item.syncKey != null && item.syncKey != expected.syncKey)) {
+              throw StateError('El turno ya no coincide');
+            }
+            final row = (await txn.query(
+              _cuadrantesTable,
+              where: 'id=?',
+              whereArgs: [expected.id],
+            )).single;
+            final current = CuadranteDay.fromMap(row).toMap();
+            if (expected.toMap().entries.any(
+              (e) => current[e.key] != e.value,
+            )) {
+              throw StateError('El turno se ha modificado');
+            }
+          }
           for (final antiguo in antiguos) {
             await txn.delete(
               _cuadrantesTable,
@@ -753,6 +777,52 @@ class CalendarioDB {
       final id = (row['id'] as num?)?.toInt();
       if (id != null) await _cancelNotification(id);
     }
+  });
+
+  // The pending outbox entry is the lease for a local undo.
+  Future<({Map<String, Object?> row, int stamp})> removeWithUndo(
+    CuadranteDay day,
+  ) => PersistenceCoordinator.run(() async {
+    final client = (await database)!;
+    final result = await client.transaction((tx) async {
+      final row = (await tx.query(
+        _cuadrantesTable,
+        where: 'id=?',
+        whereArgs: [day.id],
+      )).single;
+      final actual = CuadranteDay.fromMap(row).toMap();
+      if (day.syncKey == null ||
+          day.toMap().entries.any((e) => actual[e.key] != e.value)) {
+        throw StateError('Turno modificado');
+      }
+      await tx.delete(_cuadrantesTable, where: 'id=?', whereArgs: [day.id]);
+      final entry = (await tx.query(
+        'sync_outbox',
+        where: "sync_key=? AND operation='delete'",
+        whereArgs: [day.syncKey],
+      )).single;
+      return (row: row, stamp: entry['created_at'] as int);
+    });
+    await _cancelNotification(day.id!);
+    SyncEvents.instance.notifyLocalChange();
+    return result;
+  });
+
+  Future<void> undoRemovedShift(
+    ({Map<String, Object?> row, int stamp}) change,
+  ) => PersistenceCoordinator.run(() async {
+    final client = (await database)!;
+    await client.transaction((tx) async {
+      final row = change.row;
+      final pending = await tx.query(
+        'sync_outbox',
+        where: "sync_key=? AND operation='delete' AND created_at=?",
+        whereArgs: [row['syncKey'], change.stamp],
+      );
+      if (pending.length != 1) throw StateError('Turno sincronizado');
+      await tx.insert(_cuadrantesTable, row);
+    });
+    SyncEvents.instance.notify();
   });
 
   Future<void> deleteItemID(int id) => PersistenceCoordinator.run(() async {
@@ -1094,4 +1164,9 @@ class CalendarioDB {
     }
     return deleted;
   });
+}
+
+bool obsoleteShiftAlarm(String? payload, int id, Set<int> desired) {
+  if (payload?.startsWith('calendario:') == true) return true;
+  return id < 0 && payload == 'turno:${-id}' && !desired.contains(-id);
 }

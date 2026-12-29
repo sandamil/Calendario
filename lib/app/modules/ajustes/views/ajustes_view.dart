@@ -1,3 +1,5 @@
+import 'storage_stub.dart' if (dart.library.js_interop) 'storage_web.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 
@@ -65,6 +67,8 @@ class AjustesView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (kIsWeb && _pushEndpoint.isNotEmpty && _vapid.isNotEmpty)
+                  const _PushTile(),
                 SettingTitleTile(
                   LocalizationService.translate(
                     'General',
@@ -268,4 +272,61 @@ class AjustesView extends ConsumerWidget {
       ),
     );
   }
+}
+
+const _pushEndpoint = String.fromEnvironment('PUSH_ENDPOINT');
+const _vapid = String.fromEnvironment('VAPID_PUBLIC');
+
+class _PushTile extends StatefulWidget {
+  const _PushTile();
+  @override
+  State<_PushTile> createState() => _PushTileState();
+}
+
+class _PushTileState extends State<_PushTile> {
+  String status = 'loading';
+  @override
+  void initState() {
+    super.initState();
+    change('status');
+  }
+
+  Future<void> change(String action) async {
+    if (action != 'status') setState(() => status = 'loading');
+    final result = await pushAction(action, _pushEndpoint, _vapid);
+    if (mounted) setState(() => status = result);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'Avisos de novedades en este dispositivo',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
+      Text(switch (status) {
+        'loading' => 'Comprobando…',
+        'unsupported' => 'En iPhone abre la app instalada en la pantalla de inicio. Este navegador necesita admitir notificaciones.',
+        'denied' => 'Permiso denegado. Revisa los permisos de notificaciones.',
+        'error' =>
+          'No se ha podido confirmar el estado. Comprueba la conexión.',
+        'on' => 'Activados. Puedes desactivarlos para este dispositivo.',
+        _ => 'Opcional. Enviaremos al servidor la suscripción del navegador para avisarte de novedades, sin enviar notas ni turnos.',
+      }),
+      if (!['loading', 'unsupported', 'disabled'].contains(status))
+        TextButton(
+          onPressed: () => change(switch (status) {
+            'on' => 'disable',
+            'error' => 'status',
+            _ => 'enable',
+          }),
+          child: Text(switch (status) {
+            'on' => 'Desactivar',
+            'error' => 'Comprobar',
+            _ => 'Activar',
+          }),
+        ),
+    ],
+  );
 }

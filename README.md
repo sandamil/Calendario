@@ -108,3 +108,17 @@ Android y PWA permiten crear cuentas, iniciar sesión y recuperar la contraseña
 2. En Android, comprobar el widget al volver del segundo plano, las repeticiones y los avisos después de reiniciar. Medir memoria y fluidez en el dispositivo.
 3. En la PWA instalada, probar **Más tarde** y **Actualizar** entre dos despliegues. Cerrar las otras ventanas antes de actualizar. Las animaciones se almacenan bajo demanda y tienen alternativa estática sin red.
 4. Tras compilar la web y ejecutar `python3 tool/prepare_pwa.py`, ejecutar `node tool/test_pwa_worker.mjs` para validar la caché y el bloqueo de actualización con varias ventanas.
+
+## Agenda, recuperación y avisos opcionales
+
+- En Agenda se puede deshacer una edición, traslado o eliminación de turno durante ocho segundos. El detalle del día también admite deshacer la eliminación. Si ya cambió el registro o se sincronizó el borrado, vuelve a revisar la agenda.
+- En el detalle del día pulsa **Editar solo esta fecha** junto a una repetición. El título y el texto se personalizan en la agenda local. La serie sigue determinando horarios, avisos y widgets. El cambio por fecha se conserva en la papelera, pero no se sincroniza ni se incluye en el JSON general.
+- En **Notas → ⋮ → Papelera** puedes exportar un JSON de consulta con datos personales o eliminar definitivamente las copias visibles tras confirmar. El exportado de la papelera no se importa como copia general.
+- La PWA revisa actualizaciones al volver a primer plano o recuperar conexión, con un mínimo de 15 minutos entre comprobaciones adicionales. Si al abrir el inicio el navegador estima que se ha usado al menos el 85 % de la cuota, ofrece abrir Copia de seguridad.
+- Los avisos de novedades web se habilitan por dispositivo solo con configuración de servidor. Consulta [validación y configuración](docs/nueve-fases.md).
+
+## Añadir desde el calendario
+
+En el día, la semana y la agenda usa **Añadir turno** o **Añadir nota**. El campo **Guardar en** muestra la agenda del dispositivo y, cuando hay acceso, los calendarios en línea editables. La X de la izquierda cierra el borrador y **Añadir**, a la derecha, confirma la operación.
+
+Para un turno, selecciona una plantilla o define los datos solo para ese día. **Crear tipo de turno** sirve para preparar una plantilla reutilizable. Se conserva el nombre interno «Turnos sueltos» para los turnos manuales del dispositivo, incluidos los antiguos. Consulta [Calendarios compartidos](docs/calendarios-compartidos.md) para ver qué datos se comparten.

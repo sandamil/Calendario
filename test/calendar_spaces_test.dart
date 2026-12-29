@@ -1,3 +1,8 @@
+import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
+import 'package:calendario2/app/modules/home/widgets/calendar/calendar_entry_sheet.dart';
+import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
+import 'package:calendario2/app/data/model/turno_type.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:calendario2/app/modules/menu/views/menu_view.dart';
 import 'package:calendario2/app/modules/sync/services/spaces.dart';
 import 'package:calendario2/app/modules/sync/views/spaces_view.dart';
@@ -37,6 +42,19 @@ void main() {
   final personal = calendar('Personal', 'personal', {'a': 1});
   final shared = calendar('Casa', 'familia', {'f': 2, 'a': 1});
   final office = calendar('Trabajo', 'trabajo', {'w': 1});
+  test('revocación progresiva de acceso por persona, grupo y vínculo', () {
+    final rights = <String, dynamic>{'a': 1, 'f': 2};
+    final cal = calendar('Casa', 'familia', rights);
+    expect(effective(cal, ana, audiences), 2);
+    rights.remove('f');
+    expect(effective(cal, ana, audiences), 1);
+    rights.remove('a');
+    expect(effective(cal, ana, audiences), 0);
+    cal['members'] = ['account-a'];
+    expect(effective(cal, ana, audiences), 2);
+    cal['members'] = [];
+    expect(effective(cal, ana, audiences), 0);
+  });
   final s = Spaces('u', {
     'calendars': [personal, shared, office],
     'audiences': audiences,
@@ -58,39 +76,128 @@ void main() {
     expect(data.showNote('local', 0), isTrue);
     expect(data.showNote('sincronizada', 2), isFalse);
   });
-  testWidgets('el selector de nota abre el calendario elegido', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [activeSpacesProvider.overrideWith((ref) => s)],
-        child: MaterialApp(
-          home: Scaffold(
-            body: Consumer(
-              builder: (ctx, ref, _) => TextButton(
-                onPressed: () => chooseDestination(
-                  ctx,
-                  ref,
-                  DateTime(2027, 3, 7),
-                  true,
-                  () async {},
+  for (final note in [true, false]) {
+    testWidgets(
+      'alta unificada, destino y controles de ${note ? 'nota' : 'turno'}',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.view.physicalSize = const Size(375, 812);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final writes = <RowData>[];
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              activeSpacesProvider.overrideWith((ref) => s),
+              spacesProvider.overrideWith((ref) async => s),
+              calendarWriterProvider.overrideWithValue((
+                op, {
+                required params,
+              }) async {
+                writes.add({'op': op, ...params});
+                if (writes.length == 1) throw StateError('offline');
+              }),
+              turnoTypesProvider.overrideWith(_Types.new),
+              categoryLoaderProvider.overrideWithValue(() async => []),
+            ],
+            child: ScreenUtilInit(
+              designSize: const Size(375, 812),
+              builder: (_, _) => MaterialApp(
+                home: Scaffold(
+                  body: Builder(
+                    builder: (ctx) => TextButton(
+                      onPressed: () => showDialog<void>(
+                        context: ctx,
+                        builder: (dayContext) => SimpleDialog(
+                          children: [
+                            TextButton(
+                              onPressed: () => openCalendarEntry(
+                                dayContext,
+                                DateTime(2027, 3, 7),
+                                note: note,
+                                closeDay: true,
+                              ),
+                              child: const Text('Abrir formulario'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      child: const Text('Día'),
+                    ),
+                  ),
                 ),
-                child: const Text('Crear'),
               ),
             ),
           ),
-        ),
-      ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Día'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Abrir formulario'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getCenter(find.byTooltip('Cerrar')).dx,
+          lessThan(tester.getCenter(find.text('Añadir')).dx),
+        );
+        if (note) {
+          await tester.enterText(
+            find.byType(EditableText).first,
+            'Texto pendiente',
+          );
+        } else {
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Añadir'),
+                )
+                .onPressed,
+            isNull,
+          );
+          await tester.tap(find.text('Mañana'));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Añadir'),
+                )
+                .onPressed,
+            isNotNull,
+          );
+        }
+        await tester.tap(find.text('Agenda del dispositivo').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Casa').last);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Visible para quienes tienen acceso a Casa'),
+          findsOneWidget,
+        );
+        if (note) expect(find.text('Texto pendiente'), findsOneWidget);
+        expect(find.text('Añadir a mis calendarios'), findsNothing);
+        expect(writes, isEmpty);
+        await tester.tap(find.text('Añadir'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Comprueba la conexión'), findsOneWidget);
+        expect(
+          writes.single['op'],
+          note ? 'save_shared_calendar_note' : 'save_shared_calendar_shift',
+        );
+        expect(writes.single['p_calendar_id'], 'familia');
+        expect(
+          writes.single[note ? 'p_note_date' : 'p_shift_date'],
+          '2027-03-07',
+        );
+        expect(writes.single['p_title'], note ? 'Texto pendiente' : 'M');
+        if (note) expect(find.text('Texto pendiente'), findsOneWidget);
+        await tester.tap(find.text('Añadir'));
+        await tester.pumpAndSettle();
+        expect(writes, hasLength(2));
+        expect(writes.first, writes.last);
+        expect(find.text('Día'), findsOneWidget);
+        expect(find.text('Abrir formulario'), findsNothing);
+      },
     );
-    await tester.tap(find.text('Crear'));
-    await tester.pumpAndSettle();
-    expect(find.text('Agenda del dispositivo'), findsOneWidget);
-    await tester.tap(find.text('Casa'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ubicación'), findsOneWidget);
-    expect(
-      find.textContaining('Visible para quienes tienen acceso a Casa'),
-      findsOneWidget,
-    );
-  });
+  }
   test('retirar un permiso conserva las demás vías de acceso', () {
     final c = {
       ...shared,
@@ -205,10 +312,24 @@ void main() {
       false,
     );
     await tester.pumpWidget(
-      MaterialApp(home: EventForm(DateTime(2027, 1, 3), e, [])),
+      MaterialApp(home: EventForm(DateTime(2027, 1, 3), e)),
     );
     expect(find.text('Solo lectura'), findsOneWidget);
     expect(find.text('Guardar'), findsNothing);
     expect(find.text('Eliminar'), findsNothing);
   });
+}
+
+class _Types extends TurnoTypesNotifier {
+  @override
+  Future<List<TurnoType>> build() async => [
+    TurnoType(
+      id: 1,
+      title: 'M',
+      description: 'Mañana',
+      startHour: '08:00',
+      endHour: '16:00',
+      color: '#abcdef',
+    ),
+  ];
 }

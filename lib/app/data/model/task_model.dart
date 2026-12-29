@@ -48,6 +48,9 @@ List<String> decodeCategorias(dynamic value) {
 }
 
 class Task {
+  // Solo en memoria, para verificar la serie al actuar desde una ocurrencia.
+  Map<String, Object?>? seriesSnapshot;
+  Map<int, ({String title, String body})>? overrides;
   int? id;
   String? title;
   String? site;

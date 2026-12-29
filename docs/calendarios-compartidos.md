@@ -18,7 +18,11 @@ Los permisos se suman. Una persona que pertenece a dos grupos verá lo concedido
 
 ## Turnos y notas
 
-En la agenda, selecciona el día y usa **Añadir a mis calendarios**. En los botones de turno y nota de la semana o del día también puedes elegir entre el formulario local y los calendarios en línea editables. Los eventos en línea se ven en el mes, la semana y la agenda. Pulsa un evento para consultar o editar. El servidor comprueba la revisión antes de aceptar cambios.
+En el día, la semana o la agenda pulsa **Añadir turno** o **Añadir nota**. En el mismo formulario, **Guardar en** ofrece la agenda del dispositivo y los calendarios en línea editables. La agenda local queda seleccionada al abrir. Cambiar de destino conserva el borrador. Pulsa **Añadir** a la derecha para confirmar o la **X** a la izquierda para cerrar.
+
+Los turnos manuales del dispositivo conservan la agrupación «Turnos sueltos» y las reglas de sincronización anteriores. Crear un tipo de turno prepara una plantilla. Para asignarla, selecciónala y pulsa Añadir. Un alta en línea se envía al calendario seleccionado sin insertar otra copia en la agenda local. Si pierdes el acceso, elige otro destino o recupera la conexión. Los recordatorios y categorías locales no se envían. La ubicación escrita es visible para quienes tengan acceso.
+
+Los eventos en línea se ven en el mes, la semana y la agenda. Pulsa un evento para consultar o editar. El servidor comprueba la revisión antes de aceptar cambios.
 
 Para llevar un cuadrante existente a un calendario nuevo, abre el calendario de destino y pulsa **Copiar un cuadrante o notas**. Confirma los datos que quieres enviar. Es una copia independiente, con fecha inicial para series y ubicación de texto para notas. Repetir la copia de las mismas claves no reemplaza los cambios del destino. Los recordatorios, la recurrencia, los widgets y las copias JSON locales siguen siendo funciones de la agenda del dispositivo.
 

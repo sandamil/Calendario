@@ -91,11 +91,30 @@ extension LocalNoteActions on NotasDB {
   Future<int> moveToBin(Task task, String owner) => _change((tx) async {
     await _ensureBin(tx);
     final row = await _row(tx, task.id!);
-    if (row['syncKey'] != task.syncKey) throw StateError('La nota ha cambiado');
+    final stored = Task.fromMap(row).toMap();
+    final expected = task.seriesSnapshot ?? task.toMap();
+    if (expected.entries.any((e) => stored[e.key] != e.value)) {
+      throw StateError('La nota ha cambiado');
+    }
+    final snapshot = {...row};
+    if ((await tx.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_occurrences'",
+    )).isNotEmpty) {
+      snapshot['localDates'] = await tx.query(
+        'local_occurrences',
+        where: 'series=?',
+        whereArgs: [task.syncKey],
+      );
+      await tx.delete(
+        'local_occurrences',
+        where: 'series=?',
+        whereArgs: [task.syncKey],
+      );
+    }
     final token = await tx.insert('local_note_bin', {
       'owner': owner,
       'removed': DateTime.now().millisecondsSinceEpoch,
-      'snapshot': jsonEncode(row),
+      'snapshot': jsonEncode(snapshot),
     });
     await tx.delete(taskTable, where: 'id=?', whereArgs: [task.id]);
     return token;
@@ -123,6 +142,75 @@ extension LocalNoteActions on NotasDB {
         ];
       });
 
+  Future<void> editOccurrence(Task task, String title, String body) =>
+      _change((tx) async {
+        final original = task.seriesSnapshot;
+        final instant = task.startTimeMilliseconds!;
+        final key = task.syncKey;
+        final stored = Task.fromMap(await _row(tx, task.id!)).toMap();
+        if (original == null ||
+            key == null ||
+            task.recurrence.isEmpty ||
+            original.entries.any((e) => stored[e.key] != e.value)) {
+          throw StateError('Serie modificada');
+        }
+        await tx.execute(
+          'CREATE TABLE IF NOT EXISTS local_occurrences(series TEXT NOT NULL, instant INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,PRIMARY KEY(series,instant))',
+        );
+        final args = [key, instant];
+        const where = 'series=? AND instant=?';
+        final prior = (await tx.query(
+          'local_occurrences',
+          where: where,
+          whereArgs: args,
+        )).firstOrNull;
+        final expected = task.overrides?[instant];
+        if (prior?['title'] != expected?.title ||
+            prior?['body'] != expected?.body) {
+          throw StateError('Fecha modificada');
+        }
+        await tx.delete('local_occurrences', where: where, whereArgs: args);
+        if (title != original['title'] || body != (original['notes'] ?? '')) {
+          await tx.insert('local_occurrences', {
+            'series': key,
+            'instant': instant,
+            'title': title,
+            'body': body,
+          });
+        }
+      });
+
+  Future<String> exportBin(String owner) =>
+      PersistenceCoordinator.run(() async {
+        final client = await db;
+        await _ensureBin(client);
+        final rows = await client.query(
+          'local_note_bin',
+          where: 'owner=?',
+          whereArgs: [owner],
+        );
+        return jsonEncode({
+          'format': 'calendario-papelera-1',
+          'items': [
+            for (final r in rows)
+              {
+                'removed': r['removed'],
+                'note': jsonDecode(r['snapshot'] as String),
+              },
+          ],
+        });
+      });
+
+  Future<void> purgeBin(String owner, List<int> tokens) => _change((tx) async {
+    for (final token in tokens) {
+      await tx.delete(
+        'local_note_bin',
+        where: 'owner=? AND token=?',
+        whereArgs: [owner, token],
+      );
+    }
+  });
+
   Future<int> restoreLocal(int token, String owner) => _change((tx) async {
     final entry = (await tx.query(
       'local_note_bin',
@@ -132,6 +220,12 @@ extension LocalNoteActions on NotasDB {
     final row = jsonDecode(entry['snapshot'] as String) as Map<String, dynamic>;
     row.removeWhere((k, v) => k == 'id' || k.startsWith('systemCalendar'));
     row['syncKey'] = newSyncKey();
+    for (final date in (row.remove('localDates') as List? ?? [])) {
+      await tx.insert('local_occurrences', {
+        ...Map<String, dynamic>.from(date as Map),
+        'series': row['syncKey'],
+      });
+    }
     row['syncRevision'] = 0;
     row['idAlarma'] = null;
     final id = await tx.insert(taskTable, row);

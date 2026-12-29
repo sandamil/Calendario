@@ -9,15 +9,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CalendarAddNoteSheet extends ConsumerStatefulWidget {
-  const CalendarAddNoteSheet({required this.selectedDate, super.key});
+  const CalendarAddNoteSheet({
+    required this.selectedDate,
+    required this.online,
+    super.key,
+  });
   final DateTime selectedDate;
+  final bool online;
   @override
   ConsumerState<CalendarAddNoteSheet> createState() =>
       CalendarAddNoteSheetState();
 }
 
 class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
-  bool _saving = false;
   @override
   void initState() {
     super.initState();
@@ -27,23 +31,6 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
       notifier.resetForm();
       notifier.setInitialDate(widget.selectedDate);
     });
-  }
-
-  Future<void> save() => _save();
-  Future<void> _save() async {
-    if (_saving) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _saving = true);
-    final saved = await ref.read(addNotaProvider.notifier).saveNota();
-    if (!mounted) return;
-    setState(() => _saving = false);
-    if (saved) {
-      Navigator.of(context).pop();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se ha podido guardar la nota.')),
-      );
-    }
   }
 
   @override
@@ -91,10 +78,11 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                 ),
               ),
               SizedBox(height: 10.h),
-              CategoryChipsSelector(
-                selected: state.categorias,
-                onChanged: notifier.setCategorias,
-              ),
+              if (!widget.online)
+                CategoryChipsSelector(
+                  selected: state.categorias,
+                  onChanged: notifier.setCategorias,
+                ),
               SizedBox(height: 10.h),
               _field(
                 controller: notifier.notes,
@@ -162,7 +150,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                 onTap: notifier.toggleImportant,
               ),
               SizedBox(height: 8.h),
-              _reminderTile(state, notifier),
+              if (!widget.online) _reminderTile(state, notifier),
               SizedBox(height: 8.h),
             ],
           ),

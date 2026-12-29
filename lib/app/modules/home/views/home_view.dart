@@ -1,3 +1,6 @@
+import '../../ajustes/views/storage_stub.dart'
+    if (dart.library.js_interop) '../../ajustes/views/storage_web.dart';
+
 import 'package:calendario2/app/data/platform_files.dart';
 
 import '../../ayuda/views/release_news.dart';
@@ -181,7 +184,6 @@ class _HomeViewState extends State<HomeView> {
                         selectedDate.day,
                       )] ??
                       const [],
-                  getCuadrante: getCuadrante(),
                   arrowX: arrowX,
                   pointerOnTop: showBelow,
                 ),
@@ -848,6 +850,24 @@ class _HomeViewState extends State<HomeView> {
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!await storageWarning() || !mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Queda poco espacio en el navegador. Guarda una copia de tu agenda.',
+            ),
+            action: SnackBarAction(
+              label: 'Copia',
+              onPressed: () {
+                if (mounted) context.push('/backup');
+              },
+            ),
+          ),
+        );
+      });
+    }
     final ads = ProviderScope.containerOf(
       context,
       listen: false,

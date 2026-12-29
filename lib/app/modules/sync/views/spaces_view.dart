@@ -161,7 +161,7 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
             ),
             if (op == 'create') ...[
               const Text(
-                'Solo tú tendrás acceso al crearlo. Para añadir un evento, selecciona el día en la agenda y pulsa Añadir a mis calendarios.',
+                'Solo tú tendrás acceso al crearlo. Para añadir un evento, selecciona el día en la agenda y pulsa Añadir turno o Añadir nota. Elige el calendario en «Guardar en».',
               ),
               Wrap(
                 children: [
@@ -754,147 +754,50 @@ class SpaceDay extends ConsumerWidget {
             subtitle: Text('${e.calendar['name']} · ${e.time}'),
             onTap: () => openEvent(context, ref, day, e),
           ),
-        if (spaces.writable.isNotEmpty)
-          TextButton.icon(
-            onPressed: () => openEvent(context, ref, day, null),
-            icon: const Icon(Icons.add_circle_outline),
-            label: const Text('Añadir a mis calendarios'),
-          ),
       ],
     );
   }
-}
-
-Future<void> chooseDestination(
-  BuildContext context,
-  WidgetRef ref,
-  DateTime day,
-  bool note,
-  Future<void> Function() local,
-) async {
-  final spaces = ref.read(activeSpacesProvider);
-  final list = spaces?.writable.toList() ?? [];
-  if (list.isEmpty) {
-    await local();
-    return;
-  }
-  final id = await showDialog<String>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(note ? 'Guardar nota en…' : 'Guardar turno en…'),
-      children: [
-        ListTile(
-          leading: const Icon(Icons.phone_android),
-          title: const Text('Agenda del dispositivo'),
-          subtitle: const Text('Usar el formulario habitual'),
-          onTap: () => Navigator.pop(ctx, ''),
-        ),
-        for (final c in list)
-          ListTile(
-            leading: Icon(Icons.circle, color: tint(c)),
-            title: Text(c['name']),
-            subtitle: Text(
-              '${levels[c['level']]} · ${c['id'].substring(0, 6)}',
-            ),
-            onTap: () => Navigator.pop(ctx, c['id']),
-          ),
-      ],
-    ),
-  );
-  if (id == null || !context.mounted) return;
-  if (id.isEmpty) {
-    await local();
-    return;
-  }
-  final saved = await Navigator.push<bool>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => EventForm(
-        day,
-        null,
-        list.where((v) => v['id'] == id).toList(),
-        initialNote: note,
-      ),
-    ),
-  );
-  if (saved == true && context.mounted) ref.invalidate(cloudMonthProvider);
 }
 
 Future<void> openEvent(
   BuildContext context,
   WidgetRef ref,
   DateTime day,
-  CloudEvent? event,
+  CloudEvent event,
 ) async {
-  final spaces = ref.read(activeSpacesProvider);
-  if (spaces == null) return;
-  final list = spaces.writable.toList();
-  if (event == null && list.length > 1) {
-    final id = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('¿En qué calendario?'),
-        children: [
-          for (final c in list)
-            ListTile(
-              leading: Icon(Icons.circle, color: tint(c)),
-              title: Text(c['name']),
-              subtitle: Text(
-                '${levels[c['level']]} · ${c['id'].substring(0, 6)}',
-              ),
-              onTap: () => Navigator.pop(ctx, c['id']),
-            ),
-        ],
-      ),
-    );
-    if (id == null || !context.mounted) return;
-    list.insert(0, list.removeAt(list.indexWhere((v) => v['id'] == id)));
-  }
-  if (event == null && list.isEmpty) return;
   final saved = await Navigator.push<bool>(
     context,
-    MaterialPageRoute(builder: (_) => EventForm(day, event, list)),
+    MaterialPageRoute(builder: (_) => EventForm(day, event)),
   );
   if (saved == true && context.mounted) ref.invalidate(cloudMonthProvider);
 }
 
 class EventForm extends StatefulWidget {
   final DateTime day;
-  final CloudEvent? event;
-  final List<RowData> calendars;
-  final bool initialNote;
-  const EventForm(
-    this.day,
-    this.event,
-    this.calendars, {
-    super.key,
-    this.initialNote = false,
-  });
+  final CloudEvent event;
+  const EventForm(this.day, this.event, {super.key});
   @override
   State<EventForm> createState() => _EventFormState();
 }
 
 class _EventFormState extends State<EventForm> {
   late final e = widget.event;
-  late RowData c = e?.calendar ?? widget.calendars.first;
-  late bool note = e?.note ?? widget.initialNote;
+  late final c = e.calendar;
+  late final note = e.note;
   late DateTime day = widget.day;
-  late String title = e?.title ?? '',
-      detail = e?.row[note ? 'content' : 'description'] ?? '',
-      site = e?.row['site'] ?? '';
-  late String start = (e?.time.isNotEmpty ?? false) ? e!.time : '08:00',
-      end = e == null
-          ? '16:00'
-          : note
-          ? e!.row['end_time_ms'] == null
+  late String title = e.title,
+      detail = e.row[note ? 'content' : 'description'] ?? '',
+      site = e.row['site'] ?? '';
+  late String start = e.time.isNotEmpty ? e.time : '08:00',
+      end = note
+          ? e.row['end_time_ms'] == null
                 ? start
-                : DateTime.fromMillisecondsSinceEpoch(e!.row['end_time_ms'])
+                : DateTime.fromMillisecondsSinceEpoch(e.row['end_time_ms'])
                       .toIso8601String()
                       .substring(11, 16)
-          : (e!.row['end_hour']?.toString().isNotEmpty ?? false)
-          ? e!.row['end_hour']
+          : (e.row['end_hour']?.toString().isNotEmpty ?? false)
+          ? e.row['end_hour']
           : '16:00';
-  final key = eventKey();
   bool saving = false;
   bool get edit => c['level'] >= 2;
   Future<void> clock(bool first) async {
@@ -939,7 +842,7 @@ class _EventFormState extends State<EventForm> {
     setState(() => saving = true);
     try {
       if (remove) {
-        await e!.remove();
+        await e.remove();
       } else {
         final date = civil(day);
         final from = DateTime.parse('${date}T$start');
@@ -947,8 +850,8 @@ class _EventFormState extends State<EventForm> {
         if (to.isBefore(from)) {
           to = DateTime(to.year, to.month, to.day + 1, to.hour, to.minute);
         }
-        if (note && e != null && date == e!.day) {
-          final originalEnd = e!.row['end_time_ms'];
+        if (note && date == e.day) {
+          final originalEnd = e.row['end_time_ms'];
           if (originalEnd != null) {
             final d = DateTime.fromMillisecondsSinceEpoch(originalEnd);
             if (civil(d).compareTo(date) > 0) {
@@ -960,8 +863,8 @@ class _EventFormState extends State<EventForm> {
           'save_shared_calendar_${note ? 'note' : 'shift'}',
           params: {
             'p_calendar_id': c['id'],
-            'p_sync_key': e?.row['sync_key'] ?? key,
-            'p_expected_revision': e?.row['revision'] ?? 0,
+            'p_sync_key': e.row['sync_key'],
+            'p_expected_revision': e.row['revision'] ?? 0,
             'p_title': title.trim(),
             if (note) ...{
               'p_note_date': date,
@@ -969,15 +872,15 @@ class _EventFormState extends State<EventForm> {
               'p_site': site,
               'p_start_time_ms': from.millisecondsSinceEpoch,
               'p_end_time_ms': to.millisecondsSinceEpoch,
-              'p_is_important': e?.row['is_important'] ?? false,
+              'p_is_important': e.row['is_important'] ?? false,
               'p_notification_mode':
-                  e?.row['notification_mode'] ?? 'notificacion',
+                  e.row['notification_mode'] ?? 'notificacion',
             } else ...{
               'p_shift_date': date,
               'p_start_hour': start,
               'p_end_hour': end,
               'p_description': detail,
-              'p_color': e?.row['color'] ?? c['color'],
+              'p_color': e.row['color'] ?? c['color'],
             },
           },
         );
@@ -993,48 +896,16 @@ class _EventFormState extends State<EventForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        edit
-            ? e == null
-                  ? 'Nuevo evento'
-                  : 'Editar evento'
-            : 'Solo lectura',
-      ),
-    ),
+    appBar: AppBar(title: Text(edit ? 'Editar evento' : 'Solo lectura')),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          if (e == null) ...[
-            DropdownButton<String>(
-              value: c['id'],
-              isExpanded: true,
-              items: [
-                for (final v in widget.calendars)
-                  DropdownMenuItem(
-                    value: v['id'],
-                    child: Text('${v['name']} · ${levels[v['level']]}'),
-                  ),
-              ],
-              onChanged: (id) => setState(
-                () => c = widget.calendars.firstWhere((v) => v['id'] == id),
-              ),
-            ),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Turno')),
-                ButtonSegment(value: true, label: Text('Nota')),
-              ],
-              selected: {note},
-              onSelectionChanged: (v) => setState(() => note = v.first),
-            ),
-          ] else
-            ListTile(
-              leading: Icon(Icons.circle, color: tint(c)),
-              title: Text(c['name']),
-              subtitle: Text(note ? 'Nota' : 'Turno'),
-            ),
+          ListTile(
+            leading: Icon(Icons.circle, color: tint(c)),
+            title: Text(c['name']),
+            subtitle: Text(note ? 'Nota' : 'Turno'),
+          ),
           TextFormField(
             readOnly: !edit,
             initialValue: title,
@@ -1092,11 +963,10 @@ class _EventFormState extends State<EventForm> {
               onPressed: saving ? null : () => save(),
               child: const Text('Guardar'),
             ),
-            if (e != null)
-              TextButton(
-                onPressed: saving ? null : () => save(remove: true),
-                child: const Text('Eliminar'),
-              ),
+            TextButton(
+              onPressed: saving ? null : () => save(remove: true),
+              child: const Text('Eliminar'),
+            ),
           ],
         ],
       ),

@@ -15,7 +15,7 @@ void main() {
         home: MediaQuery(
           data: const MediaQueryData(
             size: Size(320, 568),
-            textScaler: TextScaler.linear(1.5),
+            textScaler: TextScaler.linear(2),
           ),
           child: NoteActionsView(notes: [Task(id: 1, title: 'Prueba')]),
         ),

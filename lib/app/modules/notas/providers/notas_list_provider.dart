@@ -194,9 +194,8 @@ class NotasListNotifier extends Notifier<NotasListState> {
     await _recargarListas(nota.id);
   }
 
-  Future<void> eliminarNota(int id, {required String? expectedKey}) async {
-    final note = await NotasDB.instance.select(id);
-    if (note.syncKey != expectedKey) throw StateError("La nota ha cambiado");
+  Future<void> eliminarNota(Task note) async {
+    final id = note.id!;
     await NotasDB.instance.moveToBin(note, noteBinOwner());
     try {
       await NotificacionesService.instance.cancelar(note.idAlarma ?? id);

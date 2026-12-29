@@ -5,6 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'los avisos recurrentes reutilizan sus identificadores sin pisar otros',
+    () {
+      expect(planNoteIds(8, 3, [-2000000000], {-2000000000, -1999999999}), [
+        8,
+        -2000000000,
+        -1999999998,
+      ]);
+      expect(planNoteIds(8, 1, [-2000000000], {}), [8]);
+    },
+  );
   test('no anticipar series futuras al activar la repetición de Android', () {
     final hoy = DateTime(2027, 1, 1, 9);
     expect(

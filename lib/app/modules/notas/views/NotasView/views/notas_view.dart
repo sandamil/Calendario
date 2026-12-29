@@ -155,9 +155,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
 
     setState(() => _deleting = true);
     try {
-      await ref
-          .read(notasListProvider.notifier)
-          .eliminarNota(id, expectedKey: _note.syncKey);
+      await ref.read(notasListProvider.notifier).eliminarNota(_note);
       if (!mounted) return;
       Toast.toast(context, msg: 'Nota en la papelera');
       context.go('/notas');

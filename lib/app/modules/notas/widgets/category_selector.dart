@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
@@ -107,7 +108,11 @@ Future<CategoriaNota?> showCategoryDialog(
 
 /// Selector de categorías para los formularios de nota: chips con el color
 /// de cada categoría, selección múltiple y alta rápida de categorías.
-class CategoryChipsSelector extends StatefulWidget {
+final categoryLoaderProvider = Provider<Future<List<CategoriaNota>> Function()>(
+  (ref) => NotasDB.instance.getCategorias,
+);
+
+class CategoryChipsSelector extends ConsumerStatefulWidget {
   const CategoryChipsSelector({
     super.key,
     required this.selected,
@@ -118,10 +123,11 @@ class CategoryChipsSelector extends StatefulWidget {
   final ValueChanged<List<String>> onChanged;
 
   @override
-  State<CategoryChipsSelector> createState() => _CategoryChipsSelectorState();
+  ConsumerState<CategoryChipsSelector> createState() =>
+      _CategoryChipsSelectorState();
 }
 
-class _CategoryChipsSelectorState extends State<CategoryChipsSelector> {
+class _CategoryChipsSelectorState extends ConsumerState<CategoryChipsSelector> {
   List<CategoriaNota> _categories = const [];
   bool _loading = true;
 
@@ -132,7 +138,15 @@ class _CategoryChipsSelectorState extends State<CategoryChipsSelector> {
   }
 
   Future<void> _load() async {
-    final categories = await NotasDB.instance.getCategorias();
+    List<CategoriaNota> categories;
+    try {
+      categories = await ref.read(categoryLoaderProvider)();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _categories = categories;

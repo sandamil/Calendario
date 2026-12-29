@@ -1,4 +1,6 @@
-import 'package:calendario2/app/data/local/calendar_database.dart';
+import 'calendar_shift_editor_sheet.dart';
+import '../../../../data/model/cuadrante_day.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -6,91 +8,51 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../config/theme/my_colors.dart';
 import '../../../../../config/util/hex_color.dart';
-import '../../../../data/model/cuadrante_day.dart';
+import '../../../../data/model/turno_type.dart';
+import '../../providers/calendar_providers.dart';
 
-import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
-
-import '../../utils/shift_conflict_dialog.dart';
-
-class AddTurnostoCalendar extends ConsumerStatefulWidget {
+class AddTurnostoCalendar extends ConsumerWidget {
   const AddTurnostoCalendar({
-    required this.selectedDate,
-    required this.getCuadrante,
+    required this.selected,
+    required this.onSelected,
     super.key,
   });
+  final TurnoType? selected;
+  final ValueChanged<TurnoType> onSelected;
 
-  final DateTime selectedDate;
-  final Future<Map<DateTime, List<CuadranteDay>>> getCuadrante;
-
-  @override
-  ConsumerState<AddTurnostoCalendar> createState() =>
-      _AddTurnostoCalendarState();
-}
-
-class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
-  bool _adding = false;
-
-  Future<void> _addTurno(dynamic turno) async {
-    if (_adding) return;
-    setState(() => _adding = true);
-    try {
-      await widget.getCuadrante;
-      final candidate = CuadranteDay(
-        cuadranteName: 'Turnos sueltos',
-        dateTime: DateTime(
-          widget.selectedDate.year,
-          widget.selectedDate.month,
-          widget.selectedDate.day,
+  Future<void> customize(BuildContext context) async {
+    final t = selected;
+    final draft = await showModalBottomSheet<CuadranteDay>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => CalendarShiftEditorSheet(
+        draft: true,
+        shift: CuadranteDay(
+          title: t?.title,
+          description: t?.description,
+          color: t?.color,
+          startHour: t?.startHour,
+          endHour: t?.endHour,
         ),
-        color: turno.color,
-        description: turno.description,
-        endHour: turno.endHour,
-        startHour: turno.startHour,
-        title: turno.title,
+      ),
+    );
+    if (draft != null && context.mounted) {
+      onSelected(
+        TurnoType(
+          title: draft.title,
+          description: draft.description,
+          color: draft.color,
+          startHour: draft.startHour,
+          endHour: draft.endHour,
+        ),
       );
-      if (!mounted) return;
-      final container = ProviderScope.containerOf(context, listen: false);
-      final existing = container
-          .read(cuadranteMapProvider)
-          .values
-          .expand((items) => items);
-      final allowed = await confirmShiftConflicts(
-        context,
-        candidate: candidate,
-        existing: existing,
-      );
-      if (!allowed || !mounted) return;
-      await CalendarioDB.db.addCuadranteItem(candidate);
-
-      await container.read(cuadranteMapProvider.notifier).reload();
-      container
-          .read(focusedMonthProvider.notifier)
-          .setFocusedDay(widget.selectedDate);
-      container
-          .read(selectedDayProvider.notifier)
-          .setSelectedDay(widget.selectedDate);
-      container
-          .read(selectedDayTurnosProvider.notifier)
-          .setTurnos(
-            getTurnosOfDayFromMap(
-              widget.selectedDate,
-              container.read(cuadranteMapProvider),
-            ),
-          );
-
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudo añadir el turno: $error')),
-      );
-    } finally {
-      if (mounted) setState(() => _adding = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final turnosAsync = ref.watch(turnoTypesProvider);
     final textColor = theme.colorScheme.onSurface;
@@ -111,7 +73,7 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
           ),
           SizedBox(height: 4.h),
           Text(
-            'Se añadirá al día seleccionado del calendario.',
+            'Selecciona uno y pulsa «Añadir» para confirmar.',
             style: TextStyle(
               fontSize: 12.sp,
               color: textColor.withValues(alpha: .58),
@@ -157,7 +119,7 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
                       borderRadius: BorderRadius.circular(14.r),
                     ),
                     child: const Text(
-                      'Todavía no has creado tipos de turno. Pulsa «Crear turno» para empezar.',
+                      'Puedes definir el turno de este día o crear un tipo para reutilizarlo.',
                       textAlign: TextAlign.center,
                     ),
                   );
@@ -169,89 +131,100 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
                   separatorBuilder: (_, _) => SizedBox(height: 7.h),
                   itemBuilder: (context, index) {
                     final turno = turnos[index];
+                    final chosen =
+                        selected != null &&
+                        (identical(selected, turno) ||
+                            selected!.id != null && selected!.id == turno.id);
                     final color = HexColor(turno.color ?? '#607D8B');
                     final foreground = color.computeLuminance() > .52
                         ? Colors.black87
                         : Colors.white;
 
-                    return Material(
-                      color: color.withValues(alpha: .14),
-                      borderRadius: BorderRadius.circular(14.r),
-                      child: InkWell(
+                    return Semantics(
+                      selected: chosen,
+                      button: true,
+                      child: Material(
+                        color: color.withValues(alpha: chosen ? .26 : .1),
                         borderRadius: BorderRadius.circular(14.r),
-                        onTap: _adding ? null : () => _addTurno(turno),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 12.w,
-                            vertical: 10.h,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 42.w,
-                                height: 42.w,
-                                decoration: BoxDecoration(
-                                  color: color,
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  (turno.title ?? '').toUpperCase(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: foreground,
-                                    fontSize: 12.sp,
-                                    fontWeight: FontWeight.w800,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14.r),
+                          onTap: () => onSelected(turno),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 10.h,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 42.w,
+                                  height: 42.w,
+                                  decoration: BoxDecoration(
+                                    color: color,
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    (turno.title ?? '').toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: foreground,
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              SizedBox(width: 11.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      turno.description ?? 'Turno',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 14.sp,
-                                        fontWeight: FontWeight.w700,
-                                        color: textColor,
-                                      ),
-                                    ),
-                                    SizedBox(height: 4.h),
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.schedule_rounded,
-                                          size: 13.sp,
-                                          color: textColor.withValues(
-                                            alpha: .6,
-                                          ),
+                                SizedBox(width: 11.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        turno.description ?? 'Turno',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: textColor,
                                         ),
-                                        SizedBox(width: 4.w),
-                                        Text(
-                                          '${turno.startHour ?? '--:--'} – ${turno.endHour ?? '--:--'}',
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.schedule_rounded,
+                                            size: 13.sp,
                                             color: textColor.withValues(
-                                              alpha: .68,
+                                              alpha: .6,
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                          SizedBox(width: 4.w),
+                                          Text(
+                                            '${turno.startHour ?? '--:--'} – ${turno.endHour ?? '--:--'}',
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              color: textColor.withValues(
+                                                alpha: .68,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              Icon(
-                                Icons.add_circle_rounded,
-                                color: primaryColor,
-                                size: 23.sp,
-                              ),
-                            ],
+                                Icon(
+                                  chosen
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked,
+                                  color: primaryColor,
+                                  size: 23.sp,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -261,14 +234,33 @@ class _AddTurnostoCalendarState extends ConsumerState<AddTurnostoCalendar> {
               },
             ),
           ),
-          SizedBox(height: 12.h),
+          if (selected != null && selected!.id == null)
+            ListTile(
+              leading: const Icon(Icons.check_circle),
+              title: Text(selected!.description ?? ''),
+              subtitle: Text('${selected!.startHour} – ${selected!.endHour}'),
+              onTap: () => customize(context),
+            ),
+          Align(
+            alignment: Alignment.center,
+            child: TextButton.icon(
+              icon: const Icon(Icons.edit_calendar_outlined),
+              label: Text(
+                selected == null
+                    ? 'Definir solo para este día'
+                    : 'Personalizar para este día',
+              ),
+              onPressed: () => customize(context),
+            ),
+          ),
+          SizedBox(height: 6.h),
           SizedBox(
             width: double.infinity,
             height: 48.h,
             child: OutlinedButton.icon(
               onPressed: () => context.push('/add-turno'),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Crear turno'),
+              label: const Text('Crear tipo de turno'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: primaryColor,
                 side: BorderSide(color: primaryColor.withValues(alpha: .55)),

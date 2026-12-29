@@ -100,11 +100,6 @@ class AndroidCalendar {
           await service.cancelar(req.id);
         }
       }
-      for (final req in previous) {
-        if (req.payload?.startsWith('calendario:') == true) {
-          await service.cancelar(req.id);
-        }
-      }
       await CalendarioDB.db.recuperarTurnos();
     } catch (e) {
       debugPrint('Recuperación de avisos: $e');

@@ -1,3 +1,8 @@
+import '../../../../data/local/note_actions.dart';
+import '../../../../data/local/task_database.dart';
+import '../../../../data/model/cuadrante_day.dart';
+import '../../../../data/model/task_model.dart';
+import '../../../sync/services/sync_events.dart';
 import '../../../sync/services/spaces.dart';
 
 import 'package:calendario2/config/util/date_utils.dart';
@@ -29,11 +34,109 @@ class _TurnosNotasOnHomeDialogState
     container.read(focusedMonthProvider.notifier).setFocusedDay(selectedDate);
   }
 
-  Future<void> _deleteTurno(int? id, DateTime? selectedDate) async {
-    if (id == null || selectedDate == null) return;
-    await CalendarioDB.db.deleteItemID(id);
-    await _reloadCuadrante(selectedDate);
-    if (mounted) Navigator.of(context).pop();
+  Future<void> _deleteTurno(CuadranteDay day, DateTime? selectedDate) async {
+    if (day.id == null || selectedDate == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    try {
+      final token = await CalendarioDB.db.removeWithUndo(day);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text('Turno eliminado'),
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () async {
+              try {
+                await CalendarioDB.db.undoRemovedShift(token);
+                await container.read(cuadranteMapProvider.notifier).reload();
+              } catch (_) {
+                if (messenger.mounted) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'No se pudo deshacer. Revisa el turno y la sincronización.',
+                      ),
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+        ),
+      );
+      await _reloadCuadrante(selectedDate);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Actualiza la agenda y comprueba el turno.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _editDate(Task task) async {
+    var title = task.title ?? '';
+    var body = task.notes ?? '';
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      task.startTimeMilliseconds!,
+    );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text(
+          'Solo el ${MaterialLocalizations.of(ctx).formatMediumDate(date)}',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Solo cambia el texto de esta fecha en la agenda local. La serie y sus avisos se mantienen. No se incluye en la copia general ni se comparte.',
+            ),
+            TextFormField(
+              initialValue: title,
+              decoration: const InputDecoration(labelText: 'Título'),
+              onChanged: (v) => title = v,
+            ),
+            TextFormField(
+              initialValue: body,
+              maxLines: 4,
+              decoration: const InputDecoration(labelText: 'Nota'),
+              onChanged: (v) => body = v,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Guardar esta fecha'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await NotasDB.instance.editOccurrence(task, title.trim(), body);
+      SyncEvents.instance.notify();
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Vuelve a abrir la fecha antes de editar.'),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -119,8 +222,7 @@ class _TurnosNotasOnHomeDialogState
                           foregroundColor: Colors.white,
                           borderRadius: BorderRadius.circular(12.r),
                           icon: Icons.delete_outline_rounded,
-                          onPressed: (_) =>
-                              _deleteTurno(turno.id, selectedDate),
+                          onPressed: (_) => _deleteTurno(turno, selectedDate),
                         ),
                       ],
                     ),
@@ -234,22 +336,29 @@ class _TurnosNotasOnHomeDialogState
                         ),
                         child: Row(
                           children: [
-                            Container(
-                              width: 34.w,
-                              height: 34.w,
-                              decoration: BoxDecoration(
-                                color: primaryColor.withValues(alpha: .12),
-                                borderRadius: BorderRadius.circular(10.r),
+                            if (nota.recurrence.isNotEmpty)
+                              IconButton(
+                                tooltip: 'Editar solo esta fecha',
+                                onPressed: () => _editDate(nota),
+                                icon: const Icon(Icons.edit_calendar),
+                              )
+                            else
+                              Container(
+                                width: 34.w,
+                                height: 34.w,
+                                decoration: BoxDecoration(
+                                  color: primaryColor.withValues(alpha: .12),
+                                  borderRadius: BorderRadius.circular(10.r),
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  nota.isImportant == true
+                                      ? Icons.star_rounded
+                                      : Icons.notes_rounded,
+                                  color: primaryColor,
+                                  size: 18.sp,
+                                ),
                               ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                nota.isImportant == true
-                                    ? Icons.star_rounded
-                                    : Icons.notes_rounded,
-                                color: primaryColor,
-                                size: 18.sp,
-                              ),
-                            ),
                             SizedBox(width: 9.w),
                             Expanded(
                               child: Column(

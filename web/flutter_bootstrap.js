@@ -21,6 +21,7 @@ if ('serviceWorker' in navigator) {
           document.getElementById('calendar-update')) return;
       const box = document.createElement('aside');
       box.id = 'calendar-update';
+      box.setAttribute('role','status');
       box.setAttribute('aria-label', 'Nueva versión de Calendario');
       box.style.cssText = 'position:fixed;z-index:2147483647;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(88vw,400px);background:#242424;color:white;padding:12px;border-radius:16px;box-shadow:0 4px 18px #0005;font:16px system-ui;text-align:center';
       const text = document.createElement('div');
@@ -53,7 +54,48 @@ if ('serviceWorker' in navigator) {
     });
     const observe = worker => worker?.addEventListener('statechange', offer);
     reg.addEventListener('updatefound', () => observe(reg.installing));
+    let lastCheck = Date.now();
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (reg.waiting) offer();
+      if (!navigator.onLine || Date.now() - lastCheck < 15 * 60 * 1000) return;
+      lastCheck = Date.now();
+      reg.update().catch(() => { /* Reintentar al volver con conexión. */ });
+    };
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
     observe(reg.installing);
     offer();
   }).catch(error => console.warn('Modo sin conexión no disponible', error));
 }
+
+// El permiso solo se pide tras pulsar Activar en Ajustes.
+window.calendarPush = async (action, endpoint, key) => {
+  if (!('serviceWorker' in navigator) || !window.PushManager || !window.Notification)
+    return 'unsupported';
+  if (!endpoint.startsWith('https://') || !key) return 'disabled';
+  try {
+    if (action === 'enable' && await Notification.requestPermission() !== 'granted')
+      return 'denied';
+    const reg = await navigator.serviceWorker.getRegistration(document.baseURI);
+    if (!reg?.active || !reg.pushManager) return 'unsupported';
+    let sub = await reg.pushManager.getSubscription();
+    if (action === 'status') return sub ? 'on' : 'off';
+    const send = async method => {
+      const response = await fetch(endpoint,{method,headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(sub), credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
+      if (!response.ok) throw Error();
+    };
+    if (action === 'disable') {
+      if (sub) {
+        try { await send('DELETE'); } finally { await sub.unsubscribe(); }
+      }
+      return 'off';
+    }
+    if (action !== 'enable') return 'error';
+    sub ??= await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key});
+    try { await send('POST'); }
+    catch (e) { await sub.unsubscribe(); throw e; }
+    return 'on';
+  } catch { return 'error'; }
+};

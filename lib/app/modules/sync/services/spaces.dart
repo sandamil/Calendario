@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+
+import '../../notas/services/android_calendar.dart';
+
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -301,3 +305,30 @@ final cloudEventsProvider = Provider.autoDispose<List<CloudEvent>>((ref) {
       .where((e) => visibleIds.contains(e.calendar['id']))
       .toList();
 });
+
+final widgetVisibilityProvider = Provider.autoDispose<void>((ref) {
+  final spaces = ref.watch(localVisibilityProvider);
+  final prefs = Spaces.visibilityStore;
+  if (prefs == null) return;
+  final name = spaces?.hiddenLegacy;
+  final data = jsonEncode({
+    'hidden': name,
+    'linked': name == null ? [] : spaces!.linkedNotes.toList(),
+  });
+  const key = 'widget_visibility';
+  if (prefs.getString(key) != data) {
+    unawaited(_storeWidgetFilter(prefs, key, data));
+  }
+});
+
+Future<void> _storeWidgetFilter(
+  SharedPreferences prefs,
+  String key,
+  String data,
+) async {
+  try {
+    if (await prefs.setString(key, data)) AndroidCalendar.instance.refresh();
+  } catch (_) {
+    debugPrint('No se pudo actualizar el filtro de widgets.');
+  }
+}

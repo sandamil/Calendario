@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'app/modules/sync/services/spaces.dart' show Spaces;
+import 'app/modules/sync/services/spaces.dart'
+    show Spaces, widgetVisibilityProvider;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -184,6 +185,9 @@ Widget buildApp() {
     builder: (context, widget) {
       return Consumer(
         builder: (context, ref, _) {
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+            ref.watch(widgetVisibilityProvider);
+          }
           final themeMode = ref.watch(themeModeProvider);
           final locale = ref.watch(localeProvider);
 

@@ -1,3 +1,5 @@
+import '../../notas/services/recurrence_service.dart';
+
 import 'dart:collection';
 import 'dart:async';
 
@@ -118,14 +120,11 @@ class NotasNotifier extends Notifier<List<Task>> {
   }
 
   List<Task> getNotasOfDay(DateTime day) {
-    return state.where((nota) {
-      final timestamp = nota.startTimeMilliseconds;
-      if (timestamp == null) return false;
-      final fecha = DateTime.fromMillisecondsSinceEpoch(timestamp);
-      return fecha.year == day.year &&
-          fecha.month == day.month &&
-          fecha.day == day.day;
-    }).toList();
+    return RecurrenceService.expandAll(
+      state,
+      DateTime(day.year, day.month, day.day),
+      DateTime(day.year, day.month, day.day + 1),
+    );
   }
 
   bool hasEvent(DateTime day) => getNotasOfDay(day).isNotEmpty;

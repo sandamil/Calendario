@@ -2,7 +2,8 @@ import '../../../tiempo/views/weather_icon.dart';
 import '../../../sync/services/spaces.dart';
 import '../../../sync/views/spaces_view.dart';
 
-import 'package:calendario2/app/modules/home/widgets/calendar/calendar_add_note_sheet.dart';
+import 'calendar_entry_sheet.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../components/ad_banner_slot.dart';
@@ -24,7 +25,6 @@ import '../../../tiempo/services/weather_service.dart';
 import '../../providers/calendar_providers.dart';
 import '../../utils/shift_conflict_dialog.dart';
 import 'calendar_shift_editor_sheet.dart';
-import 'dialog_add_turnos_to_calendar.dart';
 
 class CalendarAgendaView extends ConsumerWidget {
   const CalendarAgendaView({
@@ -55,6 +55,45 @@ class CalendarAgendaView extends ConsumerWidget {
       .expand((entry) => entry.value)
       .toList();
 
+  void _offerUndo(
+    BuildContext context,
+    WidgetRef ref,
+    DateTime date,
+    Future<void> Function() undo,
+  ) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Turno actualizado'),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () async {
+            try {
+              await undo();
+              if (!context.mounted) return;
+              await _reload(ref, date);
+              if (!context.mounted) return;
+              ref.read(selectedDayProvider.notifier).setSelectedDay(date);
+              ref.read(focusedMonthProvider.notifier).setFocusedDay(date);
+            } catch (_) {
+              if (messenger.mounted) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'No se pudo deshacer. Revisa los cambios del turno.',
+                    ),
+                  ),
+                );
+              }
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _edit(
     BuildContext context,
     WidgetRef ref,
@@ -79,7 +118,11 @@ class CalendarAgendaView extends ConsumerWidget {
     );
     if (!allowed || !context.mounted) return;
     try {
-      await CalendarioDB.db.updateItem(edited);
+      await CalendarioDB.db.updateItem(edited, expected: shift);
+      if (!context.mounted) return;
+      _offerUndo(context, ref, selectedDate, () async {
+        await CalendarioDB.db.updateItem(shift, expected: edited);
+      });
       await _reload(ref, selectedDate);
     } catch (error) {
       if (!context.mounted) return;
@@ -115,7 +158,11 @@ class CalendarAgendaView extends ConsumerWidget {
     );
     if (!allowed || !context.mounted) return;
     try {
-      await CalendarioDB.db.updateItem(moved);
+      await CalendarioDB.db.updateItem(moved, expected: shift);
+      if (!context.mounted) return;
+      _offerUndo(context, ref, selectedDate, () async {
+        await CalendarioDB.db.updateItem(shift, expected: moved);
+      });
       await _reload(ref, date);
       ref.read(selectedDayProvider.notifier).setSelectedDay(date);
       ref.read(focusedMonthProvider.notifier).setFocusedDay(date);
@@ -412,7 +459,14 @@ class CalendarAgendaView extends ConsumerWidget {
     );
     if (confirm != true || shift.id == null || !context.mounted) return;
     try {
-      await CalendarioDB.db.deleteItemID(shift.id!);
+      final token = await CalendarioDB.db.removeWithUndo(shift);
+      if (!context.mounted) return;
+      _offerUndo(
+        context,
+        ref,
+        selectedDate,
+        () => CalendarioDB.db.undoRemovedShift(token),
+      );
       await _reload(ref, selectedDate);
     } catch (error) {
       if (!context.mounted) return;
@@ -422,105 +476,10 @@ class CalendarAgendaView extends ConsumerWidget {
     }
   }
 
-  Future<void> _addShift(
-    BuildContext context,
-    WidgetRef ref,
-    DateTime date,
-  ) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Material(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(18.w, 18.h, 18.w, 20.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AddTurnostoCalendar(
-                  selectedDate: date,
-                  getCuadrante: ref
-                      .read(cuadranteMapProvider.notifier)
-                      .reload()
-                      .then((_) => ref.read(cuadranteMapProvider)),
-                ),
-                const AdBannerSlot(),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    await _reload(ref, date);
-  }
-
-  Future<void> _addNote(
-    BuildContext context,
-    WidgetRef ref,
-    DateTime date,
-  ) async {
-    final noteKey = GlobalKey<CalendarAddNoteSheetState>();
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Material(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
-        clipBehavior: Clip.antiAlias,
-        child: SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * .92,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 4.h),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Cerrar',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      Expanded(
-                        child: Text(
-                          'Nueva nota',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => noteKey.currentState?.save(),
-                        child: const Text('Añadir'),
-                      ),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: CalendarAddNoteSheet(key: noteKey, selectedDate: date),
-                ),
-                const AdBannerSlot(),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    await ref.read(notasProvider.notifier).reload();
-  }
+  Future<void> _addShift(BuildContext context, WidgetRef ref, DateTime date) =>
+      openCalendarEntry(context, date, note: false);
+  Future<void> _addNote(BuildContext context, WidgetRef ref, DateTime date) =>
+      openCalendarEntry(context, date, note: true);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -629,46 +588,22 @@ class CalendarAgendaView extends ConsumerWidget {
             _WeekAction(
               tooltip: 'Añadir turno',
               icon: Icons.more_time_rounded,
-              onPressed: () => chooseDestination(
-                context,
-                ref,
-                selectedDate,
-                false,
-                () => _addShift(context, ref, selectedDate),
-              ),
+              onPressed: () => _addShift(context, ref, selectedDate),
             ),
             _WeekAction(
               tooltip: 'Añadir nota',
               icon: Icons.note_add_outlined,
-              onPressed: () => chooseDestination(
-                context,
-                ref,
-                selectedDate,
-                true,
-                () => _addNote(context, ref, selectedDate),
-              ),
+              onPressed: () => _addNote(context, ref, selectedDate),
             ),
           ] else if (showAddActions) ...[
             FilledButton.tonalIcon(
-              onPressed: () => chooseDestination(
-                context,
-                ref,
-                selectedDate,
-                false,
-                () => _addShift(context, ref, selectedDate),
-              ),
+              onPressed: () => _addShift(context, ref, selectedDate),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Turno'),
             ),
             SizedBox(width: 6.w),
             FilledButton.tonalIcon(
-              onPressed: () => chooseDestination(
-                context,
-                ref,
-                selectedDate,
-                true,
-                () => _addNote(context, ref, selectedDate),
-              ),
+              onPressed: () => _addNote(context, ref, selectedDate),
               icon: const Icon(Icons.note_add_outlined),
               label: const Text('Nota'),
             ),
@@ -685,8 +620,7 @@ class CalendarAgendaView extends ConsumerWidget {
                   notes.isEmpty &&
                   shared.isEmpty &&
                   !ref.watch(spacesProvider).hasError &&
-                  !ref.watch(cloudMonthProvider).hasError &&
-                  (ref.watch(activeSpacesProvider)?.writable.isEmpty ?? true)
+                  !ref.watch(cloudMonthProvider).hasError
               ? ListView(
                   controller: scrollController,
                   padding: EdgeInsets.symmetric(horizontal: 12.w),

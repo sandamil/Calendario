@@ -9,9 +9,14 @@ import '../../../../data/model/cuadrante_day.dart';
 import '../../utils/shift_time_utils.dart';
 
 class CalendarShiftEditorSheet extends StatefulWidget {
-  const CalendarShiftEditorSheet({required this.shift, super.key});
+  const CalendarShiftEditorSheet({
+    required this.shift,
+    this.draft = false,
+    super.key,
+  });
 
   final CuadranteDay shift;
+  final bool draft;
 
   @override
   State<CalendarShiftEditorSheet> createState() =>
@@ -147,7 +152,9 @@ class _CalendarShiftEditorSheetState extends State<CalendarShiftEditorSheet> {
                 ),
                 SizedBox(height: 16.h),
                 Text(
-                  'Editar turno del calendario',
+                  widget.draft
+                      ? 'Turno sin plantilla'
+                      : 'Editar turno del calendario',
                   style: TextStyle(
                     fontSize: 19.sp,
                     fontWeight: FontWeight.w800,
@@ -243,7 +250,9 @@ class _CalendarShiftEditorSheetState extends State<CalendarShiftEditorSheet> {
                   child: FilledButton.icon(
                     onPressed: _save,
                     icon: const Icon(Icons.save_rounded),
-                    label: const Text('Guardar cambios'),
+                    label: Text(
+                      widget.draft ? 'Usar estos datos' : 'Guardar cambios',
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: primaryColor,
                     ),

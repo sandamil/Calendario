@@ -55,3 +55,23 @@ self.addEventListener('message', event => {
     await self.skipWaiting();
   })());
 });
+
+self.addEventListener('push', event => {
+  let id;
+  try { id = event.data?.json()?.id; } catch { return; }
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(id)) return;
+  event.waitUntil(self.registration.showNotification('Calendario', {
+    body: 'Hay novedades en Calendario. Abre la app para consultarlas.',
+    tag: 'calendario-' + id,
+    icon: new URL('favicon.png', self.registration.scope).href,
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({type:'window'});
+    const app = windows.find(w => w.url.startsWith(self.registration.scope));
+    if (app) return app.focus();
+    return self.clients.openWindow(self.registration.scope);
+  })());
+});

@@ -57,6 +57,12 @@ void main() {
         ],
       };
       final mask = c.read(localVisibilityProvider)!;
+      c.read(widgetVisibilityProvider);
+      await Future<void>.delayed(Duration.zero);
+      expect(jsonDecode(prefs.getString('widget_visibility')!), {
+        'hidden': 'Casa',
+        'linked': ['x'],
+      });
       expect(c.read(activeSpacesProvider), isNull);
       expect(
         mergeCalendarDays(

@@ -348,9 +348,7 @@ class TaskCard extends ConsumerWidget {
       return;
     }
     try {
-      await ref
-          .read(notasListProvider.notifier)
-          .eliminarNota(id, expectedKey: noteData.syncKey);
+      await ref.read(notasListProvider.notifier).eliminarNota(noteData);
     } catch (_) {
       if (context.mounted) {
         Toast.toast(

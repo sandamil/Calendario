@@ -34,7 +34,6 @@ Future<void> _pumpSheet(
           home: Scaffold(
             body: CalendarDaySheet(
               selectedDate: DateTime(2026, 12, 25),
-              getCuadrante: Future.value(<DateTime, List<CuadranteDay>>{}),
               arrowX: 100,
               pointerOnTop: true,
               festivoNombres: festivoNombres,

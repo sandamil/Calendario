@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:calendario2/app/data/platform_files.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/local/note_actions.dart';
@@ -154,11 +158,75 @@ class _NoteActionsViewState extends State<NoteActionsView> {
         itemCount: list.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
-            return const Padding(
-              padding: EdgeInsets.all(18),
-              child: Text(
-                'Solo en este dispositivo. Las notas se restauran como copias locales, sin compartirlas ni vincularlas al calendario del sistema. Los avisos futuros se reactivan en Android.',
-              ),
+            return Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text(
+                    'Solo en este dispositivo. El JSON de la papelera es para consulta y contiene datos personales. Las notas se restauran como copias locales, sin compartirlas ni vincularlas al calendario del sistema. Los avisos futuros se reactivan en Android.',
+                  ),
+                ),
+                Wrap(
+                  children: [
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => run(() async {
+                              final bytes = Uint8List.fromList(
+                                utf8.encode(await db.exportBin(owner)),
+                              );
+                              if (!mounted || owner != noteBinOwner()) return;
+                              await PlatformFiles.saveJson(
+                                dialogTitle: 'Guardar papelera local',
+                                fileName:
+                                    'papelera_${DateTime.now().millisecondsSinceEpoch}.json',
+                                bytes: bytes,
+                                mimeType: 'application/json',
+                              );
+                            }),
+                      child: const Text('Exportar JSON'),
+                    ),
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  scrollable: true,
+                                  title: const Text('¿Vaciar la papelera?'),
+                                  content: Text(
+                                    'Se eliminarán definitivamente ${list.length} copias locales. No se puede deshacer.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('Cancelar'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text(
+                                        'Eliminar definitivamente',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (ok != true || !mounted) return;
+                              await run(() async {
+                                await db.purgeBin(owner, [
+                                  for (final item in list) item.token,
+                                ]);
+                                if (mounted) {
+                                  setState(() => entries = db.binItems(owner));
+                                }
+                              });
+                            },
+                      child: const Text('Vaciar papelera'),
+                    ),
+                  ],
+                ),
+              ],
             );
           }
           final item = list[index - 1];
@@ -202,6 +270,7 @@ class _NoteActionsViewState extends State<NoteActionsView> {
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: DropdownButton<_Bulk>(
                     isExpanded: true,
+                    itemHeight: null,
                     value: action,
                     items: [
                       for (final v in _Bulk.values)

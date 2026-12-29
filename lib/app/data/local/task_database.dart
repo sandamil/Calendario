@@ -377,6 +377,24 @@ class NotasDB {
         notesList.add(Task.fromMap(map));
       }
     }
+    if (notesList.any((n) => n.recurrence.isNotEmpty) &&
+        (await dbClient.rawQuery(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_occurrences'",
+        )).isNotEmpty) {
+      final byKey = {
+        for (final n in notesList)
+          if (n.syncKey != null) n.syncKey: n,
+      };
+      for (final row in await dbClient.query('local_occurrences')) {
+        final task = byKey[row['series']];
+        if (task != null) {
+          (task.overrides ??= {})[row['instant'] as int] = (
+            title: row['title'] as String,
+            body: row['body'] as String,
+          );
+        }
+      }
+    }
     return notesList;
   });
 

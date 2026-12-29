@@ -1,0 +1,52 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+let updates=0, now=0, calls=[], unsubscribed=0, permission='denied', online=true;
+const events={};
+const sub={unsubscribe:async()=>{unsubscribed++;reg.pushManager.getSubscription=async()=>null;}};
+const reg={
+  active:true,
+  update:async()=>{updates++;},
+  addEventListener(){},
+  pushManager:{
+    getSubscription:async()=>null,
+    subscribe:async()=>{reg.pushManager.getSubscription=async()=>sub;return sub;}
+  }
+};
+const window={PushManager:{},Notification:{requestPermission:async()=>permission},
+  addEventListener:(name,cb)=>events[name]=cb};
+const env={
+  navigator:{onLine:true,serviceWorker:{
+    register:async()=>reg,getRegistration:async()=>reg,addEventListener(){}
+  }},
+  document:{visibilityState:'visible',baseURI:'https://example.invalid/',addEventListener:(name,cb)=>events[name]=cb},
+  window,Notification:window.Notification,URL,location:{href:'https://example.invalid/'},
+  AbortSignal,Date:{now:()=>now},fetch:async(url,{method})=>{calls.push(method);return {ok:online};}
+};
+const src=fs.readFileSync('web/flutter_bootstrap.js','utf8');
+vm.runInNewContext(src.slice(src.indexOf("if ('serviceWorker'")),env);
+await new Promise(resolve=>setImmediate(resolve));
+events.visibilitychange();
+assert.equal(updates,0);
+now=900001;
+env.navigator.onLine=false;
+events.visibilitychange();
+assert.equal(updates,0);
+env.navigator.onLine=true;
+events.online();
+events.visibilitychange();
+assert.equal(updates,1);
+const push=action=>window.calendarPush(action,'https://example.invalid/devices','demo');
+assert.equal(await push('enable'),'denied');
+assert.equal(calls.length,0);
+permission='granted';
+assert.equal(await push('enable'),'on');
+assert.equal(await push('status'),'on');
+assert.equal(await push('disable'),'off');
+assert.equal(unsubscribed,1);
+online=false;
+assert.equal(await push('enable'),'error');
+assert.equal(unsubscribed,2);
+assert.deepEqual(calls,['POST','DELETE','POST']);
+console.log('OK actualización al volver, intervalo, permiso, alta y baja y fallo de red.');

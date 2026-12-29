@@ -138,6 +138,7 @@ internal object CalendarioWidgetData {
             "daily" -> cal.add(Calendar.DAY_OF_YEAR, k)
             "weekly" -> cal.add(Calendar.DAY_OF_YEAR, 7 * k)
             "monthly" -> {
+                cal.set(Calendar.DAY_OF_MONTH, 1)
                 val total = base.get(Calendar.MONTH) + k
                 cal.set(Calendar.YEAR, base.get(Calendar.YEAR) + Math.floorDiv(total, 12))
                 cal.set(Calendar.MONTH, Math.floorMod(total, 12))
@@ -147,6 +148,7 @@ internal object CalendarioWidgetData {
                 )
             }
             "yearly" -> {
+                cal.set(Calendar.DAY_OF_MONTH, 1)
                 cal.set(Calendar.YEAR, base.get(Calendar.YEAR) + k)
                 cal.set(
                     Calendar.DAY_OF_MONTH,
@@ -158,9 +160,23 @@ internal object CalendarioWidgetData {
         return cal.timeInMillis
     }
 
+    private fun firstIndex(baseMs: Long, recurrence: String, fromMs: Long): Int {
+        if (fromMs <= baseMs || recurrence.isEmpty()) return 0
+        val days = (fromMs - baseMs) / 86400000L
+        val k = when (recurrence) {
+            "daily" -> days
+            "weekly" -> days / 7
+            "monthly" -> days / 31
+            "yearly" -> days / 366
+            else -> 0L
+        }
+        return (k - 2).coerceIn(0L, Int.MAX_VALUE.toLong() - 5001).toInt()
+    }
+
     private fun occurrencesInWindow(baseMs: Long, recurrence: String, fromMs: Long, toMs: Long): List<Long> {
         val result = mutableListOf<Long>()
-        for (k in 0 until 5000) {
+        val first = firstIndex(baseMs, recurrence, fromMs)
+        for (k in first until first + 5000) {
             val occurrence = occurrenceAt(baseMs, recurrence, k)
             if (occurrence > toMs) break
             if (occurrence >= fromMs) result.add(occurrence)
@@ -171,7 +187,8 @@ internal object CalendarioWidgetData {
 
     private fun nextOccurrence(baseMs: Long, recurrence: String, fromMs: Long): Long? {
         if (recurrence.isEmpty()) return if (baseMs >= fromMs) baseMs else null
-        for (k in 0 until 5000) {
+        val first = firstIndex(baseMs, recurrence, fromMs)
+        for (k in first until first + 5000) {
             val occurrence = occurrenceAt(baseMs, recurrence, k)
             if (occurrence >= fromMs) return occurrence
         }
@@ -204,13 +221,27 @@ internal object CalendarioWidgetData {
         }
     }
 
+    private class Visibility(context: Context) {
+        private val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        private val data = JSONObject(prefs.getString("flutter.widget_visibility", "{}") ?: "{}")
+        private val hidden = if (data.isNull("hidden")) null else data.getString("hidden")
+        private val linked = data.optJSONArray("linked")?.let { values ->
+            (0 until values.length()).map { values.getString(it) }.toHashSet()
+        }.orEmpty()
+        val extra = if (hidden == null) emptyArray<String>() else arrayOf("syncKey", "syncRevision")
+        fun showShift(name: String?) = hidden == null || hidden != name
+        fun showNote(row: android.database.Cursor) = hidden == null ||
+            (row.getInt(row.columnCount - 1) == 0 && !linked.contains(row.getString(row.columnCount - 2)))
+    }
+
     fun shiftsOn(context: Context, date: String): List<Shift> {
         val db = openReadOnly(context, "CalendarioAjatsoft.db") ?: return emptyList()
         return try {
             val result = mutableListOf<Shift>()
+            val mask = Visibility(context)
             db.query(
                 "Cuadrante",
-                arrayOf("title", "startHour", "endHour", "color", "datetime"),
+                arrayOf("title", "startHour", "endHour", "color", "datetime", "cuadranteName"),
                 "datetime = ?",
                 arrayOf(date),
                 null,
@@ -218,6 +249,7 @@ internal object CalendarioWidgetData {
                 "startHour ASC",
             ).use { cursor ->
                 while (cursor.moveToNext()) {
+                    if (!mask.showShift(cursor.getString(5))) continue
                     result.add(
                         Shift(
                             cursor.getString(0),
@@ -250,9 +282,10 @@ internal object CalendarioWidgetData {
         val db = openReadOnly(context, "CalendarioAjatsoft.db") ?: return emptyMap()
         return try {
             val result = mutableMapOf<String, MutableList<Shift>>()
+            val mask = Visibility(context)
             db.query(
                 "Cuadrante",
-                arrayOf("title", "startHour", "endHour", "color", "datetime"),
+                arrayOf("title", "startHour", "endHour", "color", "datetime", "cuadranteName"),
                 "datetime >= ? AND datetime <= ?",
                 arrayOf(from, to),
                 null,
@@ -260,6 +293,7 @@ internal object CalendarioWidgetData {
                 "datetime ASC, startHour ASC",
             ).use { cursor ->
                 while (cursor.moveToNext()) {
+                    if (!mask.showShift(cursor.getString(5))) continue
                     val date = cursor.getString(4) ?: continue
                     result.getOrPut(date) { mutableListOf() }.add(
                         Shift(
@@ -298,9 +332,10 @@ internal object CalendarioWidgetData {
             val pending = if (hasColumn(db, "Notas", "isCompleted")) "COALESCE(isCompleted,0) = 0 AND " else ""
             if (hasRecurrence) {
                 // Incluye series anteriores al mes: se expanden sus ocurrencias.
+                val mask = Visibility(context)
                 db.query(
                     "Notas",
-                    arrayOf("startTimeMilliseconds", "recurrence"),
+                    arrayOf("startTimeMilliseconds", "recurrence") + mask.extra,
                     pending + "startTimeMilliseconds <= ? AND (startTimeMilliseconds >= ? OR COALESCE(recurrence,'') <> '')",
                     arrayOf(last.timeInMillis.toString(),first.timeInMillis.toString()),
                     null,
@@ -308,6 +343,7 @@ internal object CalendarioWidgetData {
                     null,
                 ).use { cursor ->
                     while (cursor.moveToNext()) {
+                        if (!mask.showNote(cursor)) continue
                         if (cursor.isNull(0)) continue
                         val recurrence = cursor.getString(1) ?: ""
                         for (occurrence in occurrencesInWindow(
@@ -323,9 +359,10 @@ internal object CalendarioWidgetData {
                     }
                 }
             } else {
+                val mask = Visibility(context)
                 db.query(
                     "Notas",
-                    arrayOf("startTimeMilliseconds"),
+                    arrayOf("startTimeMilliseconds") + mask.extra,
                     pending + "startTimeMilliseconds >= ? AND startTimeMilliseconds <= ?",
                     arrayOf(first.timeInMillis.toString(), last.timeInMillis.toString()),
                     null,
@@ -333,6 +370,7 @@ internal object CalendarioWidgetData {
                     null,
                 ).use { cursor ->
                     while (cursor.moveToNext()) {
+                        if (!mask.showNote(cursor)) continue
                         if (!cursor.isNull(0)) {
                             val cal = Calendar.getInstance()
                             cal.timeInMillis = cursor.getLong(0)
@@ -372,9 +410,10 @@ internal object CalendarioWidgetData {
             val repeat = if (hasRecurrence) " OR COALESCE(recurrence,'') <> ''" else ""
             val selection = pending + "(startTimeMilliseconds IS NULL OR startTimeMilliseconds >= ?$repeat)"
             val candidates = mutableListOf<Note>()
+            val mask = Visibility(context)
             db.query(
                 "Notas",
-                columns,
+                columns + mask.extra,
                 selection,
                 arrayOf(startOfToday.timeInMillis.toString()),
                 null,
@@ -382,6 +421,7 @@ internal object CalendarioWidgetData {
                 "isImportant DESC, (startTimeMilliseconds IS NULL) ASC, startTimeMilliseconds ASC",
             ).use { cursor ->
                 while (cursor.moveToNext()) {
+                    if (!mask.showNote(cursor)) continue
                     val startMs = if (cursor.isNull(2)) null else cursor.getLong(2)
                     val recurrence = if (hasRecurrence) cursor.getString(4) ?: "" else ""
                     val effectiveStart = when {
@@ -440,9 +480,10 @@ internal object CalendarioWidgetData {
             val repeat = if (hasRecurrence) " OR COALESCE(recurrence,'') <> ''" else ""
             val selection = pending + "startTimeMilliseconds <= ? AND (startTimeMilliseconds >= ?$repeat)"
             val candidates = mutableListOf<Note>()
+            val mask = Visibility(context)
             db.query(
                 "Notas",
-                columns,
+                columns + mask.extra,
                 selection,
                 arrayOf(endOfDay.timeInMillis.toString(), startOfDay.timeInMillis.toString()),
                 null,
@@ -450,6 +491,7 @@ internal object CalendarioWidgetData {
                 "isImportant DESC, startTimeMilliseconds ASC",
             ).use { cursor ->
                 while (cursor.moveToNext()) {
+                    if (!mask.showNote(cursor)) continue
                     if (cursor.isNull(2)) continue
                     val recurrence = if (hasRecurrence) cursor.getString(4) ?: "" else ""
                     for (occurrence in occurrencesInWindow(

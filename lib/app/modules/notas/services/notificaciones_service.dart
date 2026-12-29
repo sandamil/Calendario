@@ -237,8 +237,8 @@ class NotificacionesService {
     if (kIsWeb) return;
     try {
       final fechas = proximas(fechaRecordatorio, recurrence, DateTime.now());
-      await cancelar(id);
       if (fechas.isEmpty) {
+        await cancelar(id);
         estado(id, 'Vencido');
         if (interactivo) {
           advertir('Nota guardada sin aviso. La hora ya ha pasado.');
@@ -262,16 +262,20 @@ class NotificacionesService {
           ? repeticion(recurrence, fechas.first, DateTime.now())
           : null;
       if (repeat != null) fechas.removeRange(1, fechas.length);
-      final usados = fechas.length > 1
-          ? (await pendientes()).map((e) => e.id).toSet()
-          : <int>{};
-      int extra = -2000000000;
+      final requests = await pendientes();
+      final previous = [
+        for (final r in requests)
+          if (r.payload == 'nota:$id' && r.id != id) r.id,
+      ]..sort();
+      final ids = planNoteIds(
+        id,
+        fechas.length,
+        previous,
+        requests.map((r) => r.id).toSet(),
+      );
       for (var i = 0; i < fechas.length; i++) {
-        while (usados.contains(extra)) {
-          extra++;
-        }
         final ok = await programar(
-          id: i == 0 ? id : extra++,
+          id: ids[i],
           titulo: titulo,
           mensaje: mensaje,
           fechaRecordatorio: fechas[i],
@@ -288,6 +292,9 @@ class NotificacionesService {
                 : 'Programado',
           );
         }
+      }
+      for (final stale in previous.where((old) => !ids.contains(old))) {
+        await _plugin.cancel(id: stale);
       }
     } catch (error) {
       estado(id, 'Pendiente');
@@ -415,4 +422,15 @@ class NotificacionesService {
     await inicializar();
     return _plugin.pendingNotificationRequests();
   }
+}
+
+List<int> planNoteIds(int id, int count, List<int> previous, Set<int> busy) {
+  if (count <= 0) return [];
+  final ids = [id, ...previous.take(count - 1)];
+  var extra = -2000000000;
+  while (ids.length < count) {
+    if (!busy.contains(extra) && !ids.contains(extra)) ids.add(extra);
+    extra++;
+  }
+  return ids;
 }
