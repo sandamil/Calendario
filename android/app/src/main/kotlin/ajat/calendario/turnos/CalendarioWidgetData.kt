@@ -295,17 +295,17 @@ internal object CalendarioWidgetData {
         return try {
             val result = mutableSetOf<String>()
             val hasRecurrence = hasColumn(db, "Notas", "recurrence")
+            val pending = if (hasColumn(db, "Notas", "isCompleted")) "COALESCE(isCompleted,0) = 0 AND " else ""
             if (hasRecurrence) {
                 // Incluye series anteriores al mes: se expanden sus ocurrencias.
                 db.query(
                     "Notas",
                     arrayOf("startTimeMilliseconds", "recurrence"),
-                    "startTimeMilliseconds <= ?",
-                    arrayOf(last.timeInMillis.toString()),
+                    pending + "startTimeMilliseconds <= ? AND (startTimeMilliseconds >= ? OR COALESCE(recurrence,'') <> '')",
+                    arrayOf(last.timeInMillis.toString(),first.timeInMillis.toString()),
                     null,
                     null,
                     null,
-                    "1000",
                 ).use { cursor ->
                     while (cursor.moveToNext()) {
                         if (cursor.isNull(0)) continue
@@ -326,7 +326,7 @@ internal object CalendarioWidgetData {
                 db.query(
                     "Notas",
                     arrayOf("startTimeMilliseconds"),
-                    "startTimeMilliseconds >= ? AND startTimeMilliseconds <= ?",
+                    pending + "startTimeMilliseconds >= ? AND startTimeMilliseconds <= ?",
                     arrayOf(first.timeInMillis.toString(), last.timeInMillis.toString()),
                     null,
                     null,
@@ -367,19 +367,19 @@ internal object CalendarioWidgetData {
             } else {
                 arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "id")
             }
-            // Sin filtro por fecha en SQL: las notas recurrentes con base
-            // anterior pueden tener su próxima ocurrencia hoy o después.
-            val selection = if (hasCompletedColumn) "isCompleted = 0" else null
+            // No cortar antes de calcular la próxima ocurrencia de las series.
+            val pending = if (hasCompletedColumn) "COALESCE(isCompleted,0) = 0 AND " else ""
+            val repeat = if (hasRecurrence) " OR COALESCE(recurrence,'') <> ''" else ""
+            val selection = pending + "(startTimeMilliseconds IS NULL OR startTimeMilliseconds >= ?$repeat)"
             val candidates = mutableListOf<Note>()
             db.query(
                 "Notas",
                 columns,
                 selection,
-                null,
+                arrayOf(startOfToday.timeInMillis.toString()),
                 null,
                 null,
                 "isImportant DESC, (startTimeMilliseconds IS NULL) ASC, startTimeMilliseconds ASC",
-                "500",
             ).use { cursor ->
                 while (cursor.moveToNext()) {
                     val startMs = if (cursor.isNull(2)) null else cursor.getLong(2)
@@ -436,21 +436,18 @@ internal object CalendarioWidgetData {
             } else {
                 arrayOf("title", "site", "startTimeMilliseconds", "isImportant", "id")
             }
-            val selection = if (hasCompletedColumn) {
-                "isCompleted = 0 AND startTimeMilliseconds IS NOT NULL AND startTimeMilliseconds <= ?"
-            } else {
-                "startTimeMilliseconds IS NOT NULL AND startTimeMilliseconds <= ?"
-            }
+            val pending = if (hasCompletedColumn) "COALESCE(isCompleted,0) = 0 AND " else ""
+            val repeat = if (hasRecurrence) " OR COALESCE(recurrence,'') <> ''" else ""
+            val selection = pending + "startTimeMilliseconds <= ? AND (startTimeMilliseconds >= ?$repeat)"
             val candidates = mutableListOf<Note>()
             db.query(
                 "Notas",
                 columns,
                 selection,
-                arrayOf(endOfDay.timeInMillis.toString()),
+                arrayOf(endOfDay.timeInMillis.toString(), startOfDay.timeInMillis.toString()),
                 null,
                 null,
                 "isImportant DESC, startTimeMilliseconds ASC",
-                "500",
             ).use { cursor ->
                 while (cursor.moveToNext()) {
                     if (cursor.isNull(2)) continue

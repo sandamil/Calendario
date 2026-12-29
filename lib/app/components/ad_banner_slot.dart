@@ -31,7 +31,15 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   }
 
   void _onAdsPermissionChanged() {
-    if (CalendarioAds.canRequestAds) _load();
+    if (CalendarioAds.canRequestAds) {
+      _load();
+    } else {
+      _ad?.dispose();
+      setState(() {
+        _ad = null;
+        _loaded = false;
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -49,15 +57,14 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     final adaptiveSize = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
       ScreenUtil().screenWidth.round(),
     );
-    if (!mounted) return;
+    if (!mounted || !CalendarioAds.canRequestAds || _ad != null) return;
     final ad = BannerAd(
       adUnitId: unit,
       size: adaptiveSize ?? AdSize.banner,
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (loadedAd) {
-          if (!mounted) {
-            loadedAd.dispose();
+          if (!mounted || loadedAd != _ad) {
             return;
           }
           setState(() {

@@ -349,7 +349,15 @@ class CalendarioDB {
 
   Future<void> recuperarTurnos() async {
     final ahora = DateTime.now();
-    final items = await getCuadranteList();
+    final items = await PersistenceCoordinator.read(() async {
+      final client = (await database)!;
+      final rows = await client.query(
+        _cuadrantesTable,
+        where: 'datetime >= ?',
+        whereArgs: [ahora.toIso8601String().substring(0, 10)],
+      );
+      return rows.map(CuadranteDay.fromMap).toList();
+    });
     final validos = <int>{};
     final tipos = {
       for (final t in await getTypeModels())

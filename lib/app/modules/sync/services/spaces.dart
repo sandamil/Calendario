@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../providers/auth_provider.dart';
+import '../../../../config/supabase_config.dart';
 import '../../home/providers/calendar_providers.dart';
 
 typedef RowData = Map<String, dynamic>;
@@ -49,6 +50,13 @@ String accessSources(RowData c, RowData a, List<RowData> audiences) {
   return sources.join('\n');
 }
 
+Iterable<List<String>> calendarBatches(Iterable<String> ids) sync* {
+  final sorted = ids.toSet().toList()..sort();
+  for (var i = 0; i < sorted.length; i += 10) {
+    yield sorted.sublist(i, min(i + 10, sorted.length));
+  }
+}
+
 class Spaces {
   final String uid;
   final List<RowData> calendars, audiences;
@@ -64,6 +72,32 @@ class Spaces {
   static Future<RowData> call(String op, [RowData args = const {}]) async =>
       await client.rpc('calendar_spaces', params: {'op': op, 'args': args})
           as RowData;
+  // Only a local visibility mask. It must never authorize reads or writes.
+  static SharedPreferences? visibilityStore;
+  static Spaces? offlineMask(SharedPreferences prefs, String uid) {
+    final ids = prefs.getStringList('hidden_spaces_$uid') ?? const <String>[];
+    final saved = prefs.getStringList('legacy_mask_$uid');
+    final same = prefs.getString('calendar_cached_uid') == uid;
+    final id =
+        saved?.firstOrNull ??
+        (same ? prefs.getString('supabase_shared_calendar_id') : null);
+    final name =
+        saved?.lastOrNull ??
+        (same ? prefs.getString('supabase_shared_calendar_name') : null);
+    if (id == null || name == null || !ids.contains(id)) return null;
+    return Spaces(
+        uid,
+        {
+          'calendars': [
+            {'id': id, 'name': name, 'legacy': true, 'level': 0},
+          ],
+        },
+        {id},
+      )
+      ..linkedNotes = (prefs.getStringList('shared_notes_${uid}_$id') ?? [])
+          .toSet();
+  }
+
   static Future<Spaces> load(String uid) async {
     final prefs = await SharedPreferences.getInstance();
     final data = await call('list');
@@ -75,6 +109,12 @@ class Spaces {
     );
     final legacy = s.calendars.where((c) => c['legacy'] == true).firstOrNull;
     if (legacy != null) {
+      final mask = [legacy['id'] as String, legacy['name'] as String];
+      final key = 'legacy_mask_$uid';
+      final old = prefs.getStringList(key);
+      if (old?.firstOrNull != mask.first || old?.lastOrNull != mask.last) {
+        await prefs.setStringList(key, mask);
+      }
       s.linkedNotes =
           (prefs.getStringList('shared_notes_${uid}_${legacy['id']}') ?? [])
               .toSet();
@@ -98,7 +138,10 @@ class Spaces {
   String? get hiddenLegacy => calendars
       .where((c) => c['legacy'] == true && hidden.contains(c['id']))
       .firstOrNull?['name'];
-  Future<List<CloudEvent>> month(DateTime d) async {
+  Future<List<CloudEvent>> month(
+    DateTime d, {
+    SupabaseClient? connection,
+  }) async {
     final ids = calendars
         .where((c) => !hidden.contains(c['id']) && c['legacy'] != true)
         .map((c) => c['id'] as String)
@@ -109,27 +152,39 @@ class Spaces {
     Future<List<CloudEvent>> read(bool note) async {
       final col = note ? 'note_date' : 'shift_date';
       final result = <CloudEvent>[];
-      for (final id in ids) {
-        final c = calendars.firstWhere((e) => e['id'] == id);
+      final byId = {for (final c in calendars) c['id'] as String: c};
+      // Una página por grupo en el caso normal. Si se llena, continuar por
+      // clave dentro del último calendario, sin interpolar claves en filtros OR.
+      for (final batch in calendarBatches(ids)) {
+        var remaining = batch;
         String? last;
-        while (true) {
-          var query = client
+        while (remaining.isNotEmpty) {
+          final slice = last == null ? remaining : [remaining.first];
+          var query = (connection ?? client)
               .from(note ? 'shared_calendar_notes' : 'shared_calendar_shifts')
               .select()
-              .eq('calendar_id', id)
+              .inFilter('calendar_id', slice)
               .eq('is_deleted', false)
               .gte(col, lo)
               .lt(col, hi);
           if (last != null) query = query.gt('sync_key', last);
           final response = await query
+              .order('calendar_id')
               .order('sync_key')
               .limit(250)
               .count(CountOption.exact);
           final page = response.data;
-          if (page.isEmpty) break;
-          result.addAll(page.map((r) => CloudEvent(c, r, note)));
-          if (page.length >= response.count) break;
-          last = page.last['sync_key'];
+          result.addAll(
+            page.map((r) => CloudEvent(byId[r['calendar_id']]!, r, note)),
+          );
+          if (page.isEmpty || page.length >= response.count) {
+            remaining = remaining.sublist(slice.length);
+            last = null;
+          } else {
+            final pos = remaining.indexOf(page.last['calendar_id'] as String);
+            remaining = remaining.sublist(pos);
+            last = page.last['sync_key'] as String;
+          }
         }
       }
       return result;
@@ -206,6 +261,24 @@ final activeSpacesProvider = Provider.autoDispose<Spaces?>((ref) {
   final spaces = state.hasError ? null : state.value;
   return spaces?.uid == uid ? spaces : null;
 });
+// Local-only filtering, independent of the remote list and its permissions.
+final localVisibilityProvider = Provider.autoDispose<Spaces?>((ref) {
+  final live = ref.watch(activeSpacesProvider);
+  if (live != null && live.calendars.any((c) => c['legacy'] == true)) {
+    return live;
+  }
+  final prefs = Spaces.visibilityStore;
+  if (prefs == null) return live;
+  final auth = ref.watch(authUserProvider);
+  final uid =
+      auth.value?.id ??
+      (supabaseInitialized
+          ? Spaces.client.auth.currentUser?.id
+          : prefs.getString('calendar_cached_uid'));
+  if (uid == null) return live;
+  return Spaces.offlineMask(prefs, uid) ?? live;
+});
+
 final cloudMonthProvider = FutureProvider.autoDispose<List<CloudEvent>>((
   ref,
 ) async {

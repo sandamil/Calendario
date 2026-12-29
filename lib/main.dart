@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'app/modules/sync/services/spaces.dart' show Spaces;
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'app/modules/sync/views/password_reset.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -167,6 +171,7 @@ Widget _buildStartupFailure(
 
 Future<void> initMemory() async {
   await MySharedPref.init();
+  Spaces.visibilityStore = await SharedPreferences.getInstance();
 }
 
 Widget buildApp() {
@@ -198,7 +203,6 @@ Widget buildApp() {
             supportedLocales: LocalizationService.supportedLanguages.values,
             debugShowCheckedModeBanner: false,
             builder: (context, child) {
-              final mediaQuery = MediaQuery.of(context);
               if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
                 return SafeArea(
                   top: false,
@@ -212,14 +216,7 @@ Widget buildApp() {
                   ),
                 );
               }
-              return MediaQuery(
-                data: mediaQuery.copyWith(
-                  textScaler: TextScaler.linear(
-                    mediaQuery.size.width <= 360 ? .85 : 1,
-                  ),
-                ),
-                child: child ?? const SizedBox.shrink(),
-              );
+              return child ?? const SizedBox.shrink();
             },
           );
         },

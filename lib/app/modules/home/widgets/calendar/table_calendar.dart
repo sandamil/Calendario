@@ -182,7 +182,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
   @override
   Widget build(BuildContext context) {
     final cuadranteMap = ref.watch(cuadranteMapProvider);
-    final spaces = ref.watch(activeSpacesProvider);
+    final spaces = ref.watch(localVisibilityProvider);
     final allNotes = ref.watch(notasProvider);
     final notas = spaces?.hiddenLegacy == null
         ? allNotes
@@ -215,7 +215,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     final hidden = spaces?.hiddenLegacy;
     final cloud = ref.watch(cloudEventsProvider);
     final turnosPorDia = mergeCalendarDays(_cachedTurnosPorDia, cloud, hidden);
-    final notasPorDia = _cachedNotasPorDia;
+    final notasPorDia = mergeCalendarNotes(_cachedNotasPorDia, cloud);
     final festivosPorDia =
         ref.watch(festivosPorDiaProvider).asData?.value ??
         const <DateTime, List<String>>{};
@@ -258,83 +258,86 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
               alignment: Alignment.center,
               child: SizedBox(
                 width: pageWidth,
-                child: TableCalendar(
-                  locale: 'es_ES',
-                  daysOfWeekHeight: 25.h,
-                  rowHeight: viewMode == CalendarViewMode.week
-                      ? 82.h
-                      : compactSixWeeks
-                      ? 78.h
-                      : 88.h,
-                  headerVisible: false,
-                  calendarStyle: CalendarStyle(
-                    outsideDaysVisible: true,
-                    cellMargin: EdgeInsets.symmetric(
-                      horizontal: 2.w,
-                      vertical: 2.h,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.25,
+                  child: TableCalendar(
+                    locale: 'es_ES',
+                    daysOfWeekHeight: 25.h,
+                    rowHeight: viewMode == CalendarViewMode.week
+                        ? 82.h
+                        : compactSixWeeks
+                        ? 78.h
+                        : 88.h,
+                    headerVisible: false,
+                    calendarStyle: CalendarStyle(
+                      outsideDaysVisible: true,
+                      cellMargin: EdgeInsets.symmetric(
+                        horizontal: 2.w,
+                        vertical: 2.h,
+                      ),
                     ),
-                  ),
-                  holidayPredicate: (day) {
-                    final fecha = DateTime(day.year, day.month, day.day);
-                    return notasPorDia[fecha]?.isNotEmpty ?? false;
-                  },
-                  firstDay: DateTime(2000),
-                  lastDay: DateTime(2050),
-                  focusedDay: ref.watch(focusedMonthProvider),
-                  calendarFormat: viewMode == CalendarViewMode.week
-                      ? CalendarFormat.week
-                      : CalendarFormat.month,
-                  // calendarFormat: controller.calendarFormat,
-                  eventLoader: (day) {
-                    final fecha = DateTime(day.year, day.month, day.day);
-                    return turnosPorDia[fecha] ?? const <CuadranteDay>[];
-                  },
-                  startingDayOfWeek: StartingDayOfWeek.monday,
-                  // El gesto vertical personalizado cambia de mes, no de formato.
-                  availableGestures: AvailableGestures.none,
-                  // selectedDayPredicate: (day) {
-                  //   return isSameDay(calendarController.selectedDayRx.value, day);
-                  // },
-                  selectedDayPredicate: (day) => isSameDay(selectedDay, day),
+                    holidayPredicate: (day) {
+                      final fecha = DateTime(day.year, day.month, day.day);
+                      return notasPorDia[fecha]?.isNotEmpty ?? false;
+                    },
+                    firstDay: DateTime(2000),
+                    lastDay: DateTime(2050),
+                    focusedDay: ref.watch(focusedMonthProvider),
+                    calendarFormat: viewMode == CalendarViewMode.week
+                        ? CalendarFormat.week
+                        : CalendarFormat.month,
+                    // calendarFormat: controller.calendarFormat,
+                    eventLoader: (day) {
+                      final fecha = DateTime(day.year, day.month, day.day);
+                      return turnosPorDia[fecha] ?? const <CuadranteDay>[];
+                    },
+                    startingDayOfWeek: StartingDayOfWeek.monday,
+                    // El gesto vertical personalizado cambia de mes, no de formato.
+                    availableGestures: AvailableGestures.none,
+                    // selectedDayPredicate: (day) {
+                    //   return isSameDay(calendarController.selectedDayRx.value, day);
+                    // },
+                    selectedDayPredicate: (day) => isSameDay(selectedDay, day),
 
-                  onDaySelected: (selectedDay, focusedDay) {
-                    widget.onDaySelected?.call(selectedDay, focusedDay);
-                    widget.onDayTap?.call(
+                    onDaySelected: (selectedDay, focusedDay) {
+                      widget.onDaySelected?.call(selectedDay, focusedDay);
+                      widget.onDayTap?.call(
+                        selectedDay,
+                        focusedDay,
+                        _lastTapPosition,
+                      );
+                    },
+                    // onFormatChanged: (format) {
+                    //   if (controller.calendarFormat != format) {
+                    //     controller.changeCalendarFormat(format);
+                    //   }
+                    // },
+                    onCalendarCreated: (pageController) {
+                      _calendarPageController = pageController;
+                    },
+                    onPageChanged: (focusedDay) {
+                      ref
+                          .read(focusedMonthProvider.notifier)
+                          .setFocusedDay(focusedDay);
+                      ref
+                          .read(selectedDayProvider.notifier)
+                          .setSelectedDay(focusedDay);
+                      ref
+                          .read(selectedDayTurnosProvider.notifier)
+                          .setTurnos(
+                            getTurnosOfDayFromMap(
+                              focusedDay,
+                              ref.read(cuadranteMapProvider),
+                            ),
+                          );
+                    },
+                    calendarBuilders: _calendarBuilders(
+                      notasPorDia,
                       selectedDay,
-                      focusedDay,
-                      _lastTapPosition,
-                    );
-                  },
-                  // onFormatChanged: (format) {
-                  //   if (controller.calendarFormat != format) {
-                  //     controller.changeCalendarFormat(format);
-                  //   }
-                  // },
-                  onCalendarCreated: (pageController) {
-                    _calendarPageController = pageController;
-                  },
-                  onPageChanged: (focusedDay) {
-                    ref
-                        .read(focusedMonthProvider.notifier)
-                        .setFocusedDay(focusedDay);
-                    ref
-                        .read(selectedDayProvider.notifier)
-                        .setSelectedDay(focusedDay);
-                    ref
-                        .read(selectedDayTurnosProvider.notifier)
-                        .setTurnos(
-                          getTurnosOfDayFromMap(
-                            focusedDay,
-                            ref.read(cuadranteMapProvider),
-                          ),
-                        );
-                  },
-                  calendarBuilders: _calendarBuilders(
-                    notasPorDia,
-                    selectedDay,
-                    festivosPorDia,
-                    focusedMonth,
-                    viewMode,
+                      festivosPorDia,
+                      focusedMonth,
+                      viewMode,
+                    ),
                   ),
                 ),
               ),
@@ -398,121 +401,111 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     markerBuilder: (context, day, List<CuadranteDay> events) {
       final fecha = DateTime(day.year, day.month, day.day);
       final notasDelDia = notasPorDia[fecha] ?? const <Task>[];
-      final eventosVisibles = events.take(2).toList();
-      final notasVisibles = notasDelDia.take(1).toList();
-      final elementosOcultos =
-          events.length +
-          notasDelDia.length -
-          eventosVisibles.length -
-          notasVisibles.length;
-      final markers = Container(
-        alignment: Alignment.topCenter,
-        margin: EdgeInsets.only(top: 23.h),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Sin punto de festivo: el día festivo se reconoce por el
-              // número en rojo (y el nombre al abrir el popup del día).
-              ...eventosVisibles.map(
-                (turno) => Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: 0.5.h,
-                    horizontal: 3.w,
-                  ),
-                  child: Builder(
-                    builder: (context) {
-                      final turnoColor = HexColor(turno.color ?? '607D8B');
-                      final textoColor = turnoColor.computeLuminance() > .52
-                          ? Colors.black87
-                          : Colors.white;
-                      final bordeColor = turnoColor.computeLuminance() > .86
-                          ? Theme.of(context).colorScheme.outline
-                          : turnoColor;
-                      return Container(
-                        height: 13.h,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: turnoColor.withValues(alpha: .30),
-                          border: Border.all(
-                            color: bordeColor.withValues(alpha: .95),
-                            width: .8,
-                          ),
-                          borderRadius: BorderRadius.circular(4.r),
-                        ),
-                        padding: EdgeInsets.symmetric(horizontal: 2.w),
-                        child: Text(
-                          (turno.title ?? '').toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            height: 1.2.h,
-                            fontSize: 9.sp,
-                            color: textoColor,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+      if (events.isEmpty && notasDelDia.isEmpty) return const SizedBox.shrink();
+      final theme = Theme.of(context);
+      final total = events.length + notasDelDia.length;
+      final markers = LayoutBuilder(
+        builder: (context, box) {
+          final scale = MediaQuery.textScalerOf(context);
+          final header = scale.scale(16.sp) * 1.3 + 5;
+          final row = scale.scale(10.sp) * 1.2 + 3;
+          final capacity = ((box.maxHeight - header - 1) / row).floor().clamp(
+            1,
+            4,
+          );
+          final chips = <Widget>[];
+          Widget chip(String label, Color bg, {bool note = false}) {
+            final fg = bg.computeLuminance() > .179
+                ? Colors.black
+                : Colors.white;
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 2,
+                  vertical: .5,
                 ),
-              ),
-              SizedBox(height: 1.h),
-              ...notasVisibles.map(
-                (nota) => Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: 0.5.h,
-                    horizontal: 1.w,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: MyColors.menuCardBackground,
-                      // color: primaryColorTransparente,
-                      // border: Border.all(
-                      //     color: primaryColorTransparente, width: 1.h),
-                      borderRadius: BorderRadius.circular(3.r),
-                    ),
-                    height: 13.h,
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: Text(
-                        (nota.title ?? 'Nota').toUpperCase(),
-                        maxLines: 1,
-                        style: TextStyle(
-                          height: 1.h,
-                          fontSize: 9.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (note) Icon(Icons.notes, size: 10, color: fg),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              height: 1.1,
+                              fontSize: 10.sp,
+                              color: fg,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
-              if (elementosOcultos > 0)
-                Padding(
-                  padding: EdgeInsets.only(top: 0.5.h),
-                  child: Container(
-                    height: 12.h,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                    child: Text(
-                      '+$elementosOcultos',
-                      style: TextStyle(
-                        fontSize: 8.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+            );
+          }
+
+          final slots =
+              capacity - (total > capacity || events.length > 2 ? 1 : 0);
+          final shiftSlots =
+              (slots - (notasDelDia.isNotEmpty && slots > 1 ? 1 : 0)).clamp(
+                0,
+                2,
+              );
+          String short(String s) =>
+              s.characters.length > 5 ? '${s.characters.take(4)}…' : s;
+          for (final e in events.take(shiftSlots)) {
+            final tone = HexColor(e.color ?? '607D8B');
+            chips.add(
+              chip(
+                short((e.title ?? 'Turno').toUpperCase()),
+                Color.alphaBlend(
+                  tone.withValues(alpha: .5),
+                  theme.colorScheme.surface,
                 ),
-            ],
-          ),
-        ),
+              ),
+            );
+          }
+          for (final n in notasDelDia.take(slots - chips.length)) {
+            chips.add(
+              chip(
+                short(n.title ?? 'Nota'),
+                theme.colorScheme.secondaryContainer,
+                note: true,
+              ),
+            );
+          }
+          if (total > chips.length) {
+            chips.add(
+              chip(
+                '+${total - chips.length}',
+                theme.colorScheme.surfaceContainerHighest,
+              ),
+            );
+          }
+          return Semantics(
+            label: '${events.length} turnos, ${notasDelDia.length} notas',
+            child: Padding(
+              padding: EdgeInsets.only(top: header, bottom: 1),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: row * chips.length,
+                  child: Column(children: chips),
+                ),
+              ),
+            ),
+          );
+        },
       );
       return _isOutsideMonth(day, focusedMonth, viewMode)
           ? Opacity(opacity: _outsideOpacity, child: markers)
@@ -677,6 +670,7 @@ Map<DateTime, List<CuadranteDay>> mergeCalendarDays(
                 .toList(),
         };
   for (final e in cloud) {
+    if (e.note) continue;
     final d = DateTime.parse(e.day);
     if (hidden == null && identical(result[d], local[d])) {
       result[d] = [...?local[d]];
@@ -685,8 +679,30 @@ Map<DateTime, List<CuadranteDay>> mergeCalendarDays(
       CuadranteDay(
         dateTime: d,
         title: e.title,
+        syncKey: e.row['sync_key'],
+        syncRevision: e.row['revision'],
         color: e.calendar['color'],
         cuadranteName: e.calendar['name'],
+      ),
+    );
+  }
+  return result;
+}
+
+Map<DateTime, List<Task>> mergeCalendarNotes(
+  Map<DateTime, List<Task>> local,
+  List<CloudEvent> cloud,
+) {
+  if (!cloud.any((e) => e.note)) return local;
+  final result = Map<DateTime, List<Task>>.of(local);
+  for (final event in cloud.where((e) => e.note)) {
+    final day = DateTime.parse(event.day);
+    if (identical(result[day], local[day])) result[day] = [...?local[day]];
+    result[day]!.add(
+      Task(
+        title: event.title,
+        syncKey: event.row['sync_key'],
+        syncRevision: event.row['revision'],
       ),
     );
   }

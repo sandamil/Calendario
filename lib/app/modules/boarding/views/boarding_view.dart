@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -59,7 +58,10 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
       decoration: pageDecorationFullScreen,
       title: "",
       body: "",
-      image: Image.asset('assets/other/turnos.gif'),
+      image: Image.asset(
+        'assets/other/turnos.gif',
+        errorBuilder: (_, _, _) => const Icon(Icons.schedule, size: 72),
+      ),
       // bodyWidget: const Center(
       //   child: Padding(
       //     padding: EdgeInsets.all(16.0),
@@ -88,7 +90,10 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
 
       title: "",
       body: "",
-      image: Image.asset('assets/other/Cuadrantes.gif'),
+      image: Image.asset(
+        'assets/other/Cuadrantes.gif',
+        errorBuilder: (_, _, _) => const Icon(Icons.calendar_month, size: 72),
+      ),
       // bodyWidget: const Center(
       //   child: Padding(
       //     padding: EdgeInsets.all(16.0),
@@ -117,7 +122,10 @@ class _BoardingViewState extends ConsumerState<BoardingView> {
 
       title: "",
       body: "",
-      image: Image.asset('assets/other/Notas.gif'),
+      image: Image.asset(
+        'assets/other/Notas.gif',
+        errorBuilder: (_, _, _) => const Icon(Icons.note_alt, size: 72),
+      ),
       // bodyWidget: const Center(
       //   child: Padding(
       //     padding: EdgeInsets.all(16.0),

@@ -7,7 +7,8 @@ const index = new URL('index.html', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(version);
-    await cache.addAll([...urls].map(url => new Request(url, {cache: 'reload'})));
+    // Los tutoriales se guardan bajo demanda. Un GIF no bloquea la instalación.
+    await cache.addAll([...urls].filter(url => !url.endsWith('.gif')).map(url => new Request(url, {cache: 'reload'})));
   })());
 });
 
@@ -31,6 +32,26 @@ self.addEventListener('fetch', event => {
   if (!urls.has(key)) return;
   event.respondWith((async () => {
     const cached = await caches.match(key, {cacheName: version});
-    return cached || fetch(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && key.endsWith('.gif')) {
+      try { await (await caches.open(version)).put(key, response.clone()); }
+      catch (_) { /* La agenda sigue disponible si no queda cuota. */ }
+    }
+    return response;
+  })());
+});
+
+// Solo se sustituye el worker tras una acción explícita en la única pestaña.
+self.addEventListener('message', event => {
+  if (event.data !== 'apply-calendar-update') return;
+  event.waitUntil((async () => {
+    const windows = (await self.clients.matchAll({type:'window', includeUncontrolled:true}))
+      .filter(client => client.url.startsWith(self.registration.scope));
+    if (windows.length !== 1 || windows[0].id !== event.source?.id) {
+      event.source?.postMessage('calendar-other-tabs');
+      return;
+    }
+    await self.skipWaiting();
   })());
 });

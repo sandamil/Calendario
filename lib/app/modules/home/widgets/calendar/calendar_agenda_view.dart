@@ -526,7 +526,7 @@ class CalendarAgendaView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final DateTime selectedDate =
         ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider);
-    final spaces = ref.watch(activeSpacesProvider);
+    final spaces = ref.watch(localVisibilityProvider);
     final hidden = spaces?.hiddenLegacy;
     final shared = ref
         .watch(cloudEventsProvider)
@@ -552,9 +552,13 @@ class CalendarAgendaView extends ConsumerWidget {
           ),
         );
     final theme = Theme.of(context);
+    final sharedNotes = shared.where((event) => event.note).length;
+    final noteCount = notes.length + sharedNotes;
+    final shiftCount = shifts.length + shared.length - sharedNotes;
     final compactActions =
         showAddActions &&
-        ref.watch(calendarViewModeProvider) == CalendarViewMode.week;
+        (ref.watch(calendarViewModeProvider) == CalendarViewMode.week ||
+            MediaQuery.textScalerOf(context).scale(14) > 17);
     final dateLabel = DateFormat('EEEE d MMMM y', 'es_ES').format(selectedDate);
     final weatherForecast = ref
         .watch(weatherProvider)
@@ -562,113 +566,119 @@ class CalendarAgendaView extends ConsumerWidget {
         ?.value
         ?.forDate(selectedDate);
 
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(14.w, 5.h, 14.w, 8.h),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      dateLabel[0].toUpperCase() + dateLabel.substring(1),
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface,
+    final scrollHeader =
+        !showAddActions || MediaQuery.textScalerOf(context).scale(14) > 20;
+    final heading = Padding(
+      padding: EdgeInsets.fromLTRB(
+        scrollHeader ? 2.w : 14.w,
+        5.h,
+        scrollHeader ? 2.w : 14.w,
+        8.h,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dateLabel[0].toUpperCase() + dateLabel.substring(1),
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  '$shiftCount ${shiftCount == 1 ? 'turno' : 'turnos'} · $noteCount ${noteCount == 1 ? 'nota' : 'notas'}${shared.isEmpty ? '' : ' · ${shared.length} en línea'}',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    color: theme.colorScheme.onSurface.withValues(alpha: .6),
+                  ),
+                ),
+                if (weatherForecast != null) ...[
+                  SizedBox(height: 3.h),
+                  Row(
+                    children: [
+                      Icon(
+                        weatherIcon(weatherForecast.code),
+                        size: 14.sp,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      '${shifts.length} ${shifts.length == 1 ? 'turno' : 'turnos'} · ${notes.length} ${notes.length == 1 ? 'nota' : 'notas'}${shared.isEmpty ? '' : ' · ${shared.length} en línea'}',
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: .6,
-                        ),
-                      ),
-                    ),
-                    if (weatherForecast != null) ...[
-                      SizedBox(height: 3.h),
-                      Row(
-                        children: [
-                          Icon(
-                            weatherIcon(weatherForecast.code),
-                            size: 14.sp,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          SizedBox(width: 4.w),
-                          Flexible(
-                            child: Text(
-                              '${WeatherService.labelForCode(weatherForecast.code)} · '
-                              '${weatherForecast.tempMin.round()}°/${weatherForecast.tempMax.round()}°',
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: .75,
-                                ),
-                              ),
+                      SizedBox(width: 4.w),
+                      Flexible(
+                        child: Text(
+                          '${WeatherService.labelForCode(weatherForecast.code)} · '
+                          '${weatherForecast.tempMin.round()}°/${weatherForecast.tempMax.round()}°',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: .75,
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ],
-                  ],
-                ),
-              ),
-              if (compactActions) ...[
-                _WeekAction(
-                  tooltip: 'Añadir turno',
-                  icon: Icons.more_time_rounded,
-                  onPressed: () => chooseDestination(
-                    context,
-                    ref,
-                    selectedDate,
-                    false,
-                    () => _addShift(context, ref, selectedDate),
                   ),
-                ),
-                _WeekAction(
-                  tooltip: 'Añadir nota',
-                  icon: Icons.note_add_outlined,
-                  onPressed: () => chooseDestination(
-                    context,
-                    ref,
-                    selectedDate,
-                    true,
-                    () => _addNote(context, ref, selectedDate),
-                  ),
-                ),
-              ] else if (showAddActions) ...[
-                FilledButton.tonalIcon(
-                  onPressed: () => chooseDestination(
-                    context,
-                    ref,
-                    selectedDate,
-                    false,
-                    () => _addShift(context, ref, selectedDate),
-                  ),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Turno'),
-                ),
-                SizedBox(width: 6.w),
-                FilledButton.tonalIcon(
-                  onPressed: () => chooseDestination(
-                    context,
-                    ref,
-                    selectedDate,
-                    true,
-                    () => _addNote(context, ref, selectedDate),
-                  ),
-                  icon: const Icon(Icons.note_add_outlined),
-                  label: const Text('Nota'),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+          if (compactActions) ...[
+            _WeekAction(
+              tooltip: 'Añadir turno',
+              icon: Icons.more_time_rounded,
+              onPressed: () => chooseDestination(
+                context,
+                ref,
+                selectedDate,
+                false,
+                () => _addShift(context, ref, selectedDate),
+              ),
+            ),
+            _WeekAction(
+              tooltip: 'Añadir nota',
+              icon: Icons.note_add_outlined,
+              onPressed: () => chooseDestination(
+                context,
+                ref,
+                selectedDate,
+                true,
+                () => _addNote(context, ref, selectedDate),
+              ),
+            ),
+          ] else if (showAddActions) ...[
+            FilledButton.tonalIcon(
+              onPressed: () => chooseDestination(
+                context,
+                ref,
+                selectedDate,
+                false,
+                () => _addShift(context, ref, selectedDate),
+              ),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Turno'),
+            ),
+            SizedBox(width: 6.w),
+            FilledButton.tonalIcon(
+              onPressed: () => chooseDestination(
+                context,
+                ref,
+                selectedDate,
+                true,
+                () => _addNote(context, ref, selectedDate),
+              ),
+              icon: const Icon(Icons.note_add_outlined),
+              label: const Text('Nota'),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        if (!scrollHeader) heading,
         Expanded(
           child:
               shifts.isEmpty &&
@@ -676,13 +686,14 @@ class CalendarAgendaView extends ConsumerWidget {
                   shared.isEmpty &&
                   !ref.watch(spacesProvider).hasError &&
                   !ref.watch(cloudMonthProvider).hasError &&
-                  (spaces == null || spaces.writable.isEmpty)
+                  (ref.watch(activeSpacesProvider)?.writable.isEmpty ?? true)
               ? ListView(
                   controller: scrollController,
-                  padding: EdgeInsets.all(24.w),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w),
                   children: [
-                    SizedBox(
-                      height: 150.h,
+                    if (scrollHeader) heading,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: 150.h),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -721,6 +732,7 @@ class CalendarAgendaView extends ConsumerWidget {
                   controller: scrollController,
                   padding: EdgeInsets.fromLTRB(12.w, 3.h, 12.w, 16.h),
                   children: [
+                    if (scrollHeader) heading,
                     SpaceDay(selectedDate),
                     if (shifts.isNotEmpty) ...[
                       _AgendaSectionHeader(

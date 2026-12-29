@@ -326,7 +326,9 @@ class TaskCard extends ConsumerWidget {
           borderRadius: BorderRadius.circular(22.r),
         ),
         title: const Text('Eliminar nota'),
-        content: const Text('La nota se eliminará permanentemente.'),
+        content: const Text(
+          'Se moverá a la papelera de esta cuenta en el dispositivo. Si está sincronizada, se eliminará también del calendario compartido.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -345,10 +347,22 @@ class TaskCard extends ConsumerWidget {
       Toast.toast(context, msg: 'No se puede eliminar una nota sin ID.');
       return;
     }
-    await ref.read(notasListProvider.notifier).eliminarNota(id);
+    try {
+      await ref
+          .read(notasListProvider.notifier)
+          .eliminarNota(id, expectedKey: noteData.syncKey);
+    } catch (_) {
+      if (context.mounted) {
+        Toast.toast(
+          context,
+          msg: 'No se pudo mover la nota. Actualiza la lista e inténtalo de nuevo.',
+        );
+      }
+      return;
+    }
     if (!context.mounted) return;
     if (routeToNotas) context.go('/notas');
-    Toast.toast(context, msg: 'Nota eliminada');
+    Toast.toast(context, msg: 'Nota en la papelera');
   }
 }
 

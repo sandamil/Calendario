@@ -93,3 +93,18 @@ La agenda local funciona sin conexión. Los calendarios en línea utilizan Supab
 ## Registro abierto temporalmente
 
 Android y PWA permiten crear cuentas, iniciar sesión y recuperar la contraseña sin pasar por Recompensas. La cartera y el historial siguen funcionando. No se guarda un desbloqueo permanente. Para volver a requerir el acceso anterior, compilar ambos clientes con `--dart-define=CALENDARIO_REQUIRE_REWARDS=true` y actualizar los avisos de ayuda y privacidad. El ajuste no afecta a las invitaciones ni a los permisos de calendarios.
+
+## Uso sin conexión y gestión de notas
+
+- En **Mis calendarios**, la selección de calendarios visibles se conserva en el dispositivo para la cuenta activa. Ocultar un calendario solo cambia la vista. Los permisos se siguen gestionando por separado.
+- Las vistas de calendario distinguen notas y turnos compartidos. Si el día no tiene espacio, pulsa la celda con el contador `+N` para consultar el detalle.
+- En **Notas → ⋮ → Editar varias notas**, selecciona las notas locales, elige el estado o destacado y revisa la selección antes de aplicar. **Deshacer** está disponible durante ocho segundos tras editar. Se cancela si se detectan cambios posteriores.
+- **Notas → ⋮ → Papelera** recupera una copia con identidad nueva, sin el vínculo anterior al calendario del sistema. La papelera es local, está separada por cuenta y queda fuera de la copia JSON. No se vacía automáticamente. Borrar el almacenamiento de la app o del navegador puede eliminarla.
+- La exportación ICS con avisos incluye alarmas para las notas que las tengan configuradas. Su entrega depende del calendario de destino.
+
+## Comprobaciones antes de publicar
+
+1. Con datos de prueba, ocultar un calendario, abrir sin conexión y comprobar mes, semana y detalle. Reconectar y verificar las notas y turnos de dos calendarios.
+2. En Android, comprobar el widget al volver del segundo plano, las repeticiones y los avisos después de reiniciar. Medir memoria y fluidez en el dispositivo.
+3. En la PWA instalada, probar **Más tarde** y **Actualizar** entre dos despliegues. Cerrar las otras ventanas antes de actualizar. Las animaciones se almacenan bajo demanda y tienen alternativa estática sin red.
+4. Tras compilar la web y ejecutar `python3 tool/prepare_pwa.py`, ejecutar `node tool/test_pwa_worker.mjs` para validar la caché y el bloqueo de actualización con varias ventanas.

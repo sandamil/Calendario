@@ -1,3 +1,6 @@
+import '../../../data/local/note_actions.dart';
+import '../../../../config/supabase_config.dart';
+import '../../sync/services/supabase_sync_service.dart';
 import '../services/android_calendar.dart';
 
 import 'dart:async';
@@ -57,20 +60,24 @@ class NotasListState {
       return true;
     }).toList();
 
+    final now = DateTime.now();
+    final dates = <Task, int>{};
+    int effectiveStart(Task task) => dates.putIfAbsent(
+      task,
+      () =>
+          RecurrenceService.nextOccurrenceStart(
+            task,
+            now,
+          )?.millisecondsSinceEpoch ??
+          task.startTimeMilliseconds ??
+          0,
+    );
     resultado.sort((a, b) {
       // Pendientes primero; dentro de cada grupo, por próxima ocurrencia.
       final completedOrder = (a.isCompleted ? 1 : 0).compareTo(
         b.isCompleted ? 1 : 0,
       );
       if (completedOrder != 0) return completedOrder;
-      final now = DateTime.now();
-      int effectiveStart(Task task) =>
-          RecurrenceService.nextOccurrenceStart(
-            task,
-            now,
-          )?.millisecondsSinceEpoch ??
-          task.startTimeMilliseconds ??
-          0;
       return effectiveStart(b).compareTo(effectiveStart(a));
     });
 
@@ -187,48 +194,16 @@ class NotasListNotifier extends Notifier<NotasListState> {
     await _recargarListas(nota.id);
   }
 
-  Future<void> eliminarNota(int id) async {
-    Task? nota;
-
+  Future<void> eliminarNota(int id, {required String? expectedKey}) async {
+    final note = await NotasDB.instance.select(id);
+    if (note.syncKey != expectedKey) throw StateError("La nota ha cambiado");
+    await NotasDB.instance.moveToBin(note, noteBinOwner());
     try {
-      nota = await NotasDB.instance.select(id);
-    } catch (error) {
-      debugPrint(
-        'No se pudo recuperar la nota $id antes de eliminarla: $error',
-      );
+      await NotificacionesService.instance.cancelar(note.idAlarma ?? id);
+    } catch (_) {
+      await AndroidCalendar.instance.recover();
     }
-
-    final alarmaId = nota?.idAlarma ?? nota?.id ?? id;
-
-    try {
-      await NotificacionesService.instance.cancelar(alarmaId);
-    } catch (error, stackTrace) {
-      debugPrint('No se pudo cancelar el recordatorio de la nota $id: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    }
-
-    // Si el borrado falla, el error debe propagarse.
-    await NotasDB.instance.delete(id);
-
-    // El borrado ya se completó: un fallo de refresco no debe
-    // confundirse con un fallo al eliminar el registro.
-    try {
-      await reload();
-    } catch (error, stackTrace) {
-      debugPrint(
-        'La nota $id se eliminó, pero falló la recarga de la lista: $error',
-      );
-      debugPrintStack(stackTrace: stackTrace);
-    }
-
-    try {
-      await ref.read(notasProvider.notifier).reload();
-    } catch (error, stackTrace) {
-      debugPrint(
-        'La nota $id se eliminó, pero falló la recarga del calendario: $error',
-      );
-      debugPrintStack(stackTrace: stackTrace);
-    }
+    await _recargarListas(id);
   }
 
   void setBusqueda(String value) {
@@ -251,3 +226,7 @@ class NotasListNotifier extends Notifier<NotasListState> {
 final notasListProvider = NotifierProvider<NotasListNotifier, NotasListState>(
   NotasListNotifier.new,
 );
+
+String noteBinOwner() => supabaseInitialized
+    ? SupabaseSyncService.instance.currentUser?.id ?? 'local'
+    : 'local';

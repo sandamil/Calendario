@@ -848,6 +848,14 @@ class _HomeViewState extends State<HomeView> {
   @override
   void initState() {
     super.initState();
+    final ads = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(adsProvider.notifier);
+    _adLifecycle = AppLifecycleListener(
+      onPause: ads.suspend,
+      onResume: ads.resume,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final firstVisit = MySharedPref.getTutoHomeFirst();
@@ -918,8 +926,10 @@ class _HomeViewState extends State<HomeView> {
     });
   }
 
+  late final AppLifecycleListener _adLifecycle;
   @override
   void dispose() {
+    _adLifecycle.dispose();
     _monthSheetController.dispose();
     isDialOpen.dispose();
     super.dispose();

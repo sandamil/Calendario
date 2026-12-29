@@ -9,7 +9,7 @@ import '../../../data/model/task_model.dart';
 /// Cada VEVENT importado se convierte en una nota (título, ubicación,
 /// descripción y fechas). Conserva frecuencias simples sin excepciones.
 abstract class IcsService {
-  static String exportTasks(List<Task> tasks) {
+  static String exportTasks(List<Task> tasks, {bool includeReminders = false}) {
     final lines = <String>[
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -40,11 +40,26 @@ abstract class IcsService {
           'DESCRIPTION:${_escape(task.notes!.trim())}',
         if ((task.site ?? '').trim().isNotEmpty)
           'LOCATION:${_escape(task.site!.trim())}',
+        if (includeReminders &&
+            !task.isCompleted &&
+            task.isAlarmaCreated == true &&
+            task.alarmaTimestamp != null) ...[
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          'DESCRIPTION:Recordatorio',
+          _alarmTrigger(task.alarmaTimestamp! - startMs),
+          'END:VALARM',
+        ],
         'END:VEVENT',
       ]);
     }
     lines.add('END:VCALENDAR');
     return '${lines.join('\r\n')}\r\n';
+  }
+
+  static String _alarmTrigger(int offset) {
+    final seconds = offset ~/ 1000;
+    return 'TRIGGER:${seconds < 0 ? '-' : ''}PT${seconds.abs()}S';
   }
 
   static const _rules = {'daily', 'weekly', 'monthly', 'yearly'};
@@ -55,7 +70,18 @@ abstract class IcsService {
     final lines = _unfold(content);
     final tasks = <Task>[];
     Map<String, String>? current;
+    var inAlarm = false;
     for (final line in lines) {
+      if (line == 'BEGIN:VALARM') {
+        inAlarm = true;
+        continue;
+      }
+      if (line == 'END:VALARM') {
+        inAlarm = false;
+        continue;
+      }
+      if (inAlarm && line != 'END:VEVENT') continue;
+      if (line == 'END:VEVENT') inAlarm = false;
       if (line == 'BEGIN:VEVENT') {
         current = {};
       } else if (line == 'END:VEVENT') {

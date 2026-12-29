@@ -26,7 +26,12 @@ class AndroidCalendar {
       if (call.method == 'open') open(call.arguments as String);
     });
     if (_listener == null) {
-      _listener = AppLifecycleListener(onResume: recover);
+      _listener = AppLifecycleListener(
+        onResume: () {
+          refresh();
+          unawaited(recover());
+        },
+      );
       SyncEvents.instance.localChanges.listen((_) => refresh());
       SyncEvents.instance.changes.listen((_) {
         refresh();
@@ -46,6 +51,7 @@ class AndroidCalendar {
   }
 
   void refresh() {
+    if (!enabled) return;
     _timer?.cancel();
     _timer = Timer(const Duration(milliseconds: 350), () async {
       try {
@@ -67,9 +73,7 @@ class AndroidCalendar {
       final service = NotificacionesService.instance;
       await service.actualizarZona();
       final notes = await NotasDB.instance.getNotesFromDB();
-      final previous = (await service.pendientes())
-          .where((e) => e.payload?.startsWith('nota:') == true)
-          .toList();
+      final previous = await service.pendientes();
       final valid = <String>{};
       for (final note in notes) {
         final id = note.idAlarma ?? note.id;
@@ -96,7 +100,7 @@ class AndroidCalendar {
           await service.cancelar(req.id);
         }
       }
-      for (final req in await service.pendientes()) {
+      for (final req in previous) {
         if (req.payload?.startsWith('calendario:') == true) {
           await service.cancelar(req.id);
         }

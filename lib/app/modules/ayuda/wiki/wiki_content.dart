@@ -239,7 +239,10 @@ const wikiEntries = <WikiEntry>[
       'Pulsa «Añadir»/«Guardar».',
     ],
     ejemplos: [
-      'Desliza una nota a la izquierda para compartirla o eliminarla.',
+      'Desde Notas, abre ⋮ → Editar varias notas. Elige la acción, marca las notas y revisa la selección. Los cambios afectan a la serie completa.',
+      'Después de editar, pulsa Deshacer en el aviso antes de que desaparezca. Si la nota ha vuelto a cambiar, se conserva la edición más reciente.',
+      'Desliza una nota a la izquierda para compartirla o enviarla a la papelera. Para recuperarla entra en Notas → ⋮ → Papelera y pulsa Restaurar copia.',
+      'La papelera se guarda por cuenta en este dispositivo. La recuperación crea una copia local independiente, sin compartir ni enlazar al calendario del sistema. Los avisos futuros se reactivan en Android.',
       'Toca una nota para abrir su detalle.',
     ],
     opciones: [
@@ -247,7 +250,7 @@ const wikiEntries = <WikiEntry>[
       'Ubicación con búsqueda/mapa (ver Ubicación y mapas).',
     ],
     limitaciones: [
-      'El deslizamiento muestra compartir y eliminar con confirmación.',
+      'La papelera no forma parte de la copia JSON. Si eliminas una nota sincronizada, también se elimina del grupo. La papelera local no recupera eliminaciones hechas por otros miembros.',
     ],
     relacionadas: [
       'notas-completar',
@@ -457,7 +460,7 @@ const wikiEntries = <WikiEntry>[
         'Exporta tus notas a un archivo .ics (iCalendar) e importa .ics '
         'de otras apps como notas.',
     pantalla: 'Lista de notas → menú ⋮',
-    comoAcceder: 'Botón ⋮ de la barra superior de Notas: «Importar .ics» / «Exportar .ics».',
+    comoAcceder: 'Botón ⋮ de la barra superior de Notas: «Importar .ics» / «Exportar .ics». Usa «Exportar .ics con avisos» para incluir recordatorios activos de las notas pendientes. El calendario de destino decide si los admite.',
     pasos: [
       'Exportar: elige notas y comparte/descarga el archivo generado.',
       'Selecciona el archivo y comprueba la vista previa antes de importar. Se reconocen zonas horarias conocidas y repeticiones simples por día, semana, mes o año.',
@@ -677,8 +680,8 @@ const wikiEntries = <WikiEntry>[
     description: 'La versión web instalable permite consultar la agenda local sin conexión después de la primera carga completa.',
     pantalla: 'Safari → Compartir → Añadir a pantalla de inicio',
     comoAcceder: 'Abre Calendario con conexión y añade la aplicación a la pantalla de inicio. Abre el nuevo icono y deja que se complete la carga.',
-    pasos: ['Para recibir una actualización, abre la aplicación con conexión, cierra las ventanas de Calendario y vuelve a entrar.', 'Consulta Ayuda → Novedades para repasar los cambios.'],
-    limitaciones: ['Los calendarios en línea requieren conexión. Los widgets y la integración con el calendario de Android no están disponibles en la web.', 'Antes de borrar los datos del sitio guarda una copia JSON. Los datos locales pueden ser distintos entre navegadores y dispositivos.'],
+    pasos: ['Cuando aparezca una nueva versión, guarda tus cambios, cierra las demás ventanas de Calendario y pulsa Actualizar. También puedes pulsar Más tarde y cerrar todas las ventanas para actualizar al volver a abrir.', 'Consulta Ayuda → Novedades para repasar los cambios.'],
+    limitaciones: ['Las animaciones de ayuda se descargan al abrirlas. Los calendarios en línea requieren conexión. Los widgets y la integración con el calendario de Android no están disponibles en la web.', 'Antes de borrar los datos del sitio guarda una copia JSON. Los datos locales pueden ser distintos entre navegadores y dispositivos.'],
     relacionadas: ['novedades','backup','sincronizacion'],
     keywords: ['pwa','ios','iphone','safari','offline','sin internet','actualizar'],
   ),

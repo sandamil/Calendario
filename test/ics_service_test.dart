@@ -3,6 +3,25 @@ import 'package:calendario2/app/modules/notas/services/ics_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('aviso opcional no sobrescribe la descripción del evento', () {
+    final n = Task(
+      title: 'Cita',
+      notes: 'Original',
+      startTimeMilliseconds: 1800000000000,
+      alarmaTimestamp: 1799999400000,
+      isAlarmaCreated: true,
+    );
+    expect(IcsService.exportTasks([n]), isNot(contains('VALARM')));
+    final file = IcsService.exportTasks([n], includeReminders: true);
+    expect(file, contains('TRIGGER:-PT600S'));
+    expect(IcsService.importTasks(file).single.notes, 'Original');
+    n.isCompleted = true;
+    expect(
+      IcsService.exportTasks([n], includeReminders: true),
+      isNot(contains('VALARM')),
+    );
+  });
+
   group('IcsService.exportTasks', () {
     test('genera un VEVENT por nota con escapes', () {
       final ics = IcsService.exportTasks([
@@ -11,8 +30,18 @@ void main() {
           title: 'Dentista, revisión',
           site: 'Clínica; Sonrisa',
           notes: 'Traer tarjeta\nAyunas',
-          startTimeMilliseconds: DateTime.utc(2026, 1, 2, 10).millisecondsSinceEpoch,
-          endTimeMilliseconds: DateTime.utc(2026, 1, 2, 11).millisecondsSinceEpoch,
+          startTimeMilliseconds: DateTime.utc(
+            2026,
+            1,
+            2,
+            10,
+          ).millisecondsSinceEpoch,
+          endTimeMilliseconds: DateTime.utc(
+            2026,
+            1,
+            2,
+            11,
+          ).millisecondsSinceEpoch,
         ),
         Task(title: 'Sin fecha'),
       ]);
@@ -56,11 +85,15 @@ END:VCALENDAR\r
       expect(tasks[0].title, 'Cita médica');
       expect(tasks[0].site, 'Hospital General');
       expect(tasks[0].notes, 'Traer tarjeta SIPy DNI');
-      expect(tasks[0].startTimeMilliseconds,
-          DateTime.utc(2026, 1, 2, 9).millisecondsSinceEpoch);
+      expect(
+        tasks[0].startTimeMilliseconds,
+        DateTime.utc(2026, 1, 2, 9).millisecondsSinceEpoch,
+      );
       expect(tasks[1].title, 'Guardia Navidad');
-      expect(tasks[1].startTimeMilliseconds,
-          DateTime(2026, 12, 25).millisecondsSinceEpoch);
+      expect(
+        tasks[1].startTimeMilliseconds,
+        DateTime(2026, 12, 25).millisecondsSinceEpoch,
+      );
     });
 
     test('exportar e importar conserva título, lugar y fechas', () {
@@ -69,11 +102,24 @@ END:VCALENDAR\r
         title: 'Cumpleaños de Ana',
         site: 'Restaurante Pepe',
         notes: 'Regalo: libro',
-        startTimeMilliseconds: DateTime.utc(2026, 5, 1, 18, 30).millisecondsSinceEpoch,
-        endTimeMilliseconds: DateTime.utc(2026, 5, 1, 20).millisecondsSinceEpoch,
+        startTimeMilliseconds: DateTime.utc(
+          2026,
+          5,
+          1,
+          18,
+          30,
+        ).millisecondsSinceEpoch,
+        endTimeMilliseconds: DateTime.utc(
+          2026,
+          5,
+          1,
+          20,
+        ).millisecondsSinceEpoch,
       );
 
-      final imported = IcsService.importTasks(IcsService.exportTasks([original]));
+      final imported = IcsService.importTasks(
+        IcsService.exportTasks([original]),
+      );
 
       expect(imported, hasLength(1));
       expect(imported.single.title, original.title);
@@ -83,10 +129,7 @@ END:VCALENDAR\r
         imported.single.startTimeMilliseconds,
         original.startTimeMilliseconds,
       );
-      expect(
-        imported.single.endTimeMilliseconds,
-        original.endTimeMilliseconds,
-      );
+      expect(imported.single.endTimeMilliseconds, original.endTimeMilliseconds);
     });
   });
 }

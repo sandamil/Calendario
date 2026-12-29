@@ -125,7 +125,9 @@ class _NotasViewState extends ConsumerState<NotasView> {
           borderRadius: BorderRadius.circular(16.r),
         ),
         title: const Text('Borrar nota'),
-        content: const Text('Se borrará permanentemente'),
+        content: const Text(
+          'Se moverá a la papelera de esta cuenta en el dispositivo. Si está sincronizada, se eliminará también del calendario compartido.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -153,10 +155,19 @@ class _NotasViewState extends ConsumerState<NotasView> {
 
     setState(() => _deleting = true);
     try {
-      await ref.read(notasListProvider.notifier).eliminarNota(id);
+      await ref
+          .read(notasListProvider.notifier)
+          .eliminarNota(id, expectedKey: _note.syncKey);
       if (!mounted) return;
-      Toast.toast(context, msg: 'Eliminado exitosamente!');
+      Toast.toast(context, msg: 'Nota en la papelera');
       context.go('/notas');
+    } catch (_) {
+      if (mounted) {
+        Toast.toast(
+          context,
+          msg: 'No se pudo mover la nota. Actualiza la lista e inténtalo de nuevo.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _deleting = false);
     }

@@ -29,10 +29,35 @@ final adsProvider = NotifierProvider<AdsNotifier, AdsState>(AdsNotifier.new);
 
 class AdsNotifier extends Notifier<AdsState> {
   DateTime? _lastHomeBannerAttemptAt;
+  int _generation = 0;
+  bool _requested = false;
+  bool _suspended = false;
+  Timer? _release;
+
+  void suspend() {
+    _suspended = true;
+    _release ??= Timer(const Duration(minutes: 2), () {
+      _release = null;
+      if (!ref.mounted || !_suspended) return;
+      _generation++;
+      final ad = state.homeBanner;
+      state = AdsState(attempts: state.attempts);
+      if (ad != null) unawaited(ad.dispose());
+    });
+  }
+
+  void resume() {
+    _release?.cancel();
+    _release = null;
+    _suspended = false;
+    if (_requested) unawaited(ensureHomeBanner());
+  }
 
   @override
   AdsState build() {
     ref.onDispose(() {
+      _release?.cancel();
+      _generation++;
       final ad = state.homeBanner;
       if (ad != null) {
         unawaited(ad.dispose());
@@ -51,7 +76,10 @@ class AdsNotifier extends Notifier<AdsState> {
       return;
     }
 
-    if (state.isLoading || state.isLoaded) return;
+    _requested = true;
+    if (_suspended || state.isLoading || state.isLoaded) return;
+    final generation = ++_generation;
+    bool stale() => !ref.mounted || generation != _generation;
 
     // Enfriamiento entre intentos: reintentar tras cada navegación con
     // «No fill» provoca el error 1 (demasiadas solicitudes recientes).
@@ -70,7 +98,9 @@ class AdsNotifier extends Notifier<AdsState> {
 
     try {
       // El servicio completa el consentimiento UMP antes de solicitar anuncios.
-      if (!await CalendarioAds.prepare()) {
+      final allowed = await CalendarioAds.prepare();
+      if (stale()) return;
+      if (!allowed) {
         state = AdsState(attempts: nextAttempt);
         return;
       }
@@ -81,17 +111,18 @@ class AdsNotifier extends Notifier<AdsState> {
       }
       debugPrint('[ADS] SDK inicializado. Unidad=$bannerUnitId');
 
-      final adaptiveSize =
-          await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
-            ScreenUtil().screenWidth.round(),
-          );
+      final adaptiveSize = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
+        ScreenUtil().screenWidth.round(),
+      );
 
+      if (stale()) return;
       final ad = BannerAd(
         adUnitId: bannerUnitId,
         size: adaptiveSize ?? AdSize.banner,
         request: const AdRequest(),
         listener: BannerAdListener(
           onAdLoaded: (loadedAd) {
+            if (stale()) return;
             final elapsed = DateTime.now().difference(startedAt);
 
             debugPrint('[ADS] Banner cargado en ${elapsed.inMilliseconds} ms');
@@ -104,6 +135,7 @@ class AdsNotifier extends Notifier<AdsState> {
             );
           },
           onAdFailedToLoad: (failedAd, error) {
+            if (stale()) return;
             final elapsed = DateTime.now().difference(startedAt);
 
             final responseInfo = error.responseInfo;
@@ -160,6 +192,7 @@ class AdsNotifier extends Notifier<AdsState> {
 
       await ad.load();
     } catch (error, stackTrace) {
+      if (stale()) return;
       debugPrint('[ADS] Falló la inicialización o el inicio de carga: $error');
       debugPrintStack(stackTrace: stackTrace);
 

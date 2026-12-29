@@ -1,3 +1,5 @@
+import 'note_actions_view.dart';
+
 import 'package:calendario2/app/data/platform_files.dart';
 
 import 'dart:convert';
@@ -50,7 +52,7 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
     context.push('/notas-view', extra: {'id': note.id!, 'noteData': note});
   }
 
-  Future<void> _exportIcs() async {
+  Future<void> _exportIcs({bool reminders = false}) async {
     final notas = ref.read(notasListProvider).notas;
     if (notas.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -59,7 +61,7 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
       return;
     }
     final bytes = Uint8List.fromList(
-      utf8.encode(IcsService.exportTasks(notas)),
+      utf8.encode(IcsService.exportTasks(notas, includeReminders: reminders)),
     );
     await PlatformFiles.share(
       bytes,
@@ -218,13 +220,33 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
               icon: const Icon(Icons.more_vert),
               tooltip: 'Más opciones',
               onSelected: (value) {
-                if (value == 'import') {
+                if (value == 'batch' || value == 'bin') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => NoteActionsView(
+                        notes: state.notasFiltradas,
+                        trash: value == 'bin',
+                      ),
+                    ),
+                  );
+                } else if (value == 'import') {
                   _importIcs();
+                } else if (value == 'reminders') {
+                  _exportIcs(reminders: true);
                 } else if (value == 'export') {
                   _exportIcs();
                 }
               },
               itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'batch',
+                  child: Text('Editar varias notas'),
+                ),
+                PopupMenuItem(value: 'bin', child: Text('Papelera')),
+                PopupMenuItem(
+                  value: 'reminders',
+                  child: Text('Exportar .ics con avisos'),
+                ),
                 PopupMenuItem(
                   value: 'import',
                   child: Row(

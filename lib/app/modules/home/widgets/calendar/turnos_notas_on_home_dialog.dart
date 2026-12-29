@@ -39,7 +39,7 @@ class _TurnosNotasOnHomeDialogState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final spaces = ref.watch(activeSpacesProvider);
+    final spaces = ref.watch(localVisibilityProvider);
     final hidden = spaces?.hiddenLegacy;
     final turnos = ref
         .watch(selectedDayTurnosProvider)

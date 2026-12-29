@@ -1,3 +1,5 @@
+import '../../note_actions_view.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/modules/notas/providers/edit_nota_provider.dart';
@@ -278,8 +280,23 @@ class _EditNotasViewState extends ConsumerState<EditNotasView> {
             icon: Icon(Icons.check, color: primaryColor, size: 26.sp),
             padding: EdgeInsets.only(right: 3.w),
             onPressed: () async {
-              await notifier.editNote(note);
-              if (context.mounted) context.go('/notas');
+              try {
+                final changes = await notifier.editNote(note);
+                if (!context.mounted) return;
+                final messenger = ScaffoldMessenger.of(context);
+                context.go('/notas');
+                offerUndo(messenger, changes);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'No se pudo confirmar la edición. Revisa la nota antes de reintentar.',
+                      ),
+                    ),
+                  );
+                }
+              }
             },
           ),
         ],

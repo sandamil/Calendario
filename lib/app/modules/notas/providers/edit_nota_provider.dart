@@ -1,3 +1,5 @@
+import '../../../data/local/note_actions.dart';
+
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
@@ -292,7 +294,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     state = state.copyWith(alarmaHora: value);
   }
 
-  Future<void> editNote(Task oldNote) async {
+  Future<List<NoteChange>> editNote(Task oldNote) async {
     if (oldNote.id == null) {
       throw StateError('La nota no tiene un ID válido.');
     }
@@ -312,8 +314,9 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     final alarmaActivada = state.alarmaActivadaString;
     final recurrence = state.recurrence;
 
-    await NotasDB.instance.update(
-      Task(
+    final changes = await NotasDB.instance.editBatch(
+      [oldNote],
+      replacement: Task(
         id: notaId,
         syncKey: oldNote.syncKey,
         syncRevision: oldNote.syncRevision,
@@ -374,12 +377,13 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     }
 
     // No usar ref si este notifier ya se ha destruido.
-    if (!ref.mounted) return;
+    if (!ref.mounted) return changes;
 
     await ref.read(notasListProvider.notifier).reload();
-    if (!ref.mounted) return;
+    if (!ref.mounted) return changes;
 
     await ref.read(notasProvider.notifier).reload();
+    return changes;
   }
 }
 
