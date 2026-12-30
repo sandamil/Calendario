@@ -285,6 +285,9 @@ class _Planner extends ConsumerState<Planner> {
                     ),
               done: t.isCompleted,
               key: t.syncKey ?? '',
+              reminder: t.isAlarmaCreated == true && t.alarmaTimestamp != null
+                  ? DateTime.fromMillisecondsSinceEpoch(t.alarmaTimestamp!)
+                  : null,
               recordId: recordId,
             ),
           );

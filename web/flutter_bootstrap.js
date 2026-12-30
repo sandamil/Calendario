@@ -122,3 +122,20 @@ window.calendarSchedule = async (endpoint, times,token,apikey) => {
   const sub = await registration?.pushManager.getSubscription();
   return plannerDevice('schedule',sub,endpoint,token,apikey,times);
 };
+
+window.calendarGoogleReady = () => new Promise((resolve,reject)=>{
+  if(window.google?.accounts?.oauth2){resolve(true);return;}
+  const sdk=document.createElement('script');
+  sdk.src='https://accounts.google.com/gsi/client';
+  sdk.async=true;
+  sdk.onload=()=>resolve(true);
+  sdk.onerror=()=>reject(Error('Google'));
+  document.head.appendChild(sdk);
+});
+window.calendarGoogleAccess = (id,scope) => new Promise((resolve,reject)=>{
+  window.google.accounts.oauth2.initTokenClient({
+    client_id:id,scope,include_granted_scopes:false,
+    callback:r=>r.access_token?resolve(r.access_token):reject(Error('Acceso denegado')),
+    error_callback:()=>reject(Error('Google'))
+  }).requestAccessToken();
+});

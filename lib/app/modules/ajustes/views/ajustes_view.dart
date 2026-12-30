@@ -1,3 +1,5 @@
+import '../../migration/wizard.dart';
+
 import 'package:calendario2/config/supabase_config.dart';
 
 import 'storage_stub.dart' if (dart.library.js_interop) 'storage_web.dart';
@@ -147,6 +149,15 @@ class AjustesView extends ConsumerWidget {
                     Localizations.localeOf(context),
                   ),
                   onPressed: () => context.push('/categorias'),
+                ),
+                SettingTile(
+                  icon: const Icon(Icons.import_export, size: 20),
+                  btnText: 'Migrar desde Google Calendar',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const MigrationWizard(),
+                    ),
+                  ),
                 ),
                 SettingTile(
                   icon: const Icon(Icons.calendar_month_outlined, size: 20),

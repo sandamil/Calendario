@@ -12,7 +12,9 @@ import 'package:calendario2/app/controllers/tutorial_provider.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
-import 'package:calendario2/app/data/local/task_database.dart';
+
+import '../../migration/wizard.dart';
+
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/services/ics_service.dart';
@@ -73,74 +75,11 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
   }
 
   Future<void> _importIcs() async {
-    final bytes = await PlatformFiles.pickCalendar();
-    if (bytes == null || !mounted) return;
-    final warnings = <String>[];
-    final tasks = IcsService.importTasks(
-      utf8.decode(bytes, allowMalformed: true),
-      warnings: warnings,
-    );
-    if (tasks.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se encontró ningún evento en el fichero'),
-        ),
-      );
-      return;
-    }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Importar ${tasks.length} eventos'),
-        content: SizedBox(
-          width: 380,
-          height: 340,
-          child: ListView.builder(
-            itemCount: tasks.length + 1,
-            itemBuilder: (_, index) {
-              if (index == 0) {
-                return Text(
-                  [
-                    ...warnings.toSet(),
-                    'Las series se repetirán según la hora local del dispositivo.',
-                  ].join('\n'),
-                );
-              }
-              final t = tasks[index - 1];
-              final dt = DateTime.fromMillisecondsSinceEpoch(
-                t.startTimeMilliseconds!,
-              );
-              return ListTile(
-                title: Text(t.title ?? ''),
-                subtitle: Text(
-                  '${dt.day}/${dt.month}/${dt.year} · ${TimeOfDay.fromDateTime(dt).format(ctx)}${t.recurrence.isEmpty ? "" : " · Recurrente"}',
-                ),
-              );
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Importar'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    for (final task in tasks) {
-      await NotasDB.instance.insertNotas(task);
-    }
-    await ref.read(notasListProvider.notifier).reload();
-    await ref.read(notasProvider.notifier).reload();
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const MigrationWizard()));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Importadas ${tasks.length} notas')));
+    await ref.read(notasListProvider.notifier).reload();
+    if (mounted) await ref.read(notasProvider.notifier).reload();
   }
 
   @override
@@ -253,7 +192,7 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
                     children: [
                       Icon(Icons.file_download_outlined),
                       SizedBox(width: 10),
-                      Text('Importar .ics'),
+                      Text('Importar .ics, ZIP o Google'),
                     ],
                   ),
                 ),

@@ -463,11 +463,15 @@ const wikiEntries = <WikiEntry>[
         'Exporta tus notas a un archivo .ics (iCalendar) e importa .ics '
         'de otras apps como notas.',
     pantalla: 'Lista de notas → menú ⋮',
-    comoAcceder: 'Botón ⋮ de la barra superior de Notas: «Importar .ics» / «Exportar .ics». Usa «Exportar .ics con avisos» para incluir recordatorios activos de las notas pendientes. El calendario de destino decide si los admite.',
+    comoAcceder: 'Botón ⋮ de la barra superior de Notas: «Importar .ics, ZIP o Google» / «Exportar .ics». Usa «Exportar .ics con avisos» para incluir recordatorios activos de las notas pendientes. El calendario de destino decide si los admite.',
     pasos: [
       'Exportar: elige notas y comparte/descarga el archivo generado.',
       'Selecciona el archivo y comprueba la vista previa antes de importar. Se reconocen zonas horarias conocidas y repeticiones simples por día, semana, mes o año.',
-      'Las series siguen la hora local. Si hay excepciones o reglas complejas, lee el aviso antes de importar solo la fecha indicada.',
+      'En Ajustes → Migrar desde Google Calendar elige fechas y abre un ZIP o ICS. También puedes conectar tu cuenta con permiso de lectura. Trabaja con un calendario de origen cada vez.',
+      'Guarda una copia JSON en un lugar privado. Elige la categoría de notas, el cuadrante o un calendario compartido editable. Para convertir turnos selecciona el título original y la plantilla que aporta el horario.',
+      'Pulsa Analizar sin guardar. Las repeticiones se convierten en citas independientes del periodo elegido. Revisa las incidencias, duplicados y actualizaciones antes de confirmar.',
+      'Para deshacer, abre Historial y deshacer en el mismo destino. Los cambios posteriores bloquean la reversión local. En calendarios compartidos cada cita se procesa por separado y un fallo puede dejar el lote a medias.',
+      'Para enviar cambios de una nota vinculada, vuelve a leer Google y pulsa la nube en una edición local compatible. Se pide permiso de escritura. Solo se envían título, lugar y horario. No se sincronizan automáticamente las eliminaciones ni las citas nuevas.',
     ],
     ejemplos: [
       'Exportar citas médicas recibidas en un .ics.',
@@ -477,7 +481,16 @@ const wikiEntries = <WikiEntry>[
       'Los recordatorios y categorías pueden no conservarse en otros calendarios.',
     ],
     relacionadas: ['notas', 'calendario-sistema'],
-    keywords: ['icalendar', 'exportar', 'importar', 'archivo', 'ics'],
+    keywords: [
+      'icalendar',
+      'exportar',
+      'importar',
+      'archivo',
+      'ics',
+      'zip',
+      'migrar',
+      'google calendar',
+    ],
   ),
   WikiEntry(
     id: 'tiempo',

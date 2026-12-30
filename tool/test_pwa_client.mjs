@@ -86,3 +86,20 @@ assert.equal(await window.calendarSchedule('https://example.invalid/rpc',[123],'
 assert.equal(await authenticated('disable'),'off');
 assert.deepEqual(sent,['enable','status','schedule','disable']);
 console.log('OK suscripción autenticada y programación');
+
+let googleRequests=0;
+window.google={accounts:{oauth2:{initTokenClient:options=>({
+  requestAccessToken(){
+    googleRequests++;
+    assert.equal(options.include_granted_scopes,false);
+    assert.equal(options.client_id,'demo-client');
+    if(options.scope.endsWith('.readonly'))options.callback({access_token:'test-token'});
+    else options.callback({error:'access_denied'});
+  }
+})}}};
+assert.equal(await window.calendarGoogleReady(),true);
+assert.equal(googleRequests,0);
+assert.equal(await window.calendarGoogleAccess('demo-client','calendar.events.readonly'),'test-token');
+await assert.rejects(window.calendarGoogleAccess('demo-client','calendar.events'));
+assert.equal(googleRequests,2);
+console.log('OK Google simulado, lectura independiente y denegación de escritura');

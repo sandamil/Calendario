@@ -130,3 +130,7 @@ En la PWA, **Más tarde** aplaza el aviso de esa actualización mientras siga ab
 ## Planificador
 
 [Guía de uso, datos locales y servicios opcionales](docs/planificador.md)
+
+## Migración desde Google Calendar
+
+[Importar ZIP e ICS, convertir turnos, revisar cambios y deshacer lotes](docs/migracion-google.md)

@@ -6,13 +6,18 @@ import 'package:share_plus/share_plus.dart';
 /// Usar bytes también en la web, donde no existe una ruta de archivo local.
 abstract final class PlatformFiles {
   static Future<Uint8List?> pickJson() => _pick(['json']);
-  static Future<Uint8List?> pickCalendar() => _pick(['ics', 'txt']);
+  static Future<Uint8List?> pickCalendar() => _pick(['ics', 'txt', 'zip']);
   static Future<Uint8List?> _pick(List<String> extensions) async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: extensions,
     );
     if (file == null) return null;
+    if (extensions.contains('ics') && (await file.length() ?? 0) > 20000000) {
+      throw const FormatException(
+        'El archivo supera 20 MB. Divide la exportación.',
+      );
+    }
     return file.readAsBytes();
   }
 

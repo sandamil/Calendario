@@ -32,10 +32,12 @@ class Entry {
     this.end = '',
     this.key = '',
     this.recordId,
+    this.reminder,
     this.done = false,
     this.holiday = false,
   });
   final String? recordId;
+  final DateTime? reminder;
   final DateTime date;
   final String name, group, detail, start, end, key;
   final bool shift, done, holiday;
@@ -230,7 +232,7 @@ List<int> reminders(
     if (e.holiday) {
       include(DateTime(e.date.year, e.date.month, e.date.day, 9));
     } else if (e.begin != null) {
-      include(e.begin!.subtract(const Duration(minutes: 15)));
+      include(e.reminder ?? e.begin!.subtract(const Duration(minutes: 15)));
     }
   }
   if (summary) {
