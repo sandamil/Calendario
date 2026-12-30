@@ -148,6 +148,9 @@ const wikiEntries = <WikiEntry>[
       'Toca un día para seleccionarlo y ver su agenda debajo.',
       'Mantén o toca el día para abrir el popup del día.',
       'Desliza en horizontal sobre el calendario para cambiar de mes.',
+      'Mantén pulsado un día para añadir una nota o un turno y activar o desactivar el gesto vertical.',
+      'Para pintar turnos locales, elige un tipo y desliza el dedo por los días. Revisa las fechas y pulsa Guardar. Se añaden a Turnos sueltos. Copiar conserva el cuadrante de origen.',
+      'Para mover una nota local sin repetición ni vínculo al calendario del sistema, mantén pulsado su día y elige Mover. Marca la nueva fecha y confirma. Puedes deshacer durante ocho segundos.',
       'Cambia el modo (mes/semana/agenda) con el selector de vista.',
     ],
     ejemplos: [

@@ -1,3 +1,5 @@
+import '../../../utils/civil_day.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -21,20 +23,18 @@ class SelectedDayWidget extends ConsumerWidget {
   DateTime _navigate(DateTime date, CalendarViewMode mode, int delta) {
     return switch (mode) {
       CalendarViewMode.month => _shiftMonth(date, delta),
-      CalendarViewMode.week => date.add(Duration(days: 7 * delta)),
-      CalendarViewMode.agenda => date.add(Duration(days: delta)),
+      CalendarViewMode.week => civilDay(date, 7 * delta),
+      CalendarViewMode.agenda => civilDay(date, delta),
     };
   }
 
   void _select(WidgetRef ref, DateTime date) {
-    final normalized = DateTime(date.year, date.month, date.day);
+    final normalized = calendarDay(date);
     ref.read(focusedMonthProvider.notifier).setFocusedDay(normalized);
     ref.read(selectedDayProvider.notifier).setSelectedDay(normalized);
     ref
         .read(selectedDayTurnosProvider.notifier)
-        .setTurnos(
-          getTurnosOfDayFromMap(normalized, ref.read(cuadranteMapProvider)),
-        );
+        .setTurnos(indexedShifts(normalized, ref.read(cuadranteMapProvider)));
   }
 
   Future<void> _pickDate(
@@ -45,8 +45,8 @@ class SelectedDayWidget extends ConsumerWidget {
     final selected = await showDatePicker(
       context: context,
       initialDate: ref.read(selectedDayProvider) ?? focused,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050, 12, 31),
+      firstDate: calendarFirst,
+      lastDate: calendarLast,
       helpText: 'Ir a una fecha',
       cancelText: 'Cancelar',
       confirmText: 'Ir',
@@ -59,8 +59,8 @@ class SelectedDayWidget extends ConsumerWidget {
       return DateFormat('d MMM y', 'es').format(selected);
     }
     if (mode == CalendarViewMode.week) {
-      final start = focused.subtract(Duration(days: focused.weekday - 1));
-      final end = start.add(const Duration(days: 6));
+      final start = civilDay(focused, 1 - focused.weekday);
+      final end = civilDay(start, 6);
       if (start.month == end.month && start.year == end.year) {
         return '${start.day}–${end.day} ${DateFormat('MMM y', 'es').format(end)}';
       }
@@ -93,7 +93,9 @@ class SelectedDayWidget extends ConsumerWidget {
           tooltip: '$unit anterior',
           padding: EdgeInsets.zero,
           constraints: BoxConstraints.tightFor(width: 24.w, height: 36.h),
-          onPressed: () => _select(ref, _navigate(selected, mode, -1)),
+          onPressed: calendarDay(_navigate(selected, mode, -1)) == selected
+              ? null
+              : () => _select(ref, _navigate(selected, mode, -1)),
           icon: Icon(Icons.chevron_left_rounded, size: 19.sp),
         ),
         Flexible(
@@ -128,7 +130,9 @@ class SelectedDayWidget extends ConsumerWidget {
           tooltip: '$unit siguiente',
           padding: EdgeInsets.zero,
           constraints: BoxConstraints.tightFor(width: 24.w, height: 36.h),
-          onPressed: () => _select(ref, _navigate(selected, mode, 1)),
+          onPressed: calendarDay(_navigate(selected, mode, 1)) == selected
+              ? null
+              : () => _select(ref, _navigate(selected, mode, 1)),
           icon: Icon(Icons.chevron_right_rounded, size: 19.sp),
         ),
       ],

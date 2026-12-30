@@ -1,3 +1,4 @@
+import '../utils/civil_day.dart';
 import '../../notas/services/recurrence_service.dart';
 
 import 'dart:async';
@@ -12,6 +13,11 @@ import 'package:calendario2/app/data/model/cuadrante_day.dart';
 import 'package:calendario2/app/data/model/turno_type.dart';
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
+
+List<CuadranteDay> indexedShifts(
+  DateTime day,
+  Map<DateTime, List<CuadranteDay>> map,
+) => map[civilDay(day)] ?? const <CuadranteDay>[];
 
 List<CuadranteDay> getTurnosOfDayFromMap(
   DateTime day,
@@ -43,10 +49,13 @@ final calendarViewModeProvider =
 
 class FocusedMonthNotifier extends Notifier<DateTime> {
   @override
-  DateTime build() => DateTime.now();
+  DateTime build() => calendarDay(DateTime.now());
 
-  void setMonth(DateTime month) => state = month;
-  void setFocusedDay(DateTime day) => state = day;
+  void setMonth(DateTime month) => setFocusedDay(month);
+  void setFocusedDay(DateTime day) {
+    final next = calendarDay(day);
+    if (state != next) state = next;
+  }
 }
 
 final focusedMonthProvider = NotifierProvider<FocusedMonthNotifier, DateTime>(
@@ -57,7 +66,11 @@ class SelectedDayNotifier extends Notifier<DateTime?> {
   @override
   DateTime? build() => null;
 
-  void setSelectedDay(DateTime? day) => state = day;
+  void setSelectedDay(DateTime? day) {
+    final next = day == null ? null : calendarDay(day);
+    if (state != next) state = next;
+  }
+
   void clear() => state = null;
 }
 
@@ -78,7 +91,7 @@ class CuadranteMapNotifier extends Notifier<Map<DateTime, List<CuadranteDay>>> {
   Map<DateTime, List<CuadranteDay>> _agrupar(List<CuadranteDay> turnos) {
     final nuevoMapa = <DateTime, List<CuadranteDay>>{};
     for (final turno in turnos) {
-      final fecha = turno.dateTime!;
+      final fecha = civilDay(turno.dateTime!);
       nuevoMapa.putIfAbsent(fecha, () => <CuadranteDay>[]);
       nuevoMapa[fecha]!.add(turno);
     }
@@ -86,9 +99,11 @@ class CuadranteMapNotifier extends Notifier<Map<DateTime, List<CuadranteDay>>> {
   }
 
   void setMap(Map<DateTime, List<CuadranteDay>> mapa) {
-    state = mapa.map(
-      (fecha, turnos) => MapEntry(fecha, List<CuadranteDay>.of(turnos)),
-    );
+    final next = <DateTime, List<CuadranteDay>>{};
+    for (final e in mapa.entries) {
+      (next[civilDay(e.key)] ??= []).addAll(e.value);
+    }
+    state = next;
   }
 
   Future<void> reload() async {

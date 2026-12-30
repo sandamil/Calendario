@@ -1,3 +1,4 @@
+import '../../utils/civil_day.dart';
 import '../../../tiempo/views/weather_icon.dart';
 import '../../../sync/services/spaces.dart';
 import '../../../sync/views/spaces_view.dart';
@@ -18,7 +19,7 @@ import '../../../../../config/util/hex_color.dart';
 import '../../../../data/local/calendar_database.dart';
 import '../../../../data/model/cuadrante_day.dart';
 import '../../../../data/model/task_model.dart';
-import '../../../notas/services/recurrence_service.dart';
+import '../../providers/calendar_window.dart';
 import '../../../notas/views/widgets/task_card.dart';
 import '../../../tiempo/providers/weather_provider.dart';
 import '../../../tiempo/services/weather_service.dart';
@@ -40,20 +41,15 @@ class CalendarAgendaView extends ConsumerWidget {
     await ref.read(cuadranteMapProvider.notifier).reload();
     ref
         .read(selectedDayTurnosProvider.notifier)
-        .setTurnos(getTurnosOfDayFromMap(date, ref.read(cuadranteMapProvider)));
+        .setTurnos(indexedShifts(date, ref.read(cuadranteMapProvider)));
   }
 
-  List<CuadranteDay> _nearbyShifts(WidgetRef ref, DateTime date) => ref
-      .read(cuadranteMapProvider)
-      .entries
-      .where((entry) {
-        final day = DateTime(entry.key.year, entry.key.month, entry.key.day);
-        final base = DateTime(date.year, date.month, date.day);
-        return !day.isBefore(DateTime(base.year, base.month, base.day - 1)) &&
-            !day.isAfter(DateTime(base.year, base.month, base.day + 1));
-      })
-      .expand((entry) => entry.value)
-      .toList();
+  List<CuadranteDay> _nearbyShifts(WidgetRef ref, DateTime date) {
+    final map = ref.read(cuadranteMapProvider);
+    return [
+      for (var i = -1; i <= 1; i++) ...indexedShifts(civilDay(date, i), map),
+    ];
+  }
 
   void _offerUndo(
     BuildContext context,
@@ -141,8 +137,8 @@ class CalendarAgendaView extends ConsumerWidget {
     final date = await showDatePicker(
       context: context,
       initialDate: shift.dateTime ?? selectedDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
+      firstDate: calendarFirst,
+      lastDate: calendarLast,
       helpText: 'Selecciona el nuevo día',
       confirmText: 'Mover turno',
     );
@@ -182,9 +178,9 @@ class CalendarAgendaView extends ConsumerWidget {
   ) async {
     final date = await showDatePicker(
       context: context,
-      initialDate: selectedDate.add(const Duration(days: 1)),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
+      initialDate: advanceCalendar(selectedDate, 1),
+      firstDate: calendarFirst,
+      lastDate: calendarLast,
       helpText: 'Selecciona dónde copiar el turno',
       confirmText: 'Copiar turno',
     );
@@ -219,9 +215,9 @@ class CalendarAgendaView extends ConsumerWidget {
   ) async {
     final targetDate = await showDatePicker(
       context: context,
-      initialDate: selectedDate.add(const Duration(days: 1)),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
+      initialDate: advanceCalendar(selectedDate, 1),
+      firstDate: calendarFirst,
+      lastDate: calendarLast,
       helpText: 'Selecciona el día con el que intercambiar',
       confirmText: 'Continuar',
     );
@@ -238,7 +234,7 @@ class CalendarAgendaView extends ConsumerWidget {
     }
     await ref.read(cuadranteMapProvider.notifier).reload();
     if (!context.mounted) return;
-    final targetShifts = getTurnosOfDayFromMap(
+    final targetShifts = indexedShifts(
       targetDate,
       ref.read(cuadranteMapProvider),
     );
@@ -313,11 +309,19 @@ class CalendarAgendaView extends ConsumerWidget {
     DateTime selectedDate,
   ) async {
     final startDate = shift.dateTime ?? selectedDate;
+    if (!civilDay(startDate).isBefore(calendarLast)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Has llegado al último día del calendario.'),
+        ),
+      );
+      return;
+    }
     final endDate = await showDatePicker(
       context: context,
-      initialDate: startDate.add(const Duration(days: 28)),
-      firstDate: startDate.add(const Duration(days: 1)),
-      lastDate: DateTime(2050),
+      initialDate: advanceCalendar(startDate, 28),
+      firstDate: civilDay(startDate, 1),
+      lastDate: calendarLast,
       helpText: 'Repetir hasta qué fecha',
       confirmText: 'Siguiente',
     );
@@ -343,9 +347,9 @@ class CalendarAgendaView extends ConsumerWidget {
 
     final copies = <CuadranteDay>[];
     for (
-      var date = startDate.add(Duration(days: interval));
+      var date = civilDay(startDate, interval);
       !date.isAfter(endDate);
-      date = date.add(Duration(days: interval))
+      date = civilDay(date, interval)
     ) {
       copies.add(_copyWithDate(shift, date, keepId: false));
       if (copies.length > 180) {
@@ -362,26 +366,12 @@ class CalendarAgendaView extends ConsumerWidget {
     if (copies.isEmpty) return;
     await ref.read(cuadranteMapProvider.notifier).reload();
     if (!context.mounted) return;
-    final firstDate = copies.first.dateTime!;
-    final lastDate = copies.last.dateTime!;
-    final lowerBound = DateTime(
-      firstDate.year,
-      firstDate.month,
-      firstDate.day,
-    ).subtract(const Duration(days: 1));
-    final upperBound = DateTime(
-      lastDate.year,
-      lastDate.month,
-      lastDate.day,
-    ).add(const Duration(days: 1));
-    final existing = ref
-        .read(cuadranteMapProvider)
-        .entries
-        .where((entry) {
-          final date = DateTime(entry.key.year, entry.key.month, entry.key.day);
-          return !date.isBefore(lowerBound) && !date.isAfter(upperBound);
-        })
-        .expand((entry) => entry.value);
+    final nearby = {
+      for (final copy in copies)
+        for (var i = -1; i <= 1; i++) civilDay(copy.dateTime!, i),
+    };
+    final map = ref.read(cuadranteMapProvider);
+    final existing = nearby.expand((day) => indexedShifts(day, map));
     final allowed = await confirmShiftBatchConflicts(
       context,
       candidates: copies,
@@ -483,33 +473,19 @@ class CalendarAgendaView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final DateTime selectedDate =
-        ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider);
-    final spaces = ref.watch(localVisibilityProvider);
-    final hidden = spaces?.hiddenLegacy;
-    final shared = ref
-        .watch(cloudEventsProvider)
-        .where((e) => e.day == civil(selectedDate));
+    final selectedDate = civilDay(
+      ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider),
+    );
+    final shared =
+        ref.watch(sharedDaysProvider)[selectedDate] ?? const <CloudEvent>[];
     final shifts =
-        getTurnosOfDayFromMap(
-            selectedDate,
-            ref.watch(cuadranteMapProvider),
-          ).where((v) => hidden == null || v.cuadranteName != hidden).toList()
-          ..sort((a, b) => (a.startHour ?? '').compareTo(b.startHour ?? ''));
+        ref.watch(visibleShiftsProvider)[selectedDate] ??
+        const <CuadranteDay>[];
     final notes =
-        RecurrenceService.expandAll(
-          ref
-              .watch(notasProvider)
-              .where(
-                (n) => spaces?.showNote(n.syncKey, n.syncRevision) ?? true,
-              ),
-          selectedDate,
-          selectedDate.add(const Duration(days: 1)),
-        )..sort(
-          (a, b) => (a.startTimeMilliseconds ?? 0).compareTo(
-            b.startTimeMilliseconds ?? 0,
-          ),
-        );
+        ref.watch(visibleNotesProvider)[selectedDate] ?? const <Task>[];
+    final loading =
+        ref.watch(cloudMonthProvider).isLoading ||
+        ref.watch(spacesProvider).isLoading;
     final theme = Theme.of(context);
     final sharedNotes = shared.where((event) => event.note).length;
     final noteCount = notes.length + sharedNotes;
@@ -614,6 +590,7 @@ class CalendarAgendaView extends ConsumerWidget {
     return Column(
       children: [
         if (!scrollHeader) heading,
+        if (loading) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child:
               shifts.isEmpty &&
@@ -640,7 +617,9 @@ class CalendarAgendaView extends ConsumerWidget {
                           ),
                           SizedBox(height: 9.h),
                           Text(
-                            'Día libre de eventos',
+                            loading
+                                ? 'Consultando calendarios…'
+                                : 'Día libre de eventos',
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w700,

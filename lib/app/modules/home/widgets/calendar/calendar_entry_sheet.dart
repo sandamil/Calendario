@@ -182,9 +182,7 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
     container.read(selectedDayProvider.notifier).setSelectedDay(day);
     container
         .read(selectedDayTurnosProvider.notifier)
-        .setTurnos(
-          getTurnosOfDayFromMap(day, container.read(cuadranteMapProvider)),
-        );
+        .setTurnos(indexedShifts(day, container.read(cuadranteMapProvider)));
     if (online) {
       container.invalidate(cloudMonthProvider);
     }
@@ -205,9 +203,7 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
 
       container
           .read(selectedDayTurnosProvider.notifier)
-          .setTurnos(
-            getTurnosOfDayFromMap(day, container.read(cuadranteMapProvider)),
-          );
+          .setTurnos(indexedShifts(day, container.read(cuadranteMapProvider)));
     } catch (_) {
       if (messenger != null && messenger.mounted) {
         messenger.showSnackBar(

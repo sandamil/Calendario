@@ -523,6 +523,37 @@ class CalendarioDB {
     return ids;
   });
 
+  Future<void> undoAddedItems(List<CuadranteDay> items, List<int> ids) =>
+      PersistenceCoordinator.run(() async {
+        if (items.length != ids.length || items.isEmpty) {
+          throw ArgumentError('Lote no válido');
+        }
+        await (await database)!.transaction((tx) async {
+          for (var i = 0; i < ids.length; i++) {
+            final rows = await tx.query(
+              _cuadrantesTable,
+              where: 'id=?',
+              whereArgs: [ids[i]],
+            );
+            final expected = items[i].toMap()..['id'] = ids[i];
+            if (items[i].syncKey == null ||
+                rows.length != 1 ||
+                expected.entries.any((e) => rows.single[e.key] != e.value)) {
+              throw StateError('El turno ha cambiado');
+            }
+            await tx.delete(
+              _cuadrantesTable,
+              where: 'id=?',
+              whereArgs: [ids[i]],
+            );
+          }
+        });
+        SyncEvents.instance.notifyLocalChange();
+        for (final id in ids) {
+          await _cancelNotification(id);
+        }
+      });
+
   /// Replaces all days in a rotation in one SQLite transaction.
   Future<List<int>> replaceCuadranteItems(
     String cuadranteName,

@@ -1,9 +1,10 @@
+import '../../providers/calendar_window.dart';
+import '../../utils/civil_day.dart';
 import '../../../../data/local/note_actions.dart';
 import '../../../../data/local/task_database.dart';
 import '../../../../data/model/cuadrante_day.dart';
 import '../../../../data/model/task_model.dart';
 import '../../../sync/services/sync_events.dart';
-import '../../../sync/services/spaces.dart';
 
 import 'package:calendario2/config/util/date_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -142,20 +143,12 @@ class _TurnosNotasOnHomeDialogState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final spaces = ref.watch(localVisibilityProvider);
-    final hidden = spaces?.hiddenLegacy;
-    final turnos = ref
-        .watch(selectedDayTurnosProvider)
-        .where((t) => hidden == null || t.cuadranteName != hidden)
-        .toList();
-    final selectedDate = ref.watch(selectedDayProvider);
-    final selectedDayNotas = selectedDate == null
-        ? const []
-        : ref
-              .read(notasProvider.notifier)
-              .getNotasOfDay(selectedDate)
-              .where((n) => spaces?.showNote(n.syncKey, n.syncRevision) ?? true)
-              .toList();
+    final selectedDate = civilDay(
+      ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider),
+    );
+    final turnos = ref.watch(visibleShiftsProvider)[selectedDate] ?? const [];
+    final selectedDayNotas =
+        ref.watch(visibleNotesProvider)[selectedDate] ?? const [];
     final surface = theme.colorScheme.surfaceContainerHighest.withValues(
       alpha: .48,
     );

@@ -106,10 +106,7 @@ class _HomeViewState extends State<HomeView> {
     container
         .read(selectedDayTurnosProvider.notifier)
         .setTurnos(
-          getTurnosOfDayFromMap(
-            selectedDate,
-            container.read(cuadranteMapProvider),
-          ),
+          indexedShifts(selectedDate, container.read(cuadranteMapProvider)),
         );
   }
 
@@ -928,7 +925,7 @@ class _HomeViewState extends State<HomeView> {
       ProviderScope.containerOf(context, listen: false)
           .read(selectedDayTurnosProvider.notifier)
           .setTurnos(
-            getTurnosOfDayFromMap(
+            indexedShifts(
               ProviderScope.containerOf(
                 context,
                 listen: false,
@@ -1021,7 +1018,7 @@ class _HomeViewState extends State<HomeView> {
                   container
                       .read(selectedDayTurnosProvider.notifier)
                       .setTurnos(
-                        getTurnosOfDayFromMap(
+                        indexedShifts(
                           hoy,
                           container.read(cuadranteMapProvider),
                         ),

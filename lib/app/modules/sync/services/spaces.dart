@@ -145,14 +145,16 @@ class Spaces {
   Future<List<CloudEvent>> month(
     DateTime d, {
     SupabaseClient? connection,
+    DateTime? from,
+    DateTime? until,
   }) async {
     final ids = calendars
         .where((c) => !hidden.contains(c['id']) && c['legacy'] != true)
         .map((c) => c['id'] as String)
         .toList();
     if (ids.isEmpty) return [];
-    final lo = civil(DateTime(d.year, d.month - 1)),
-        hi = civil(DateTime(d.year, d.month + 2));
+    final lo = civil(from ?? DateTime(d.year, d.month - 1)),
+        hi = civil(until ?? DateTime(d.year, d.month + 2));
     Future<List<CloudEvent>> read(bool note) async {
       final col = note ? 'note_date' : 'shift_date';
       final result = <CloudEvent>[];
@@ -283,6 +285,62 @@ final localVisibilityProvider = Provider.autoDispose<Spaces?>((ref) {
   return Spaces.offlineMask(prefs, uid) ?? live;
 });
 
+/// Únicamente la última ventana de la misma sesión de permisos.
+/// Una invalidación del mismo mes fuerza lectura completa tras editar.
+class CloudWindow {
+  DateTime? _center;
+  List<CloudEvent> _last = const [];
+  int _ticket = 0;
+  Future<List<CloudEvent>> read(
+    DateTime center,
+    Future<List<CloudEvent>> Function(DateTime, DateTime) fetch,
+  ) async {
+    final ticket = ++_ticket;
+    final previous = _center;
+    final delta = previous == null
+        ? 0
+        : (center.year - previous.year) * 12 + center.month - previous.month;
+    final lo = DateTime(center.year, center.month - 1),
+        hi = DateTime(center.year, center.month + 2);
+    final keep = delta.abs() == 1
+        ? _last
+              .where(
+                (e) =>
+                    e.day.compareTo(civil(lo)) >= 0 &&
+                    e.day.compareTo(civil(hi)) < 0,
+              )
+              .toList()
+        : <CloudEvent>[];
+    try {
+      final rows = await fetch(
+        delta == 1 ? DateTime(center.year, center.month + 1) : lo,
+        delta == -1 ? center : hi,
+      );
+      final latest = <(bool, Object?, Object?), CloudEvent>{};
+      for (final e in [...keep, ...rows]) {
+        latest[(e.note, e.calendar['id'], e.row['sync_key'])] = e;
+      }
+      final result = latest.values.toList()
+        ..sort((a, b) => a.time.compareTo(b.time));
+      if (ticket == _ticket) {
+        _center = center;
+        _last = result;
+      }
+      return result;
+    } catch (_) {
+      if (ticket == _ticket) {
+        _center = null;
+        _last = const [];
+      }
+      rethrow;
+    }
+  }
+}
+
+final _cloudWindowProvider = Provider.autoDispose((ref) {
+  ref.watch(activeSpacesProvider);
+  return CloudWindow();
+});
 final cloudMonthProvider = FutureProvider.autoDispose<List<CloudEvent>>((
   ref,
 ) async {
@@ -291,7 +349,9 @@ final cloudMonthProvider = FutureProvider.autoDispose<List<CloudEvent>>((
     focusedMonthProvider.select((d) => DateTime(d.year, d.month)),
   );
   if (s == null) return [];
-  return s.month(date);
+  return ref
+      .watch(_cloudWindowProvider)
+      .read(date, (from, until) => s.month(date, from: from, until: until));
 });
 final cloudEventsProvider = Provider.autoDispose<List<CloudEvent>>((ref) {
   final s = ref.watch(activeSpacesProvider);
@@ -301,7 +361,7 @@ final cloudEventsProvider = Provider.autoDispose<List<CloudEvent>>((ref) {
     for (final c in s.calendars)
       if (!s.hidden.contains(c['id'])) c['id'],
   };
-  return (state.value ?? <CloudEvent>[])
+  return (state.asData?.value ?? <CloudEvent>[])
       .where((e) => visibleIds.contains(e.calendar['id']))
       .toList();
 });

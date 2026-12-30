@@ -134,3 +134,7 @@ En la PWA, **Más tarde** aplaza el aviso de esa actualización mientras siga ab
 ## Migración desde Google Calendar
 
 [Importar ZIP e ICS, convertir turnos, revisar cambios y deshacer lotes](docs/migracion-google.md)
+
+### Navegación y edición en el calendario
+
+En Android y la PWA, mantén pulsado un día para añadir una nota o un turno, pintar varios turnos locales, copiar un turno o mover una nota local simple. El mismo menú permite desactivar el desplazamiento vertical. Consulta la [guía de TableCalendar y pruebas en móvil](docs/tablecalendar.md).

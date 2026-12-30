@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/spaces.dart';
+import '../../home/providers/calendar_window.dart';
+import '../../home/utils/civil_day.dart';
 import '../../../data/local/calendar_database.dart';
 import '../../../data/local/task_database.dart';
 
@@ -732,9 +734,8 @@ class SpaceDay extends ConsumerWidget {
       );
     }
     if (spaces == null) return const SizedBox.shrink();
-    final events = ref
-        .watch(cloudEventsProvider)
-        .where((e) => e.day == civil(day));
+    final events =
+        ref.watch(sharedDaysProvider)[civilDay(day)] ?? const <CloudEvent>[];
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
