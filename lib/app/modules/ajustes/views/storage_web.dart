@@ -1,3 +1,6 @@
+import 'package:calendario2/config/supabase_config.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
@@ -17,11 +20,23 @@ external JSPromise<JSString> _push(
   JSString action,
   JSString endpoint,
   JSString key,
+  JSString token,
+  JSString api,
 );
 
 Future<String> pushAction(String action, String endpoint, String key) async {
   try {
-    return (await _push(action.toJS, endpoint.toJS, key.toJS).toDart).toDart;
+    final token = supabaseInitialized
+        ? Supabase.instance.client.auth.currentSession?.accessToken
+        : null;
+    if (token == null) return 'login';
+    return (await _push(
+      action.toJS,
+      endpoint.toJS,
+      key.toJS,
+      token.toJS,
+      SupabaseConfig.publishableKey.toJS,
+    ).toDart).toDart;
   } catch (_) {
     return 'error';
   }

@@ -192,3 +192,51 @@ class Vault {
     );
   }
 }
+
+enum PlanAction { same, upload, download, conflict }
+
+PlanAction planAction(
+  String? baseline,
+  String local,
+  String remote, {
+  required bool firstDevice,
+}) {
+  if (local == remote) return PlanAction.same;
+  if (local == baseline || (baseline == null && firstDevice)) {
+    return PlanAction.download;
+  }
+  if (remote == baseline) return PlanAction.upload;
+  return PlanAction.conflict;
+}
+
+List<int> reminders(
+  Iterable<Entry> items,
+  DateTime now, {
+  required bool summary,
+}) {
+  final times = <int>{};
+  final end = now.add(const Duration(days: 7));
+  void include(DateTime t) {
+    if (t.hour >= 8 &&
+        t.hour < 22 &&
+        t.isAfter(now.add(const Duration(minutes: 1))) &&
+        t.isBefore(end)) {
+      times.add(t.millisecondsSinceEpoch);
+    }
+  }
+
+  for (final e in items) {
+    if (e.done || e.free) continue;
+    if (e.holiday) {
+      include(DateTime(e.date.year, e.date.month, e.date.day, 9));
+    } else if (e.begin != null) {
+      include(e.begin!.subtract(const Duration(minutes: 15)));
+    }
+  }
+  if (summary) {
+    for (var i = 0; i <= 7; i++) {
+      include(DateTime(now.year, now.month, now.day + i, 8));
+    }
+  }
+  return (times.toList()..sort()).take(64).toList();
+}

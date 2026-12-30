@@ -1,6 +1,6 @@
 part of 'planner.dart';
 
-const serverEnabled = bool.fromEnvironment('PLANNER_CLOUD');
+const serverEnabled = plannerCloud;
 
 extension _Tools on _Planner {
   Future<void> syncNow() async {
@@ -47,6 +47,18 @@ extension _Tools on _Planner {
   Future<void> maintenance() async {
     if (account != uid || prefs == null) return;
     final user = uid;
+    try {
+      await syncPlan();
+    } catch (_) {
+      toast('Planificador pendiente de sincronización.');
+    }
+    if (!mounted || user != uid) return;
+    try {
+      await refreshAlarms();
+    } catch (_) {
+      toast('Avisos pendientes de actualizar.');
+    }
+    if (!mounted || user != uid) return;
     final today = iso(DateTime.now());
     if (serverEnabled &&
         sessionKey != null &&
@@ -90,6 +102,7 @@ extension _Tools on _Planner {
         'owner_id': uid,
         'ciphertext': data,
       });
+      toast('Copia cifrada guardada en tu cuenta.');
     } else {
       await PlatformFiles.saveJson(
         bytes: utf8.encode(data),
@@ -165,6 +178,25 @@ extension _Tools on _Planner {
         'Solo para la cuenta vinculada. Respeta los conflictos pendientes.',
       ),
     ),
+    if (serverEnabled && uid != 'local') ...[
+      SwitchListTile(
+        title: const Text('Sincronizar mi Planificador'),
+        subtitle: const Text(
+          'Guarda en tu cuenta las series, permisos, historial, ajustes, adjuntos y enlaces ICS privados. Se transfieren sin el cifrado adicional de las copias. Desactivar detiene la sincronización y conserva ambas versiones.',
+        ),
+        value: prefs!.getBool('$bucket.plan') ?? false,
+        onChanged: (v) => run(() async {
+          await prefs!.setBool('$bucket.plan', v);
+          if (v) await syncPlan(interactive: true);
+        }),
+      ),
+      if (prefs!.getBool('$bucket.plan') == true)
+        action(
+          'Revisar y sincronizar Planificador',
+          Icons.sync,
+          () => run(() => syncPlan(interactive: true)),
+        ),
+    ],
     heading('Copias cifradas'),
     const Text(
       'Incluyen la copia general de notas y turnos. No incluyen adjuntos, papelera ni preferencias del planificador. Guarda la contraseña por separado. Sin ella no podrás abrir la copia.',
@@ -221,10 +253,36 @@ extension _Tools on _Planner {
             toast('Sin copias disponibles');
             return;
           }
-          final value = await choose('Descargar versión', [
-            for (final v in versions) v['created_at'],
-          ]);
+          final value = await choose(
+            'Mis copias · máximo 30 versiones y 32 MB',
+            [for (final v in versions) v['created_at']],
+          );
           if (value == null) return;
+          final op = await choose(value, [
+            'Descargar y descifrar',
+            'Eliminar esta copia',
+            'Cancelar',
+          ]);
+          if (op == null || op == 'Cancelar' || !mounted) return;
+          if (op == 'Eliminar esta copia') {
+            if (await choose(
+                  '¿Eliminar definitivamente esta copia de la nube?',
+                  ['Cancelar', 'Eliminar'],
+                ) !=
+                'Eliminar') {
+              return;
+            }
+            await Spaces.client
+                .from('planner_vault')
+                .delete()
+                .eq('owner_id', uid)
+                .eq(
+                  'id',
+                  versions.firstWhere((v) => v['created_at'] == value)['id'],
+                );
+            toast('Copia eliminada.');
+            return;
+          }
           final item = await Spaces.client
               .from('planner_vault')
               .select('ciphertext')
@@ -239,7 +297,6 @@ extension _Tools on _Planner {
     ],
   ];
   List<Widget> notifications() {
-    const endpoint = String.fromEnvironment('PUSH_ENDPOINT');
     final upcoming = items
         .where(
           (e) =>
@@ -250,39 +307,23 @@ extension _Tools on _Planner {
         .toList();
     return [
       heading('Próximos siete días'),
-      if (kIsWeb && endpoint.isNotEmpty) ...[
+      if (kIsWeb && uid != 'local') ...[
         const Text(
-          'Activa los avisos en Ajustes. Se enviarán solo los horarios de hasta 64 avisos, 15 minutos antes de cada cita o turno visible con hora. Silencio de 22 a 8 h. Vuelve a programar tras los cambios.',
+          'Activa los avisos en Ajustes. Se enviarán los horarios de hasta 64 avisos para siete días. Citas y turnos 15 minutos antes, eventos y festivos a las 9. Silencio de 22 a 8 para estos recordatorios. Se renuevan al abrir el Planificador.',
+        ),
+        SwitchListTile(
+          title: const Text('Aviso diario para revisar la agenda a las 8'),
+          value: prefs!.getBool('$bucket.digest') ?? false,
+          onChanged: (v) => run(() async {
+            await prefs!.setBool('$bucket.digest', v);
+            await refreshAlarms();
+          }),
         ),
         for (final clear in [false, true])
           action(
-            clear ? 'Cancelar avisos de agenda' : 'Reemplazar avisos de agenda',
+            clear ? 'Cancelar avisos de agenda' : 'Programar y renovar avisos',
             Icons.alarm,
-            () => run(() async {
-              final times = <int>{};
-              if (!clear) {
-                for (final e in upcoming) {
-                  final when = e.begin?.subtract(const Duration(minutes: 15));
-                  if (when != null &&
-                      !e.free &&
-                      !e.holiday &&
-                      when.hour >= 8 &&
-                      when.hour < 22 &&
-                      when.isAfter(
-                        DateTime.now().add(const Duration(minutes: 1)),
-                      )) {
-                    times.add(when.millisecondsSinceEpoch);
-                  }
-                }
-              }
-              final batch = (times.toList()..sort()).take(64).toList();
-              final ok = await scheduleAgenda(endpoint, batch);
-              toast(
-                ok
-                    ? 'Avisos programados · ${batch.length}'
-                    : 'Comprueba los avisos en Ajustes.',
-              );
-            }),
+            () => run(() => refreshAlarms(clear: clear, manual: true)),
           ),
       ],
       action(

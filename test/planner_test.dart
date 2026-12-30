@@ -9,6 +9,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('la sincronización no sobrescribe dos cambios independientes', () {
+    expect(planAction('a', 'b', 'c', firstDevice: false), PlanAction.conflict);
+    expect(planAction(null, 'b', 'c', firstDevice: false), PlanAction.conflict);
+    expect(planAction(null, '[]', 'c', firstDevice: true), PlanAction.download);
+    expect(planAction('a', 'a', 'c', firstDevice: false), PlanAction.download);
+    expect(planAction('a', 'b', 'a', firstDevice: false), PlanAction.upload);
+    expect(planAction('a', 'b', 'b', firstDevice: false), PlanAction.same);
+  });
+  test('horas silenciosas, cumpleaños y duplicados', () {
+    final d = DateTime(2027, 5, 4);
+    final entry = Entry(d, 'Cita', 'A', start: '10:00');
+    final times = reminders(
+      [
+        entry,
+        entry,
+        Entry(d, 'Cumpleaños', 'Eventos', holiday: true),
+        Entry(d, 'Noche', 'B', start: '23:00'),
+      ],
+      d,
+      summary: false,
+    );
+    expect(times, [
+      DateTime(2027, 5, 4, 9).millisecondsSinceEpoch,
+      DateTime(2027, 5, 4, 9, 45).millisecondsSinceEpoch,
+    ]);
+  });
   test('series y fechas de meses distintos', () {
     expect(
       generateDates(

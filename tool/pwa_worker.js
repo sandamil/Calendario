@@ -61,7 +61,7 @@ self.addEventListener('push', event => {
   try { id = event.data?.json()?.id; } catch { return; }
   if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(id)) return;
   event.waitUntil(self.registration.showNotification('Calendario', {
-    body: id.startsWith('agenda_') ? 'Tienes un recordatorio en tu agenda.' : 'Hay novedades en Calendario. Abre la app para consultarlas.',
+    body: ({agenda:'Tienes un recordatorio en tu agenda.',swap:'Hay novedades en tus cambios de turno.',invite:'Revisa los permisos de tus calendarios compartidos.',change:'Se ha actualizado un calendario compartido.'})[id.split('_')[0]] || 'Hay novedades en Calendario. Abre la app para consultarlas.',
     tag: 'calendario-' + id,
     icon: new URL('favicon.png', self.registration.scope).href,
   }));

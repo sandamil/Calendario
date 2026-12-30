@@ -75,7 +75,15 @@ if ('serviceWorker' in navigator) {
 }
 
 // El permiso solo se pide tras pulsar Activar en Ajustes.
-window.calendarPush = async (action, endpoint, key) => {
+async function plannerDevice(action,sub,endpoint,token,apikey,times=null){
+  if (!token || !apikey || !sub) return false;
+  const response=await fetch(endpoint,{method:'POST',credentials:'omit',redirect:'error',
+    headers:{'Content-Type':'application/json',apikey,Authorization:'Bearer '+token},
+    body:JSON.stringify({action,subscription:sub.toJSON(),times}),signal:AbortSignal.timeout(12000)});
+  if(!response.ok) throw Error();
+  return await response.json()===true;
+}
+window.calendarPush = async (action, endpoint, key,token,apikey) => {
   if (!('serviceWorker' in navigator) || !window.PushManager || !window.Notification)
     return 'unsupported';
   if (!endpoint.startsWith('https://') || !key) return 'disabled';
@@ -85,8 +93,12 @@ window.calendarPush = async (action, endpoint, key) => {
     const reg = await navigator.serviceWorker.getRegistration(document.baseURI);
     if (!reg?.active || !reg.pushManager) return 'unsupported';
     let sub = await reg.pushManager.getSubscription();
-    if (action === 'status') return sub ? 'on' : 'off';
+    if (action === 'status') return sub && (!apikey || await plannerDevice(action,sub,endpoint,token,apikey)) ? 'on' : 'off';
     const send = async method => {
+      if(apikey){
+        if(!await plannerDevice(action,sub,endpoint,token,apikey)) throw Error();
+        return;
+      }
       const response = await fetch(endpoint,{method,headers:{'Content-Type':'application/json'},
         body: JSON.stringify(sub), credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
       if (!response.ok) throw Error();
@@ -105,12 +117,8 @@ window.calendarPush = async (action, endpoint, key) => {
   } catch { return 'error'; }
 };
 
-window.calendarSchedule = async (endpoint, times) => {
-  const registration = await navigator.serviceWorker.getRegistration();
+window.calendarSchedule = async (endpoint, times,token,apikey) => {
+  const registration = await navigator.serviceWorker.getRegistration(document.baseURI);
   const sub = await registration?.pushManager.getSubscription();
-  if (!sub || !endpoint.startsWith('https://')) return false;
-  const response = await fetch(endpoint, {method:'POST', redirect:'error',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...sub.toJSON(),times})});
-  return response.status === 204;
+  return plannerDevice('schedule',sub,endpoint,token,apikey,times);
 };

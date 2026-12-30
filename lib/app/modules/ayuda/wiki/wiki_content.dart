@@ -742,7 +742,10 @@ const wikiEntries = <WikiEntry>[
     pasos: [
       'Abre Menú → Planificador. En Hoy puedes anotar un turno o una nota. En Buscar selecciona el año y el calendario que quieras consultar.',
       'En Jornada y permisos configura tu objetivo y los días disponibles. Comparar busca huecos entre las agendas visibles. Revisa los horarios antes de confirmar un cambio de turno.',
-      'Las series, permisos, suscripciones ICS y adjuntos se guardan en este dispositivo dentro del Planificador. No se comparten ni se incluyen en la copia general. Conserva los originales.',
+      'Las series, permisos, suscripciones ICS y adjuntos se guardan en este dispositivo. Para verlos en tus otros dispositivos inicia sesión y activa Sincronizar mi Planificador en Conexión y copias en cada uno. Los enlaces privados y adjuntos también se subirán a tu cuenta. No se incluyen en la copia general.',
+      'Si cambiaste el Planificador en dos dispositivos sin conexión, abre Revisar y sincronizar Planificador y exporta ambas versiones antes de elegir cuál conservar.',
+      'Para recibir notificaciones en iPhone, abre Calendario desde la pantalla de inicio, inicia sesión y activa Avisos de Calendario en Ajustes. En Planificador → Avisos pulsa Programar y renovar avisos. Abre el Planificador semanalmente y tras editar la agenda para renovar los horarios. Desactiva los avisos antes de cambiar de cuenta en un dispositivo compartido.',
+      'Para intercambiar turnos en línea, elige dos fechas del mismo calendario y un contacto con permiso de edición. La otra persona revisa la solicitud en Cambios de turno.',
       'En Archivos e importación revisa las fechas y horas detectadas antes de guardar. Para leer una foto o PDF en la PWA necesitas conexión la primera vez.',
       'En Conexión y copias puedes cifrar la agenda y exportar notas o turnos al descifrar. Guarda la contraseña por separado. Los archivos exportados tras descifrar se pueden leer sin clave.',
       'Cuando aparezca una nueva versión, guarda tus cambios, cierra las demás ventanas de Calendario y pulsa Actualizar. También puedes pulsar Más tarde y cerrar todas las ventanas para actualizar al volver a abrir.',

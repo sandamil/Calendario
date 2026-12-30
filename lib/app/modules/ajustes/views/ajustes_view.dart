@@ -1,3 +1,5 @@
+import 'package:calendario2/config/supabase_config.dart';
+
 import 'storage_stub.dart' if (dart.library.js_interop) 'storage_web.dart';
 
 import 'package:flutter/foundation.dart';
@@ -274,8 +276,8 @@ class AjustesView extends ConsumerWidget {
   }
 }
 
-const _pushEndpoint = String.fromEnvironment('PUSH_ENDPOINT');
-const _vapid = String.fromEnvironment('VAPID_PUBLIC');
+const _pushEndpoint = plannerEndpoint;
+const _vapid = plannerPublicKey;
 
 class _PushTile extends StatefulWidget {
   const _PushTile();
@@ -302,19 +304,20 @@ class _PushTileState extends State<_PushTile> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Text(
-        'Avisos de novedades en este dispositivo',
+        'Avisos de Calendario en este dispositivo',
         style: TextStyle(fontWeight: FontWeight.bold),
       ),
       Text(switch (status) {
         'loading' => 'Comprobando…',
+        'login' => 'Inicia sesión en Mis calendarios para recibir avisos.',
         'unsupported' => 'En iPhone abre la app instalada en la pantalla de inicio. Este navegador necesita admitir notificaciones.',
         'denied' => 'Permiso denegado. Revisa los permisos de notificaciones.',
         'error' =>
           'No se ha podido confirmar el estado. Comprueba la conexión.',
         'on' => 'Activados. Puedes desactivarlos para este dispositivo.',
-        _ => 'Opcional. Enviaremos al servidor la suscripción del navegador para avisarte de novedades, sin enviar notas ni turnos.',
+        _ => 'Opcional. Enviaremos al servidor la suscripción del navegador para recibir avisos de cambios compartidos, permisos, intercambios y novedades. Programa recordatorios en Planificador → Avisos.',
       }),
-      if (!['loading', 'unsupported', 'disabled'].contains(status))
+      if (!['loading', 'unsupported', 'disabled', 'login'].contains(status))
         TextButton(
           onPressed: () => change(switch (status) {
             'on' => 'disable',

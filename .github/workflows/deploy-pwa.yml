@@ -45,10 +45,7 @@ jobs:
           flutter test --no-pub --platform chrome test/calendar_improvements_test.dart test/calendar_spaces_test.dart test/password_reset_test.dart test/ics_service_test.dart test/recovery/recovery_manifest_web_test_browser.dart test/legacy_preferences_browser_test.dart test/recovery/recovery_web_runtime_test_browser.dart test/home/calendar_agenda_view_test.dart test/home/calendar_navigation_test.dart test/note_actions_view_test.dart test/planner_test.dart
 
       - name: Compilar PWA
-        env:
-          PUSH_ENDPOINT: ${{ vars.PUSH_ENDPOINT }}
-          VAPID_PUBLIC: ${{ vars.VAPID_PUBLIC }}
-        run: flutter build web --release --base-href /Calendario/ --no-web-resources-cdn --dart-define="PUSH_ENDPOINT=$PUSH_ENDPOINT" --dart-define="VAPID_PUBLIC=$VAPID_PUBLIC"
+        run: flutter build web --release --base-href /Calendario/ --no-web-resources-cdn
 
       - name: Preparar lector de imágenes y PDF
         run: |

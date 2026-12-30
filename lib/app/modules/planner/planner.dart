@@ -1,3 +1,5 @@
+import 'package:crypto/crypto.dart';
+
 import 'reader_stub.dart' if (dart.library.js_interop) 'reader_web.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -39,6 +41,7 @@ import '../sync/services/sync_events.dart';
 import '../sync/services/supabase_sync_service.dart';
 import 'logic.dart';
 part 'tools.dart';
+part 'cloud.dart';
 part 'work.dart';
 
 typedef PlannerInput = ({
@@ -159,7 +162,15 @@ class _Planner extends ConsumerState<Planner> {
     );
     changes = SyncEvents.instance.changes.listen((_) => unawaited(load()));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) load();
+      if (mounted) {
+        unawaited(
+          load().then((_) async {
+            if (mounted && !working && account == uid && prefs != null) {
+              await run(maintenance);
+            }
+          }),
+        );
+      }
     });
   }
 
@@ -396,7 +407,7 @@ class _Planner extends ConsumerState<Planner> {
     }
   }
 
-  Future<void> persist(List<Json> next) async {
+  Future<void> persist(List<Json> next, {bool send = true}) async {
     if (uid != account || prefs == null) throw StateError('Cuenta cambiada');
     final user = uid;
     final expected = snapshot;
@@ -420,6 +431,13 @@ class _Planner extends ConsumerState<Planner> {
       }
     });
     if (mounted) await load();
+    if (send && mounted && uid == user && snapshot == encoded) {
+      try {
+        await syncPlan();
+      } catch (_) {
+        toast('Guardado localmente. Sincronización pendiente.');
+      }
+    }
   }
 
   Future<void> add(Json data) => persist([

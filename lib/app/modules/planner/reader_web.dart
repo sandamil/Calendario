@@ -1,3 +1,6 @@
+import 'package:calendario2/config/supabase_config.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'dart:js_interop';
 import 'dart:typed_data';
 
@@ -10,9 +13,13 @@ Future<String> readRoster(Uint8List bytes, bool pdf) async =>
 external JSPromise<JSBoolean> _schedule(
   JSString endpoint,
   JSArray<JSNumber> times,
+  JSString token,
+  JSString api,
 );
 Future<bool> scheduleAgenda(String endpoint, List<int> times) async =>
     (await _schedule(
       endpoint.toJS,
       times.map((t) => t.toJS).toList().toJS,
+      (Supabase.instance.client.auth.currentSession?.accessToken ?? '').toJS,
+      SupabaseConfig.publishableKey.toJS,
     ).toDart).toDart;
