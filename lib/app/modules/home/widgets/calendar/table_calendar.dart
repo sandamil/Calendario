@@ -47,13 +47,17 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
   Offset _lastTapPosition = Offset.zero;
   PageController? _calendarPageController;
 
+  bool highContrast = false;
   bool vertical = true;
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((prefs) {
-      if (mounted && prefs.getBool('calendarVertical') == false) {
-        setState(() => vertical = false);
+      if (mounted) {
+        setState(() {
+          vertical = prefs.getBool('calendarVertical') ?? true;
+          highContrast = prefs.getBool('calendarContrast') ?? false;
+        });
       }
     });
   }
@@ -187,12 +191,23 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                         _lastTapPosition,
                       );
                     },
-                    onDayLongPressed: (d, _) =>
-                        openBrush(context, ref, civilDay(d), vertical, (v) {
-                          if (mounted) {
-                            setState(() => vertical = v);
-                          }
-                        }),
+                    onDayLongPressed: (d, _) => openBrush(
+                      context,
+                      ref,
+                      civilDay(d),
+                      vertical,
+                      (v) {
+                        if (mounted) {
+                          setState(() => vertical = v);
+                        }
+                      },
+                      highContrast,
+                      (v) {
+                        if (mounted) {
+                          setState(() => highContrast = v);
+                        }
+                      },
+                    ),
                     onCalendarCreated: (pageController) {
                       _calendarPageController = pageController;
                     },
@@ -258,7 +273,10 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                           ],
                         );
                         return outside
-                            ? Opacity(opacity: .38, child: cell)
+                            ? Opacity(
+                                opacity: highContrast ? 0.68 : 0.38,
+                                child: cell,
+                              )
                             : cell;
                       },
                       dowBuilder: (context, day) {

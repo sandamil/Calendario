@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../home/utils/edit_guard.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' hide Row;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,9 +42,16 @@ class _Wizard extends ConsumerState<MigrationWizard> {
   TurnoType? type;
   SharedImport? remote;
   Ledger? ledger;
+  @override
+  void initState() {
+    super.initState();
+    calendarEditing(true);
+  }
+
   bool get shift => target == 'shift';
   @override
   void dispose() {
+    calendarEditing(false);
     google?.client.close();
     label.dispose();
     super.dispose();
@@ -550,6 +559,28 @@ class _Wizard extends ConsumerState<MigrationWizard> {
           decoration: const InputDecoration(labelText: 'Buscar en resultados'),
           onChanged: (v) => setState(() => filter = v),
         ),
+        if (selected > visible.where((r) => r.selected).length)
+          ListTile(
+            title: Text(
+              'Seleccionadas fuera del filtro · ${selected - visible.where((r) => r.selected).length}',
+            ),
+            subtitle: const Text(
+              'También se importarán si mantienes la selección.',
+            ),
+            trailing: TextButton(
+              onPressed: busy
+                  ? null
+                  : () => setState(() {
+                      final shown = visible.toSet();
+                      for (final row in list) {
+                        if (!shown.contains(row)) {
+                          row.selected = false;
+                        }
+                      }
+                    }),
+              child: const Text('Desmarcar'),
+            ),
+          ),
         TextButton(
           onPressed: busy
               ? null

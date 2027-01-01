@@ -1,3 +1,5 @@
+import '../../utils/edit_guard.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,6 +52,18 @@ class CalendarEntrySheet extends ConsumerStatefulWidget {
 }
 
 class _EntryState extends ConsumerState<CalendarEntrySheet> {
+  @override
+  void initState() {
+    super.initState();
+    calendarEditing(true);
+  }
+
+  @override
+  void dispose() {
+    calendarEditing(false);
+    super.dispose();
+  }
+
   String? destination, owner, error;
   final keyForSave = eventKey();
   TurnoType? shift;

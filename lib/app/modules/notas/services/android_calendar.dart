@@ -15,6 +15,16 @@ class AndroidCalendar {
   static final instance = AndroidCalendar();
   AppLifecycleListener? _listener;
   Timer? _timer;
+  Timer? _recovery;
+  void scheduleRecovery() {
+    if (!enabled) return;
+    _recovery?.cancel();
+    _recovery = Timer(
+      const Duration(milliseconds: 600),
+      () => unawaited(recover()),
+    );
+  }
+
   bool _running = false;
   bool _again = false;
   bool get enabled =>
@@ -29,15 +39,15 @@ class AndroidCalendar {
       _listener = AppLifecycleListener(
         onResume: () {
           refresh();
-          unawaited(recover());
+          scheduleRecovery();
         },
       );
       SyncEvents.instance.localChanges.listen((_) => refresh());
       SyncEvents.instance.changes.listen((_) {
         refresh();
-        recover();
+        scheduleRecovery();
       });
-      recover();
+      scheduleRecovery();
     }
     final initial = Notifications.instance.inicial;
     Notifications.instance.inicial = null;
@@ -64,6 +74,7 @@ class AndroidCalendar {
 
   Future<void> recover() async {
     if (!enabled) return;
+    _recovery?.cancel();
     if (_running) {
       _again = true;
       return;

@@ -215,10 +215,16 @@ void main() {
     final drag = await tester.startGesture(
       tester.getCenter(find.text('17').first),
     );
-    await drag.moveTo(tester.getCenter(find.text('18').first));
+    // El sistema puede omitir el evento intermedio.
     await drag.moveTo(tester.getCenter(find.text('19')));
     await drag.up();
     await tester.pumpAndSettle();
+    expect(find.text('Guardar turnos · 3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Deshacer selección'));
+    await tester.pump();
+    expect(find.text('Guardar turnos · 0'), findsOneWidget);
+    await tester.tap(find.byTooltip('Rehacer selección'));
+    await tester.pump();
     expect(find.text('Guardar turnos · 3'), findsOneWidget);
   });
 }

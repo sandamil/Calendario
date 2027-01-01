@@ -38,6 +38,10 @@ if ('serviceWorker' in navigator) {
       button('Más tarde', () => { postponed = reg.waiting; box.remove(); });
       button('Actualizar', () => {
         if (!reg.waiting) { box.remove(); return; }
+        if (globalThis.calendarEditDepth > 0) {
+          text.textContent = 'Guarda o cierra la edición antes de actualizar.';
+          return;
+        }
         if (!confirm('Calendario se volverá a abrir. ¿Has guardado los cambios pendientes?')) return;
         requested = true;
         reg.waiting.postMessage('apply-calendar-update');

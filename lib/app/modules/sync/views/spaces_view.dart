@@ -312,6 +312,15 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
         ),
         initiallyExpanded: false,
         children: [
+          ListTile(
+            leading: const Icon(Icons.verified_user_outlined),
+            title: Text('Tu acceso · ${levels[access]}'),
+            subtitle: Text(
+              owner
+                  ? 'Los permisos de los grupos se suman. Ocultar el calendario no retira el acceso.'
+                  : 'Los permisos dependen del propietario y de los grupos a los que perteneces.',
+            ),
+          ),
           SwitchListTile(
             title: const Text('Mostrar en mi agenda'),
             subtitle: const Text('Solo cambia este dispositivo'),

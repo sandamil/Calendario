@@ -8,6 +8,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('Nocturnidad civil, turnos partidos y fin de semana', () {
+    final n = Entry(
+      DateTime(2027, 3, 27),
+      'N',
+      'A',
+      shift: true,
+      start: '21:30',
+      end: '06:30',
+    );
+    expect(n.nightMinutes, 480);
+    expect(n.weekend, true);
+    expect(
+      Entry(
+        DateTime(2027, 3, 29),
+        'Libre',
+        'A',
+        shift: true,
+        start: '22:00',
+        end: '06:00',
+      ).nightMinutes,
+      0,
+    );
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   test('la sincronización no sobrescribe dos cambios independientes', () {
     expect(planAction('a', 'b', 'c', firstDevice: false), PlanAction.conflict);

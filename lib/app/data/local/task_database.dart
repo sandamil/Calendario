@@ -601,6 +601,12 @@ class NotasDB {
     if (deleted > 0) SyncEvents.instance.notifyLocalChange();
   });
 
+  Future<int> pendingCount() async {
+    final client = await db;
+    final rows = await client.rawQuery('SELECT COUNT(*) AS n FROM sync_outbox');
+    return (rows.single['n'] as num).toInt();
+  }
+
   Future<List<Map<String, Object?>>> pendingSyncChanges() async {
     final client = await db;
     return client.query('sync_outbox', orderBy: 'id ASC');

@@ -1039,6 +1039,12 @@ class CalendarioDB {
     }
   });
 
+  Future<int> pendingCount() async {
+    final client = (await database)!;
+    final rows = await client.rawQuery('SELECT COUNT(*) AS n FROM sync_outbox');
+    return (rows.single['n'] as num).toInt();
+  }
+
   Future<List<Map<String, Object?>>> pendingSyncChanges() async {
     final client = (await database)!;
     return client.query('sync_outbox', orderBy: 'id ASC');

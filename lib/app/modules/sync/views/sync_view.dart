@@ -337,10 +337,15 @@ class _SyncViewState extends State<SyncView> {
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Cambios simultáneos'),
+            scrollable: true,
             content: Text(
-              'Hay ${result.conflicts.length} elementos modificados en este móvil y también en el calendario compartido. No se ha sobrescrito ninguno. ¿Qué copia quieres conservar?',
+              'Hay ${result.conflicts.length} elementos modificados en este móvil y también en el calendario compartido. No se ha sobrescrito ninguno. La opción se aplica a todos los conflictos. Si tienes dudas, aplaza la decisión y guarda una copia.',
             ),
             actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Decidir más tarde'),
+              ),
               TextButton(
                 onPressed: () => Navigator.pop(
                   dialogContext,

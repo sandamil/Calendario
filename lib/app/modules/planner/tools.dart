@@ -4,20 +4,27 @@ const serverEnabled = plannerCloud;
 
 extension _Tools on _Planner {
   Future<void> syncNow() async {
+    final user = uid;
     final sync = SupabaseSyncService.instance;
     if (!supabaseInitialized || sync.currentUser == null) {
       toast('Inicia sesión en Mis calendarios.');
       return;
     }
     if (await sync.currentGroup() == null) {
+      if (!mounted || user != uid) return;
       ref.invalidate(spacesProvider);
+      await ref.read(spacesProvider.future);
+      if (!mounted || user != uid) return;
       await load();
       toast(
         'Calendarios actualizados. No hay un grupo de sincronización vinculado.',
       );
       return;
     } else {
-      final r = await sync.sync();
+      if (!mounted || user != uid) return;
+      final r = await sync.sync(forcePull: true);
+      if (!mounted || user != uid) return;
+      ref.invalidate(queueCounts);
       if (r.conflicts.isNotEmpty) {
         toast(
           'Conflictos pendientes · ${r.conflicts.length}. Revisa Mis calendarios.',
@@ -26,6 +33,8 @@ extension _Tools on _Planner {
       }
     }
     ref.invalidate(spacesProvider);
+    await ref.read(spacesProvider.future);
+    if (!mounted || user != uid) return;
     await prefs!.setString(
       '$bucket.lastSync',
       DateTime.now().toIso8601String(),
@@ -94,7 +103,11 @@ extension _Tools on _Planner {
     if (key == null) return;
     final user = uid;
     final raw = await AppBackupService.createBackupJson();
+    AppBackupService.decodeAndValidateBackup(raw);
     final data = await Vault.seal(raw, key);
+    if (await Vault.open(data, key) != raw) {
+      throw const FormatException('No se pudo verificar la copia cifrada');
+    }
     if (uid != user) return;
     if (cloud) {
       if (!serverEnabled || uid == 'local') return;
@@ -102,13 +115,19 @@ extension _Tools on _Planner {
         'owner_id': uid,
         'ciphertext': data,
       });
+      if (user == uid) {
+        await prefs!.setString('$bucket.lastVerified', iso(DateTime.now()));
+      }
       toast('Copia cifrada guardada en tu cuenta.');
     } else {
-      await PlatformFiles.saveJson(
+      final saved = await PlatformFiles.saveJson(
         bytes: utf8.encode(data),
         fileName: 'agenda-${DateTime.now().millisecondsSinceEpoch}.json',
         dialogTitle: 'Copia cifrada',
       );
+      if (saved && uid == user) {
+        await prefs!.setString('$bucket.lastVerified', iso(DateTime.now()));
+      }
     }
   }
 
@@ -145,6 +164,25 @@ extension _Tools on _Planner {
 
   List<Widget> connection() => [
     heading('Sincronización'),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Cola local de cambios'),
+      subtitle: Text(
+        ref
+            .watch(queueCounts)
+            .when(
+              data: (n) =>
+                  '${n.first} turnos · ${n.last} notas. Solo se envían los datos vinculados.',
+              error: (_, _) => 'No se pudo consultar la cola',
+              loading: () => 'Consultando…',
+            ),
+      ),
+      trailing: IconButton(
+        tooltip: 'Actualizar recuento',
+        onPressed: () => ref.invalidate(queueCounts),
+        icon: const Icon(Icons.refresh),
+      ),
+    ),
     Text(
       uid == 'local'
           ? 'Agenda local'
@@ -198,6 +236,15 @@ extension _Tools on _Planner {
         ),
     ],
     heading('Copias cifradas'),
+    Text(
+      'Última copia verificada antes de enviar o exportar en este dispositivo · ${prefs!.getString('$bucket.lastVerified') ?? 'Sin registro'}',
+    ),
+    if (DateTime.tryParse(prefs!.getString('$bucket.lastVerified') ?? '')
+            ?.isAfter(DateTime(now.year, now.month, now.day - 7)) !=
+        true)
+      const Text(
+        'Conviene guardar una copia externa y comprobar que puedes abrirla.',
+      ),
     const Text(
       'Incluyen la copia general de notas y turnos. No incluyen adjuntos, papelera ni preferencias del planificador. Guarda la contraseña por separado. Sin ella no podrás abrir la copia.',
     ),
@@ -306,6 +353,45 @@ extension _Tools on _Planner {
         )
         .toList();
     return [
+      if (AndroidCalendar.instance.enabled) ...[
+        heading('Avisos y widgets de Android'),
+        const Text(
+          'Algunas series preparan hasta 16 avisos. Abre la app periódicamente para renovarlos.',
+        ),
+        action(
+          'Revisar avisos y widgets',
+          Icons.refresh,
+          () => run(() async {
+            final android = AndroidCalendar.instance;
+            android.refresh();
+            await android.recover();
+            final pending = await NotificacionesService.instance.pendientes();
+            if (mounted) {
+              await showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Avisos de Android'),
+                  content: Text(
+                    'Solicitudes programadas en la app: ${pending.length}. Una misma serie puede tener varias. Se ha solicitado actualizar los widgets.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cerrar'),
+                    ),
+                  ],
+                ),
+              );
+            }
+          }),
+        ),
+      ],
+      heading('Resumen de avisos'),
+      Text(
+        '${upcoming.where((e) => e.shift).length} turnos · ${upcoming.where((e) => e.reminder != null).length} eventos con recordatorio en los próximos siete días',
+      ),
+      if (issues.isNotEmpty)
+        action('Revisar conexión', Icons.sync_problem, () => go(2)),
       heading('Próximos siete días'),
       if (kIsWeb && uid != 'local') ...[
         const Text(
@@ -333,7 +419,12 @@ extension _Tools on _Planner {
       ),
       if (upcoming.isEmpty)
         const Text('Sin eventos próximos en el año consultado.'),
-      ...upcoming.map(tile),
+      for (final day
+          in (upcoming.map((e) => midnight(e.begin ?? e.date)).toSet().toList()
+            ..sort())) ...[
+        heading(label(day)),
+        ...upcoming.where((e) => midnight(e.begin ?? e.date) == day).map(tile),
+      ],
       heading('Registro local'),
       for (final r in records.reversed.where((e) => e['created'] != null))
         ListTile(

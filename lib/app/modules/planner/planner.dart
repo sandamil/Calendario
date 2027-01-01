@@ -1,5 +1,8 @@
 import 'package:crypto/crypto.dart';
 
+import '../notas/services/android_calendar.dart';
+import '../notas/services/notificaciones_service.dart';
+
 import 'reader_stub.dart' if (dart.library.js_interop) 'reader_web.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -71,6 +74,26 @@ final plannerSource = Provider<Future<PlannerInput> Function(String)>(
     );
   },
 );
+final queueCounts = FutureProvider.autoDispose((ref) async {
+  final updates = SyncEvents.instance;
+  Timer? timer;
+  void reload(void _) {
+    timer?.cancel();
+    timer = Timer(const Duration(milliseconds: 500), ref.invalidateSelf);
+  }
+
+  final a = updates.localChanges.listen(reload),
+      b = updates.changes.listen(reload);
+  ref.onDispose(() {
+    timer?.cancel();
+    a.cancel();
+    b.cancel();
+  });
+  return Future.wait([
+    CalendarioDB.db.pendingCount(),
+    NotasDB.instance.pendingCount(),
+  ]);
+});
 const sections = [
   'Hoy',
   'Buscar',
@@ -121,6 +144,14 @@ class _Planner extends ConsumerState<Planner> {
   List<Json> records = [];
   Set<String> selected = {};
   String query = '', source = '';
+  int pageSize = 80;
+  final filters = <String>{};
+  bool accepts(Entry e) =>
+      (!filters.contains('Turnos') || e.shift) &&
+      (!filters.contains('Con aviso') || e.reminder != null) &&
+      (!filters.contains('Fin de semana') || e.weekend) &&
+      (!filters.contains('Pendientes') || !e.done) &&
+      (!filters.contains('Nocturnos') || e.nightMinutes > 0);
   bool loading = true, working = false;
   int generation = 0;
   String get uid => supabaseInitialized
@@ -226,6 +257,12 @@ class _Planner extends ConsumerState<Planner> {
         records = [];
         remote = [];
         source = '';
+        filters.clear();
+        pageSize = 80;
+        query = '';
+        search.clear();
+        notes = [];
+        shifts = [];
         selected.clear();
       }
     });
@@ -602,13 +639,21 @@ class _Planner extends ConsumerState<Planner> {
   List<Widget> find() {
     final groups = items.map((e) => e.group).toSet().toList()..sort();
     final results = items
-        .where((e) => (source.isEmpty || source == e.group) && e.matches(query))
+        .where(
+          (e) =>
+              (source.isEmpty || source == e.group) &&
+              accepts(e) &&
+              (query.trim().isEmpty || e.matches(query)),
+        )
         .toList();
     return [
       TextField(
         controller: search,
         focusNode: focus,
-        onChanged: (v) => setState(() => query = v),
+        onChanged: (v) => setState(() {
+          query = v;
+          pageSize = 80;
+        }),
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.search),
           hintText: 'Nombre, lugar, fecha o texto',
@@ -633,13 +678,47 @@ class _Planner extends ConsumerState<Planner> {
             ),
         ],
       ),
+      Wrap(
+        spacing: 6,
+        children: [
+          for (final name in [
+            'Turnos',
+            'Con aviso',
+            'Fin de semana',
+            'Pendientes',
+            'Nocturnos',
+          ])
+            FilterChip(
+              label: Text(name),
+              selected: filters.contains(name),
+              onSelected: (on) => setState(() {
+                pageSize = 80;
+                if (on) {
+                  filters.add(name);
+                } else {
+                  filters.remove(name);
+                }
+              }),
+            ),
+          if (filters.isNotEmpty || source.isNotEmpty)
+            TextButton(
+              onPressed: () => setState(() {
+                filters.clear();
+                source = '';
+                pageSize = 80;
+              }),
+              child: const Text('Quitar filtros'),
+            ),
+        ],
+      ),
       heading('${results.length} resultados en $year'),
-      ...results.take(80).map(tile),
-      if (results.length > 80)
-        const Text(
-          'Se muestran los primeros 80. Filtra por calendario o texto.',
+      ...results.take(pageSize).map(tile),
+      if (results.length > pageSize)
+        TextButton(
+          onPressed: () => setState(() => pageSize += 80),
+          child: const Text('Ver más resultados'),
         ),
-      if (source.isEmpty)
+      if (source.isEmpty && filters.isEmpty)
         for (final n in notes.where(
           (n) =>
               n.startTimeMilliseconds == null &&

@@ -138,3 +138,7 @@ En la PWA, **Más tarde** aplaza el aviso de esa actualización mientras siga ab
 ### Navegación y edición en el calendario
 
 En Android y la PWA, mantén pulsado un día para añadir una nota o un turno, pintar varios turnos locales, copiar un turno o mover una nota local simple. El mismo menú permite desactivar el desplazamiento vertical. Consulta la [guía de TableCalendar y pruebas en móvil](docs/tablecalendar.md).
+
+### Edición y planificación
+
+La [guía de mejoras de agenda](docs/agenda-15.md) recoge los controles de edición, la protección de la PWA y las comprobaciones pendientes en dispositivos. Los cambios no requieren migrar el almacenamiento.

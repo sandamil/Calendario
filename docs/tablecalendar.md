@@ -7,7 +7,7 @@ Se mantiene TableCalendar 3.3.0. No hay migraciones de datos ni cambios de esque
 - Desliza horizontalmente para cambiar de página. Para desactivar el gesto vertical, mantén pulsado un día y cambia el interruptor. Esta elección se guarda en el dispositivo.
 - Añadir turno y Añadir nota abren los formularios habituales con selector de calendario.
 - Para pintar, elige un tipo local y toca o arrastra por los días de destino. Comienza sobre un día marcado para desmarcar. Puedes cambiar de mes sin perder la selección. Revisa las fechas antes de guardar. La X descarta la selección.
-- Pintar usa «Turnos sueltos». Copiar conserva el cuadrante local. Cada copia tiene su propia identidad. Los solapamientos requieren revisión.
+- Pintar permite elegir entre «Turnos sueltos» y los cuadrantes locales visibles con turnos. Copiar conserva el cuadrante local. Cada copia tiene su propia identidad. Los solapamientos requieren revisión.
 - Para mover una nota local simple, elige Mover y toca o arrastra hasta el destino. Se conserva la hora de inicio local, la duración y la antelación del aviso. Si la hora no existe por el cambio horario, elige otra fecha. Las series, las notas del sistema y los eventos remotos quedan fuera de esta edición rápida.
 - Deshacer está disponible ocho segundos. Si se ha modificado una copia del lote, la operación de deshacer se cancela entera.
 

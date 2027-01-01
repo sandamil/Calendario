@@ -63,6 +63,11 @@ Object.assign(env.document,{
 reg.waiting={};
 events.pageshow();
 assert.ok(banner);
+env.calendarEditDepth=1;
+buttons['Actualizar']();
+assert.ok(banner);
+env.calendarEditDepth=0;
+console.log('OK edición protegida durante actualización');
 buttons['Más tarde']();
 events.visibilitychange();
 assert.equal(banner,null);

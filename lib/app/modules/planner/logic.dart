@@ -45,6 +45,16 @@ class Entry {
       fold('$name $detail').contains('libre') || fold(name) == 'vacaciones';
   int get minutes =>
       !shift || free ? 0 : ShiftTimeUtils.durationMinutes(start, end) ?? 0;
+  bool get weekend => date.weekday >= 6;
+  // Minutos de reloj. El intervalo de referencia es 22:00–06:00.
+  int get nightMinutes {
+    final time = begin;
+    if (time == null || minutes <= 0) return 0;
+    final a = time.hour * 60 + time.minute, b = a + minutes;
+    int overlap(int lo, int hi) => (b.clamp(lo, hi) - a.clamp(lo, hi)).toInt();
+    return overlap(0, 360) + overlap(1320, 1800) + overlap(2760, 2880);
+  }
+
   bool matches(String query) => fold(query)
       .split(RegExp(r'\s+'))
       .every(fold('$name $group $detail ${label(date)} $start $end').contains);

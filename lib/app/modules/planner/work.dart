@@ -140,6 +140,15 @@ extension _Work on _Planner {
         )
         .toList();
     final hours = data.fold<int>(0, (s, e) => s + e.minutes) / 60;
+    final nights = data.fold<int>(0, (sum, e) => sum + e.nightMinutes) / 60;
+    final weekends = data.where((e) => e.weekend && e.minutes > 0).length;
+    final holidays = items
+        .where((e) => e.holiday)
+        .map((e) => midnight(e.date))
+        .toSet();
+    final special = data
+        .where((e) => e.minutes > 0 && holidays.contains(midnight(e.date)))
+        .length;
     final types = ['Vacaciones', 'Asuntos propios', 'Compensatorios'];
     final limits = [
       cfg?['days'] ?? 30,
@@ -151,6 +160,13 @@ extension _Work on _Planner {
     );
     return [
       heading('Horas según turnos hasta hoy'),
+      Text(
+        '${nights.toStringAsFixed(1)} h entre 22:00 y 06:00 · $weekends turnos iniciados en fin de semana · $special en festivo visible',
+      ),
+      if (hours > target)
+        Text(
+          'Sobre el objetivo anual · ${(hours - target).toStringAsFixed(1)} h',
+        ),
       Text(
         '${hours.toStringAsFixed(1)} / $target h',
         style: Theme.of(context).textTheme.headlineSmall,

@@ -1,3 +1,5 @@
+import '../../utils/edit_guard.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,6 +54,8 @@ Future<void> openBrush(
   DateTime day,
   bool vertical,
   ValueChanged<bool> change,
+  bool highContrast,
+  ValueChanged<bool> contrast,
 ) async {
   final owner = noteBinOwner();
   final shifts = ref.read(visibleShiftsProvider)[day] ?? <CuadranteDay>[];
@@ -84,6 +88,11 @@ Future<void> openBrush(
                   n.systemCalendarEventId == null)
                 option('Mover ${n.title}', n, Icons.drive_file_move_outline),
             SwitchListTile(
+              title: const Text('Más contraste en meses contiguos'),
+              value: highContrast,
+              onChanged: (v) => Navigator.pop(ctx, 'contrast'),
+            ),
+            SwitchListTile(
               title: const Text('Deslizar en vertical'),
               value: vertical,
               onChanged: (v) => Navigator.pop(ctx, v),
@@ -95,6 +104,14 @@ Future<void> openBrush(
   );
   if (!context.mounted || choice == null || owner != noteBinOwner()) return;
   try {
+    if (choice == 'contrast') {
+      contrast(!highContrast);
+      await (await SharedPreferences.getInstance()).setBool(
+        'calendarContrast',
+        !highContrast,
+      );
+      return;
+    }
     if (choice is bool) {
       change(choice);
       await (await SharedPreferences.getInstance()).setBool(
@@ -148,10 +165,57 @@ Future<void> openBrush(
       template = choice;
     }
     if (!context.mounted) return;
+    final hidden = ref.read(localVisibilityProvider)?.hiddenLegacy;
+    final mapBefore = ref.read(cuadranteMapProvider);
+    final occupied = <DateTime>{};
+    final groups = <String>{'Turnos sueltos'};
+    for (final entry in mapBefore.entries) {
+      for (final shift in entry.value) {
+        final name = shift.cuadranteName;
+        if (hidden != null && name == hidden) continue;
+        occupied.add(civilDay(entry.key));
+        if (name != null && name.trim().isNotEmpty) {
+          groups.add(name);
+        }
+      }
+    }
+    groups.remove(hidden);
+    if (choice == 'paint' && template != null) {
+      if (groups.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Activa un cuadrante local para pintar'),
+          ),
+        );
+        return;
+      }
+      final target = groups.length == 1
+          ? groups.first
+          : await showModalBottomSheet<String>(
+              context: context,
+              builder: (ctx) => SafeArea(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    const ListTile(title: Text('Añadir a un cuadrante local')),
+                    for (final group in groups)
+                      ListTile(
+                        title: Text(group),
+                        onTap: () => Navigator.pop(ctx, group),
+                      ),
+                  ],
+                ),
+              ),
+            );
+      if (target == null || !context.mounted || owner != noteBinOwner()) return;
+      template.cuadranteName = target;
+    }
+
     final days = await Navigator.push<List<DateTime>>(
       context,
       MaterialPageRoute(
         builder: (_) => BrushGrid(
+          occupied: occupied,
           day: day,
           single: choice is Task,
           title: choice is Task
@@ -168,6 +232,12 @@ Future<void> openBrush(
     }
     late Future<void> Function() undo;
     if (choice is Task) {
+      if (ref
+              .read(localVisibilityProvider)
+              ?.showNote(choice.syncKey, choice.syncRevision) ==
+          false) {
+        return;
+      }
       final changes = await NotasDB.instance.editBatch([
         choice,
       ], replacement: movedNote(choice, days.single));
@@ -256,18 +326,50 @@ class BrushGrid extends StatefulWidget {
     required this.day,
     required this.title,
     required this.single,
+    this.occupied = const {},
   });
   final DateTime day;
   final String title;
   final bool single;
+  final Set<DateTime> occupied;
   @override
   State<BrushGrid> createState() => _BrushGridState();
 }
 
 class _BrushGridState extends State<BrushGrid> {
+  @override
+  void initState() {
+    super.initState();
+    calendarEditing(true);
+  }
+
+  @override
+  void dispose() {
+    calendarEditing(false);
+    super.dispose();
+  }
+
   late DateTime month = DateTime(widget.day.year, widget.day.month);
   final days = <DateTime>{};
   bool erase = false;
+  Offset? last;
+  final history = <Set<DateTime>>[], future = <Set<DateTime>>[];
+  void checkpoint() {
+    if (history.length == 30) {
+      history.removeAt(0);
+    }
+    history.add({...days});
+    future.clear();
+  }
+
+  void restore(List<Set<DateTime>> from, List<Set<DateTime>> to) =>
+      setState(() {
+        to.add({...days});
+        days
+          ..clear()
+          ..addAll(from.removeLast());
+      });
+
   @override
   Widget build(BuildContext context) {
     final first = civilDay(month, 1 - month.weekday);
@@ -294,6 +396,18 @@ class _BrushGridState extends State<BrushGrid> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
+        actions: [
+          IconButton(
+            tooltip: 'Deshacer selección',
+            onPressed: history.isEmpty ? null : () => restore(history, future),
+            icon: const Icon(Icons.undo),
+          ),
+          IconButton(
+            tooltip: 'Rehacer selección',
+            onPressed: future.isEmpty ? null : () => restore(future, history),
+            icon: const Icon(Icons.redo),
+          ),
+        ],
         leading: CloseButton(onPressed: () => Navigator.pop(context)),
       ),
       body: SafeArea(
@@ -305,6 +419,29 @@ class _BrushGridState extends State<BrushGrid> {
                   ? 'Toca o arrastra hasta el día de destino'
                   : 'Toca o desliza para marcar y desmarcar días',
             ),
+            if (!widget.single)
+              Wrap(
+                children: [
+                  for (final weeks in [2, 4, 8])
+                    TextButton(
+                      onPressed: days.isEmpty
+                          ? null
+                          : () => setState(() {
+                              checkpoint();
+                              final original = days.toList();
+                              for (final d in original) {
+                                for (var w = 1; w < weeks; w++) {
+                                  final next = civilDay(d, 7 * w);
+                                  if (!next.isAfter(calendarLast)) {
+                                    days.add(next);
+                                  }
+                                }
+                              }
+                            }),
+                      child: Text('Repetir ×$weeks semanas'),
+                    ),
+                ],
+              ),
             Row(
               children: [
                 IconButton(
@@ -332,6 +469,8 @@ class _BrushGridState extends State<BrushGrid> {
                   Expanded(child: Center(child: Text(name))),
               ],
             ),
+            if (widget.occupied.isNotEmpty)
+              const Text('Subrayado · ya hay un turno local visible'),
             LayoutBuilder(
               builder: (context, box) {
                 void hit(Offset p, bool start) {
@@ -351,11 +490,31 @@ class _BrushGridState extends State<BrushGrid> {
                   );
                 }
 
+                void trace(Offset p) {
+                  final previous = last;
+                  last = p;
+                  if (previous == null || widget.single) {
+                    hit(p, false);
+                    return;
+                  }
+                  final n =
+                      ((p - previous).distance /
+                              (box.maxWidth / 14).clamp(1, 24))
+                          .ceil();
+                  for (var i = 1; i <= n; i++) {
+                    hit(Offset.lerp(previous, p, i / n)!, false);
+                  }
+                }
+
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onPanDown: (e) => hit(e.localPosition, true),
-                  onPanStart: (e) => hit(e.localPosition, false),
-                  onPanUpdate: (e) => hit(e.localPosition, false),
+                  onPanDown: (e) {
+                    checkpoint();
+                    last = e.localPosition;
+                    hit(e.localPosition, true);
+                  },
+                  onPanStart: (e) => trace(e.localPosition),
+                  onPanUpdate: (e) => trace(e.localPosition),
                   child: GridView.count(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -369,8 +528,15 @@ class _BrushGridState extends State<BrushGrid> {
                             return Semantics(
                               button: true,
                               selected: days.contains(d),
-                              label: DateFormat.yMd('es').format(d),
-                              onTap: () => mark(d, true),
+                              label:
+                                  DateFormat.yMd('es').format(d) +
+                                  (widget.occupied.contains(d)
+                                      ? ' con turno'
+                                      : ''),
+                              onTap: () {
+                                checkpoint();
+                                mark(d, true);
+                              },
                               child: Container(
                                 margin: const EdgeInsets.all(2),
                                 alignment: Alignment.center,
@@ -386,6 +552,9 @@ class _BrushGridState extends State<BrushGrid> {
                                 child: Text(
                                   '${d.day}',
                                   style: TextStyle(
+                                    decoration: widget.occupied.contains(d)
+                                        ? TextDecoration.underline
+                                        : null,
                                     color: days.contains(d)
                                         ? colors.onPrimaryContainer
                                         : d.month == month.month
@@ -402,8 +571,10 @@ class _BrushGridState extends State<BrushGrid> {
                 );
               },
             ),
+            if (days.length > 180)
+              const Text('Selecciona como máximo 180 fechas por lote.'),
             FilledButton(
-              onPressed: days.isEmpty
+              onPressed: days.isEmpty || days.length > 180
                   ? null
                   : () => Navigator.pop(context, days.toList()..sort()),
               child: Text(
