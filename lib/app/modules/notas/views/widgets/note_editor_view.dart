@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/editor_guard.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -277,170 +278,182 @@ class _Editor extends State<NoteEditorView> {
       );
     }
 
-    return PopScope(
-      canPop: !dirty && !saving,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !saving) close();
-      },
-      child: Scaffold(
-        backgroundColor: bg,
-        appBar: AppBar(
+    return EditorGuard(
+      dirty: false,
+      child: PopScope(
+        canPop: !dirty && !saving,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !saving) close();
+        },
+        child: Scaffold(
           backgroundColor: bg,
-          scrolledUnderElevation: 0,
-          centerTitle: true,
-          leading: IconButton(
-            tooltip: 'Cerrar',
-            icon: const Icon(Icons.close),
-            onPressed: saving ? null : close,
-          ),
-          title: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              widget.onHelp == null ? 'Editar nota' : 'Añadir nota',
-              style: CalendarSurfaces.title(ink),
+          appBar: AppBar(
+            backgroundColor: bg,
+            scrolledUnderElevation: 0,
+            centerTitle: true,
+            leading: IconButton(
+              tooltip: 'Cerrar',
+              icon: const Icon(Icons.close),
+              onPressed: saving ? null : close,
             ),
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Guardar nota',
-              onPressed: saving ? null : submit,
-              icon: saving
-                  ? const SizedBox.square(
-                      dimension: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(Icons.check_circle_rounded, color: accent, size: 30),
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                widget.onHelp == null ? 'Editar nota' : 'Añadir nota',
+                style: CalendarSurfaces.title(ink),
+              ),
             ),
-          ],
-        ),
-        body: AbsorbPointer(
-          absorbing: saving,
-          child: NoteBody(
-            children: [
-              CalendarCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    KeyedSubtree(
-                      key: keys?.keyButton13,
-                      child: field(fields.title, 'Título'),
-                    ),
-                    line,
-                    Column(
-                      key: keys?.keyButton17,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        field(fields.notes, 'Observaciones', lines: 8),
-                        line,
-                        field(fields.site, 'Ubicación', place: true, lines: 2),
-                        line,
-                        Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: CategoryChipsSelector(
-                            selected: draft.categorias,
+            actions: [
+              IconButton(
+                tooltip: 'Guardar nota',
+                onPressed: saving ? null : submit,
+                icon: saving
+                    ? const SizedBox.square(
+                        dimension: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(Icons.check_circle_rounded, color: accent, size: 30),
+              ),
+            ],
+          ),
+          body: AbsorbPointer(
+            absorbing: saving,
+            child: NoteBody(
+              children: [
+                CalendarCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      KeyedSubtree(
+                        key: keys?.keyButton13,
+                        child: field(fields.title, 'Título'),
+                      ),
+                      line,
+                      Column(
+                        key: keys?.keyButton17,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          field(fields.notes, 'Observaciones', lines: 8),
+                          line,
+                          field(
+                            fields.site,
+                            'Ubicación',
+                            place: true,
+                            lines: 2,
+                          ),
+                          line,
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: CategoryChipsSelector(
+                              selected: draft.categorias,
+                              onChanged: (v) {
+                                fields.setCategorias(v);
+                                changed();
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                CalendarCard(
+                  child: Column(
+                    key: keys?.keyButton14,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [timeRow(true), line, timeRow(false)],
+                  ),
+                ),
+                CalendarCard(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        key: keys?.keyButton15,
+                        leading: const CalendarMark(
+                          Icons.notifications_outlined,
+                        ),
+                        title: const Text('Recordatorio'),
+                        subtitle: Text(
+                          kIsWeb
+                              ? 'En la PWA, programa los avisos desde el Planificador.'
+                              : draft.alarmaCreada
+                              ? '${draft.alarmTime.formatDateYMD} · ${draft.alarmTime.formatDateTime24H}'
+                              : 'Sin recordatorio',
+                        ),
+                        trailing: kIsWeb
+                            ? null
+                            : const Icon(Icons.chevron_right),
+                        onTap: kIsWeb ? null : reminder,
+                      ),
+                      line,
+                      ListTile(
+                        leading: const CalendarMark(Icons.repeat),
+                        title: const Text('Repetir'),
+                        subtitle: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            isExpanded: true,
+                            value: draft.recurrence,
+                            items: [
+                              if (!RecurrenceService.options.containsKey(
+                                draft.recurrence,
+                              ))
+                                DropdownMenuItem(
+                                  value: draft.recurrence,
+                                  child: const Text(
+                                    'Repetición personalizada',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              for (final entry
+                                  in RecurrenceService.options.entries)
+                                DropdownMenuItem(
+                                  value: entry.key,
+                                  child: Text(
+                                    entry.value,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
                             onChanged: (v) {
-                              fields.setCategorias(v);
-                              changed();
+                              if (v != null) {
+                                fields.setRecurrence(v);
+                                changed();
+                              }
                             },
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              CalendarCard(
-                child: Column(
-                  key: keys?.keyButton14,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [timeRow(true), line, timeRow(false)],
-                ),
-              ),
-              CalendarCard(
-                child: Column(
-                  children: [
-                    ListTile(
-                      key: keys?.keyButton15,
-                      leading: const CalendarMark(Icons.notifications_outlined),
-                      title: const Text('Recordatorio'),
-                      subtitle: Text(
-                        kIsWeb
-                            ? 'En la PWA, programa los avisos desde el Planificador.'
-                            : draft.alarmaCreada
-                            ? '${draft.alarmTime.formatDateYMD} · ${draft.alarmTime.formatDateTime24H}'
-                            : 'Sin recordatorio',
                       ),
-                      trailing: kIsWeb ? null : const Icon(Icons.chevron_right),
-                      onTap: kIsWeb ? null : reminder,
-                    ),
-                    line,
-                    ListTile(
-                      leading: const CalendarMark(Icons.repeat),
-                      title: const Text('Repetir'),
-                      subtitle: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          isExpanded: true,
-                          value: draft.recurrence,
-                          items: [
-                            if (!RecurrenceService.options.containsKey(
-                              draft.recurrence,
-                            ))
-                              DropdownMenuItem(
-                                value: draft.recurrence,
-                                child: const Text(
-                                  'Repetición personalizada',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            for (final entry
-                                in RecurrenceService.options.entries)
-                              DropdownMenuItem(
-                                value: entry.key,
-                                child: Text(
-                                  entry.value,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) {
-                              fields.setRecurrence(v);
-                              changed();
-                            }
-                          },
+                      line,
+                      SwitchListTile(
+                        key: keys?.keyButton16,
+                        secondary: CalendarMark(
+                          draft.isImportant
+                              ? Icons.flag_rounded
+                              : Icons.flag_outlined,
+                          color: draft.isImportant ? Colors.deepOrange : null,
                         ),
+                        title: const Text('Importante'),
+                        value: draft.isImportant,
+                        onChanged: (_) {
+                          fields.toggleImportant();
+                          changed();
+                        },
                       ),
-                    ),
-                    line,
-                    SwitchListTile(
-                      key: keys?.keyButton16,
-                      secondary: CalendarMark(
-                        draft.isImportant
-                            ? Icons.flag_rounded
-                            : Icons.flag_outlined,
-                        color: draft.isImportant ? Colors.deepOrange : null,
-                      ),
-                      title: const Text('Importante'),
-                      value: draft.isImportant,
-                      onChanged: (_) {
-                        fields.toggleImportant();
-                        changed();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              if (widget.onHelp != null)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    key: keys?.keyNotasAyuda,
-                    onPressed: widget.onHelp,
-                    icon: const Icon(Icons.help_outline),
-                    label: const Text('Ayuda'),
+                    ],
                   ),
                 ),
-            ],
+                if (widget.onHelp != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: keys?.keyNotasAyuda,
+                      onPressed: widget.onHelp,
+                      icon: const Icon(Icons.help_outline),
+                      label: const Text('Ayuda'),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

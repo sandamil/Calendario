@@ -57,6 +57,26 @@
     @media (min-width: 540px), (orientation: landscape) and (max-height: 500px) {
       #calendar { min-height: 800px; max-height: 960px; }
     }
+    :root[data-editing] #calendar-update {display:none}
+    #calendar-update {
+      position:fixed; z-index:2147483647; bottom:calc(12px + var(--bottom));
+      left:50%; transform:translateX(-50%); width:min(88vw,400px);
+      box-sizing:border-box; background:#202126; color:white; padding:14px;
+      border-radius:17px; box-shadow:0 4px 18px #0005;
+      font:16px system-ui; text-align:center; --action:#99c2ff; --ink:#111215;
+    }
+    :root[data-theme="light"] #calendar-update {
+      background:white; color:#191a1e; --action:#205fae; --ink:white;
+    }
+    #calendar-update button {
+      margin:8px 4px 0; padding:0 14px; min-height:48px; background:var(--action);
+      color:var(--ink); border:none; border-radius:24px; font:inherit;
+    }
+    #calendar-update button:first-of-type { background:transparent; color:var(--action) }
+    @media (prefers-reduced-motion:no-preference) {
+      #calendar-update {animation:notice .17s ease-out}
+      @keyframes notice {from {opacity:0; transform:translate(-50%,9px)}}
+    }
   </style>
 </head>
 <body>

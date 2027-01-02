@@ -1,3 +1,4 @@
+import 'conflict_review.dart';
 import '../../../../config/theme/calendar_surfaces.dart';
 import '../../../components/calendar_cards.dart';
 import 'password_reset.dart';
@@ -23,7 +24,6 @@ import '../../../data/local/calendar_database.dart';
 import '../../../controllers/ads_service.dart';
 import '../services/account_access_gate.dart';
 import '../services/supabase_sync_service.dart';
-import '../services/sync_merge_engine.dart';
 
 class SyncView extends StatefulWidget {
   const SyncView({
@@ -335,36 +335,17 @@ class _SyncViewState extends State<SyncView> {
     await _run(() async {
       var result = await _service!.sync(forcePull: true);
       if (result.conflicts.isNotEmpty && mounted) {
-        final choices = <String, SyncConflictResolution>{};
-        for (final key in result.conflicts) {
-          if (!mounted) return;
-          final value = await showDialog<SyncConflictResolution>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Cambios simultáneos'),
-              scrollable: true,
-              content: Text(result.details[key] ?? 'Revisar este cambio'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Decidir más tarde'),
-                ),
-                TextButton(
-                  onPressed: () =>
-                      Navigator.pop(ctx, SyncConflictResolution.keepThisDevice),
-                  child: const Text('Conservar este móvil'),
-                ),
-                FilledButton(
-                  onPressed: () =>
-                      Navigator.pop(ctx, SyncConflictResolution.useSharedCopy),
-                  child: const Text('Usar el compartido'),
-                ),
-              ],
+        final choices = await Navigator.push<ConflictChoices>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ConflictReview(
+              ids: result.conflicts.toList(),
+              details: result.details,
             ),
-          );
-          if (value != null) choices[key] = value;
-        }
-        if (choices.isNotEmpty) {
+          ),
+        );
+        if (!mounted) return;
+        if (choices != null && choices.isNotEmpty) {
           result = await _service!.sync(forcePull: true, choices: choices);
         }
       }

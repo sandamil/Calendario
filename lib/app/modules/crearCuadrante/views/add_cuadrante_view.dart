@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/editor_guard.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -365,234 +366,244 @@ class _Editor extends ConsumerState<AddCuadranteView> {
       s.inicialDate.month,
       s.inicialDate.day + offset,
     );
-    return PopScope(
-      canPop: !saving && !dirty,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) close();
-      },
-      child: Scaffold(
-        backgroundColor: CalendarSurfaces.background(dark),
-        appBar: AppBar(
+    return EditorGuard(
+      dirty: false,
+      child: PopScope(
+        canPop: !saving && !dirty,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) close();
+        },
+        child: Scaffold(
           backgroundColor: CalendarSurfaces.background(dark),
-          centerTitle: true,
-          titleSpacing: 0,
-          leading: IconButton(
-            tooltip: 'Cerrar',
-            onPressed: saving ? null : close,
-            icon: Icon(Icons.close_rounded, color: ink),
-          ),
-          title: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              editing ? 'Editar cuadrante' : 'Crear cuadrante',
-              style: CalendarSurfaces.title(ink),
+          appBar: AppBar(
+            backgroundColor: CalendarSurfaces.background(dark),
+            centerTitle: true,
+            titleSpacing: 0,
+            leading: IconButton(
+              tooltip: 'Cerrar',
+              onPressed: saving ? null : close,
+              icon: Icon(Icons.close_rounded, color: ink),
             ),
-          ),
-          actions: [
-            IconButton(
-              key: keys.keyButton5,
-              tooltip: copy ? 'Guardar copia' : 'Guardar cuadrante',
-              onPressed: saving ? null : save,
-              icon: saving
-                  ? const SizedBox.square(
-                      dimension: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(Icons.check_circle_rounded, color: accent, size: 30),
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                editing ? 'Editar cuadrante' : 'Crear cuadrante',
+                style: CalendarSurfaces.title(ink),
+              ),
             ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 580),
-              child: AbsorbPointer(
-                absorbing: saving,
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      card([
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 3,
-                          ),
-                          child: TextField(
-                            controller: name,
-                            onChanged: notifier.setCuadranteName,
-                            textCapitalization: TextCapitalization.sentences,
-                            style: TextStyle(
-                              color: ink,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: 'Nombre del cuadrante',
-                              labelStyle: TextStyle(color: muted),
-                              floatingLabelStyle: TextStyle(color: accent),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 11,
-                              ),
-                            ),
-                          ),
-                        ),
-                        line,
-                        dateField(true),
-                        line,
-                        dateField(false),
-                      ]),
-                      if (count < 1 ||
-                          count > RotationEngine.maxGeneratedDays ||
-                          copy ||
-                          notifier.copyOnly)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(5, 8, 5, 0),
-                          child: Text(
-                            count < 1
-                                ? 'El fin es anterior al inicio.'
-                                : count > RotationEngine.maxGeneratedDays
-                                ? 'El periodo supera los 3660 días.'
-                                : notifier.copyOnly
-                                ? 'Hay turnos sueltos, huecos o fechas repetidas. Para generar una rotación diaria elige un nombre nuevo. Se conservará el original.'
-                                : 'Se guardará una copia con el nuevo nombre.',
-                            style: TextStyle(color: ink, fontSize: 13),
-                          ),
-                        ),
-                      header(
-                        'Rotación',
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'Deshacer',
-                              onPressed: undo.isEmpty
-                                  ? null
-                                  : () => restore(undo, redo),
-                              icon: const Icon(Icons.undo_rounded),
-                              color: accent,
-                            ),
-                            IconButton(
-                              tooltip: 'Rehacer',
-                              onPressed: redo.isEmpty
-                                  ? null
-                                  : () => restore(redo, undo),
-                              icon: const Icon(Icons.redo_rounded),
-                              color: accent,
-                            ),
-                            IconButton(
-                              key: keys.keyButton4,
-                              tooltip: types.isEmpty
-                                  ? 'Crear tipo de turno'
-                                  : 'Añadir turno',
-                              onPressed: picker,
-                              icon: Icon(
-                                Icons.add_circle_outline_rounded,
-                                color: accent,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      card([
-                        if (types.isNotEmpty)
+            actions: [
+              IconButton(
+                key: keys.keyButton5,
+                tooltip: copy ? 'Guardar copia' : 'Guardar cuadrante',
+                onPressed: saving ? null : save,
+                icon: saving
+                    ? const SizedBox.square(
+                        dimension: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(Icons.check_circle_rounded, color: accent, size: 30),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 580),
+                child: AbsorbPointer(
+                  absorbing: saving,
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        card([
                           Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final t in types)
-                                  Tooltip(
-                                    message:
-                                        t.description ?? t.title ?? 'Turno',
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(10),
-                                      onTap: () => add(t),
-                                      child: _Token(t, size: 39),
-                                    ),
-                                  ),
-                              ],
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 3,
                             ),
-                          )
-                        else
-                          TextButton.icon(
-                            onPressed: picker,
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text('Crear tipo de turno'),
+                            child: TextField(
+                              controller: name,
+                              onChanged: notifier.setCuadranteName,
+                              textCapitalization: TextCapitalization.sentences,
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Nombre del cuadrante',
+                                labelStyle: TextStyle(color: muted),
+                                floatingLabelStyle: TextStyle(color: accent),
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 11,
+                                ),
+                              ),
+                            ),
                           ),
-                        line,
-                        _cycle(keys.keyButton3, steps, ink, muted, motion),
-                      ]),
-                      if (days > 0 && count > 0) ...[
+                          line,
+                          dateField(true),
+                          line,
+                          dateField(false),
+                        ]),
+                        if (count < 1 ||
+                            count > RotationEngine.maxGeneratedDays ||
+                            copy ||
+                            notifier.copyOnly)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(5, 8, 5, 0),
+                            child: Text(
+                              count < 1
+                                  ? 'El fin es anterior al inicio.'
+                                  : count > RotationEngine.maxGeneratedDays
+                                  ? 'El periodo supera los 3660 días.'
+                                  : notifier.copyOnly
+                                  ? 'Hay turnos sueltos, huecos o fechas repetidas. Para generar una rotación diaria elige un nombre nuevo. Se conservará el original.'
+                                  : 'Se guardará una copia con el nuevo nombre.',
+                              style: TextStyle(color: ink, fontSize: 13),
+                            ),
+                          ),
                         header(
-                          'Vista previa',
+                          'Rotación',
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                tooltip: 'Semana anterior',
-                                onPressed: offset == 0
+                                tooltip: 'Deshacer',
+                                onPressed: undo.isEmpty
                                     ? null
-                                    : () => setState(() => week = offset - 7),
-                                icon: const Icon(Icons.chevron_left_rounded),
+                                    : () => restore(undo, redo),
+                                icon: const Icon(Icons.undo_rounded),
                                 color: accent,
                               ),
                               IconButton(
-                                tooltip: 'Semana siguiente',
-                                onPressed: offset + 7 >= count
+                                tooltip: 'Rehacer',
+                                onPressed: redo.isEmpty
                                     ? null
-                                    : () => setState(() => week = offset + 7),
-                                icon: const Icon(Icons.chevron_right_rounded),
+                                    : () => restore(redo, undo),
+                                icon: const Icon(Icons.redo_rounded),
                                 color: accent,
+                              ),
+                              IconButton(
+                                key: keys.keyButton4,
+                                tooltip: types.isEmpty
+                                    ? 'Crear tipo de turno'
+                                    : 'Añadir turno',
+                                onPressed: picker,
+                                icon: Icon(
+                                  Icons.add_circle_outline_rounded,
+                                  color: accent,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         card([
-                          _preview(first, steps, count, offset, muted, motion),
+                          if (types.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final t in types)
+                                    Tooltip(
+                                      message:
+                                          t.description ?? t.title ?? 'Turno',
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(10),
+                                        onTap: () => add(t),
+                                        child: _Token(t, size: 39),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            )
+                          else
+                            TextButton.icon(
+                              onPressed: picker,
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('Crear tipo de turno'),
+                            ),
+                          line,
+                          _cycle(keys.keyButton3, steps, ink, muted, motion),
                         ]),
-                      ],
-                      const SizedBox(height: 14),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          TextButton.icon(
-                            onPressed: () => openRoster(context),
-                            icon: Icon(
-                              Icons.document_scanner_outlined,
-                              color: accent,
-                              size: 19,
-                            ),
-                            label: Text(
-                              'Reconocer',
-                              style: TextStyle(color: accent),
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: tutorial,
-                            icon: Icon(
-                              Icons.help_outline_rounded,
-                              color: accent,
-                              size: 19,
-                            ),
-                            label: Text(
-                              'Ayuda',
-                              style: TextStyle(color: accent),
+                        if (days > 0 && count > 0) ...[
+                          header(
+                            'Vista previa',
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Semana anterior',
+                                  onPressed: offset == 0
+                                      ? null
+                                      : () => setState(() => week = offset - 7),
+                                  icon: const Icon(Icons.chevron_left_rounded),
+                                  color: accent,
+                                ),
+                                IconButton(
+                                  tooltip: 'Semana siguiente',
+                                  onPressed: offset + 7 >= count
+                                      ? null
+                                      : () => setState(() => week = offset + 7),
+                                  icon: const Icon(Icons.chevron_right_rounded),
+                                  color: accent,
+                                ),
+                              ],
                             ),
                           ),
+                          card([
+                            _preview(
+                              first,
+                              steps,
+                              count,
+                              offset,
+                              muted,
+                              motion,
+                            ),
+                          ]),
                         ],
-                      ),
-                    ],
+                        const SizedBox(height: 14),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => openRoster(context),
+                              icon: Icon(
+                                Icons.document_scanner_outlined,
+                                color: accent,
+                                size: 19,
+                              ),
+                              label: Text(
+                                'Reconocer',
+                                style: TextStyle(color: accent),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: tutorial,
+                              icon: Icon(
+                                Icons.help_outline_rounded,
+                                color: accent,
+                                size: 19,
+                              ),
+                              label: Text(
+                                'Ayuda',
+                                style: TextStyle(color: accent),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

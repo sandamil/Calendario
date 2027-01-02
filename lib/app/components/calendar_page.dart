@@ -57,8 +57,37 @@ class CalendarPage extends StatelessWidget {
           scrolledUnderElevation: 0,
           elevation: 0,
           centerTitle: true,
-          titleTextStyle: CalendarSurfaces.title(ink),
+          titleTextStyle: CalendarSurfaces.title(ink)
+              .copyWith(fontFamily: 'Roboto'),
           actionsIconTheme: IconThemeData(color: accent),
+        ),
+        iconTheme: theme.iconTheme.copyWith(color: accent),
+        chipTheme: ChipThemeData(
+          backgroundColor: bg,
+          selectedColor: accent.withValues(alpha: .18),
+          secondarySelectedColor: accent.withValues(alpha: .18),
+          checkmarkColor: accent,
+          showCheckmark: true,
+          labelStyle: TextStyle(fontFamily: 'Roboto', fontSize: 14, color: ink),
+          secondaryLabelStyle: TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: accent,
+          ),
+          side: BorderSide(color: ink.withValues(alpha: .16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+        ),
+        switchTheme: SwitchThemeData(
+          trackColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) &&
+                    !states.contains(WidgetState.disabled)
+                ? accent
+                : null,
+          ),
         ),
         cardTheme: CardThemeData(
           color: panel,
@@ -69,7 +98,10 @@ class CalendarPage extends StatelessWidget {
         ),
         listTileTheme: theme.listTileTheme.copyWith(
           iconColor: accent,
-          titleTextStyle: CalendarSurfaces.title(ink, 15),
+          titleTextStyle: CalendarSurfaces.title(
+            ink,
+            15,
+          ).copyWith(fontFamily: 'Roboto'),
           subtitleTextStyle: TextStyle(
             color: theme.colorScheme.onSurfaceVariant,
             fontSize: 13,

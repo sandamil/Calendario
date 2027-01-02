@@ -207,6 +207,16 @@ void main() {
             isNotNull,
           );
         }
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Cerrar'));
+        await tester.pumpAndSettle();
+        expect(find.text('¿Descartar los cambios?'), findsOneWidget);
+        await tester.tap(find.text('Seguir editando'));
+        await tester.pumpAndSettle();
+        expect(writes, isEmpty);
+        if (note) {
+          expect(find.text('Texto pendiente'), findsOneWidget);
+        }
         await tester.tap(find.text('Agenda del dispositivo').first);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Casa').last);

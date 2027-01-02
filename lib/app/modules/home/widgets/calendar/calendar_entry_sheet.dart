@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:calendario2/app/components/editor_guard.dart';
 import 'package:calendario2/app/components/calendar_page.dart';
-
-import '../../utils/edit_guard.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,18 +62,7 @@ class CalendarEntrySheet extends ConsumerStatefulWidget {
 }
 
 class _EntryState extends ConsumerState<CalendarEntrySheet> {
-  @override
-  void initState() {
-    super.initState();
-    calendarEditing(true);
-  }
-
-  @override
-  void dispose() {
-    calendarEditing(false);
-    super.dispose();
-  }
-
+  AddNotaState? initialNote;
   String? destination, owner, error;
   final keyForSave = eventKey();
   TurnoType? shift;
@@ -211,7 +202,31 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
     if (online) {
       container.invalidate(cloudMonthProvider);
     }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && !queued) {
+      HapticFeedback.selectionClick();
+    }
     Navigator.of(context).pop();
+    if (!online) {
+      messenger?.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: CalendarEntrance(
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle_outline,
+                  color: Colors.greenAccent,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(widget.note ? 'Nota guardada' : 'Turno guardado'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (online) {
       messenger?.showSnackBar(
         SnackBar(
@@ -355,13 +370,37 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
 
     final ready = !busy && !missing && (widget.note || shift != null);
 
-    return PopScope(
-      canPop: !busy,
-      onPopInvokedWithResult: (popped, result) {
-        if (popped && widget.note && mounted) {
-          ref.read(addNotaProvider.notifier).resetForm();
-        }
-      },
+    final form = widget.note ? ref.watch(addNotaProvider.notifier) : null;
+    final fields = [
+      if (form != null) ...[form.title, form.notes, form.site],
+    ];
+    final note = widget.note ? ref.watch(addNotaProvider) : null;
+    final before = initialNote;
+    final edited =
+        note != null &&
+        before != null &&
+        (note.startTime != before.startTime ||
+            note.endTime != before.endTime ||
+            note.isImportant != before.isImportant ||
+            note.alarmaCreada != before.alarmaCreada ||
+            note.alarmTime != before.alarmTime ||
+            note.notificationMode != before.notificationMode ||
+            note.recurrence != before.recurrence ||
+            note.categorias.isNotEmpty ||
+            note.latitude != before.latitude ||
+            note.longitude != before.longitude);
+    return ListenableBuilder(
+      listenable: Listenable.merge(fields),
+      builder: (_, child) => EditorGuard(
+        busy: busy,
+        dirty: shift != null || edited || fields.any((c) => c.text.isNotEmpty),
+        onClosed: () {
+          if (mounted && widget.note) {
+            ref.read(addNotaProvider.notifier).resetForm();
+          }
+        },
+        child: child!,
+      ),
       child: Material(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -383,7 +422,9 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
                     children: [
                       IconButton(
                         tooltip: 'Cerrar',
-                        onPressed: busy ? null : () => Navigator.pop(context),
+                        onPressed: busy
+                            ? null
+                            : () => Navigator.maybePop(context),
                         icon: const Icon(Icons.close),
                       ),
                       Expanded(
@@ -426,32 +467,33 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
                     child: SingleChildScrollView(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      child: CalendarEntrance(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _destinationField(context, spaces, state),
-                            if (widget.note)
-                              CalendarAddNoteSheet(
-                                selectedDate: widget.day,
-                                online: online,
-                              )
-                            else
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                ),
-                                child: AddTurnostoCalendar(
-                                  selected: shift,
-                                  onSelected: (t) => setState(() {
-                                    shift = t;
-                                    error = null;
-                                  }),
-                                ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _destinationField(context, spaces, state),
+                          if (widget.note)
+                            CalendarAddNoteSheet(
+                              onReady: () {
+                                initialNote = ref.read(addNotaProvider);
+                              },
+                              selectedDate: widget.day,
+                              online: online,
+                            )
+                          else
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
                               ),
-                            const AdBannerSlot(),
-                          ],
-                        ),
+                              child: AddTurnostoCalendar(
+                                selected: shift,
+                                onSelected: (t) => setState(() {
+                                  shift = t;
+                                  error = null;
+                                }),
+                              ),
+                            ),
+                          const AdBannerSlot(),
+                        ],
                       ),
                     ),
                   ),

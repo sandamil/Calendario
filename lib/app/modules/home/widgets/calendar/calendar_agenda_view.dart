@@ -97,6 +97,8 @@ class CalendarAgendaView extends ConsumerWidget {
     DateTime selectedDate,
   ) async {
     final edited = await showModalBottomSheet<CuadranteDay>(
+      enableDrag: false,
+      showDragHandle: false,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

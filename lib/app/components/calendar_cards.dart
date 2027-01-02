@@ -76,3 +76,60 @@ class CalendarMark extends StatelessWidget {
     );
   }
 }
+
+/// El hijo conserva el foco, la semántica y el gesto de activación.
+class CalendarPress extends StatefulWidget {
+  const CalendarPress({super.key, required this.child});
+  final Widget child;
+  @override
+  State<CalendarPress> createState() => _Press();
+}
+
+class _Press extends State<CalendarPress> {
+  bool pressed = false;
+  void reset() {
+    if (pressed) setState(() => pressed = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = CalendarSurfaces.motion(context);
+    if (motion == Duration.zero) return widget.child;
+    return Listener(
+      onPointerDown: (_) => setState(() => pressed = true),
+      onPointerUp: (_) => reset(),
+      onPointerCancel: (_) => reset(),
+      onPointerMove: (event) {
+        if (event.delta.distance > 3) reset();
+      },
+      child: AnimatedScale(
+        scale: pressed ? 0.98 : 1,
+        duration: pressed ? const Duration(milliseconds: 80) : motion,
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class CalendarLoading extends StatelessWidget {
+  const CalendarLoading(this.label, {super.key});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: CalendarCard(
+        child: ListTile(
+          leading: MediaQuery.disableAnimationsOf(context)
+              ? const Icon(Icons.hourglass_empty)
+              : const SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+          title: Semantics(liveRegion: true, child: Text(label)),
+        ),
+      ),
+    ),
+  );
+}

@@ -50,17 +50,20 @@ class AjustesView extends ConsumerWidget {
       VoidCallback open, {
       String? detail,
       bool external = false,
-    }) => ListTile(
-      leading: CalendarMark(icon),
-      title: Text(tr(name)),
-      subtitle: detail == null ? null : Text(detail),
-      trailing: Icon(
-        external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded,
-        size: 20,
-        color: ink.withValues(alpha: .5),
+    }) => CalendarPress(
+      child: ListTile(
+        leading: CalendarMark(icon),
+        title: Text(tr(name)),
+        subtitle: detail == null ? null : Text(detail),
+        trailing: Icon(
+          external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded,
+          size: 20,
+          color: ink.withValues(alpha: .5),
+        ),
+        onTap: open,
       ),
-      onTap: open,
     );
+    int sectionIndex = 0;
     Widget section(String name, List<Widget> items) {
       final group = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,7 +89,8 @@ class AjustesView extends ConsumerWidget {
       );
       if (motion == Duration.zero) return group;
       return TweenAnimationBuilder<double>(
-        duration: motion,
+        duration:
+            motion + Duration(milliseconds: 25 * (sectionIndex++).clamp(0, 4)),
         curve: Curves.easeOutCubic,
         tween: Tween(begin: 0, end: 1),
         builder: (_, v, child) => Transform.translate(

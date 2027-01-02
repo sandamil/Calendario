@@ -14,9 +14,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 class CalendarAddNoteSheet extends ConsumerStatefulWidget {
   const CalendarAddNoteSheet({
     required this.selectedDate,
+    this.onReady,
     required this.online,
     super.key,
   });
+  final VoidCallback? onReady;
   final DateTime selectedDate;
   final bool online;
   @override
@@ -33,6 +35,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
       final notifier = ref.read(addNotaProvider.notifier);
       notifier.resetForm();
       notifier.setInitialDate(widget.selectedDate);
+      widget.onReady?.call();
     });
   }
 

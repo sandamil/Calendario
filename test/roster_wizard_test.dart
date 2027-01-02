@@ -88,6 +88,16 @@ void main() {
     final bytes = img.encodeJpg(img.Image(width: 400, height: 200));
     await tester.pumpWidget(MaterialApp(home: CropRoster(bytes)));
     await tester.pumpAndSettle();
+    final right = find.byIcon(Icons.adjust).at(1);
+    final start = tester.getCenter(right);
+    await tester.tap(right);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mover izquierda un píxel'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(right).dx, lessThan(start.dx));
+    await tester.tap(find.byTooltip('Mover derecha un píxel'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(right), start);
     for (var turn = 0; turn < 2; turn++) {
       for (var i = 0; i < 4; i++) {
         final handle = find.byIcon(Icons.adjust).at(i);

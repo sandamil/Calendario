@@ -337,83 +337,94 @@ class _Wizard extends ConsumerState<RosterWizard> {
       }
       check();
       if (!mounted) return;
-      final corners =
-          await Navigator.push<(Uint8List, List<Offset>, int, bool)>(
-            context,
-            MaterialPageRoute(builder: (_) => CropRoster(photo)),
-          );
-      if (corners == null) return;
-      final raw = await compute(rectifyPhoto, (
-        corners.$1,
-        corners.$2,
-        corners.$3,
-        false,
-      ));
-      final prepared = await compute(grid.prepareGrid, raw);
-      check();
-      original = prepared.$1;
-      final mode = await choose('Cómo leer la foto', [
-        'Tabla automática con cabecera',
-        'Ajustar cuadrícula y elegir una fila',
-        'Leer sin enderezar',
-      ]);
-      if (mode == null) return;
-      if (mode == 2) original = raw;
-      if (mode == 1) {
-        if (!mounted) return;
-        final result = await Navigator.push<(grid.Layout, bool)>(
-          context,
-          MaterialPageRoute(
-            builder: (_) => grid.GridReview(prepared.$1, layout ?? prepared.$2),
-          ),
-        );
-        if (result == null) return;
-        final g = result.$1;
-        final tiles = await compute(grid.extractRow, (prepared.$1, g));
-        List<String> cells = tiles.$2;
-        final review = <int>{};
-        if (!result.$2) {
-          final image = corners.$4
-              ? await compute(grid.enhance, tiles.$1)
-              : tiles.$1;
-          if (mounted) setState(() => reading = true);
-          try {
-            final data = jsonDecode(
-              await tableData(
-                image,
-                false,
-                tiles: g['days']!,
-              ).timeout(const Duration(seconds: 100)),
-            ) as List;
-            cells = grid.readTiles(data.single as List, g['days']!);
-            for (final w in (data.single as List).whereType<List>()) {
-              if (w.length > 4 && w[0] != '?' && (w[4] as num) < 75) {
-                review.add((w[1] as num) ~/ 96);
-              }
-            }
-          } finally {
-            if (mounted) setState(() => reading = false);
-          }
-        }
+      (List<Offset>, int, bool)? previous;
+      while (true) {
         check();
-        final month = codes.isEmpty ? first : civilDay(first, codes.length);
-        final suggested = DateTime(month.year, month.month, g['first']!);
-        final start = await date(
-          calendarDay(suggested.month == month.month ? suggested : month),
-        );
-        if (start == null) return;
-        if (await acceptRow(start, cells)) {
-          layout = g;
-          reference = prepared.$1;
-          lowConfidence = {
-            ...lowConfidence,
-            for (final i in review) codes.length - cells.length + i,
-          };
-          preferredRow = g['row'];
+        if (!mounted) return;
+        final corners =
+            await Navigator.push<(Uint8List, List<Offset>, int, bool)>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CropRoster(photo, previous: previous),
+              ),
+            );
+        if (corners == null) return;
+        previous = (List.of(corners.$2), corners.$3, corners.$4);
+        final raw = await compute(rectifyPhoto, (
+          corners.$1,
+          corners.$2,
+          corners.$3,
+          false,
+        ));
+        final prepared = await compute(grid.prepareGrid, raw);
+        check();
+        original = prepared.$1;
+        final mode = await choose('Cómo leer la foto', [
+          'Tabla automática con cabecera',
+          'Ajustar cuadrícula y elegir una fila',
+          'Leer sin enderezar',
+        ]);
+        if (mode == null) continue;
+        if (mode == 2) original = raw;
+        if (mode == 1) {
+          if (!mounted) return;
+          final result = await Navigator.push<(grid.Layout, bool)>(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  grid.GridReview(prepared.$1, layout ?? prepared.$2),
+            ),
+          );
+          if (result == null) continue;
+          final g = result.$1;
+          final tiles = await compute(grid.extractRow, (prepared.$1, g));
+          List<String> cells = tiles.$2;
+          final review = <int>{};
+          if (!result.$2) {
+            final image = corners.$4
+                ? await compute(grid.enhance, tiles.$1)
+                : tiles.$1;
+            if (mounted) setState(() => reading = true);
+            try {
+              final data = jsonDecode(
+                await tableData(
+                  image,
+                  false,
+                  tiles: g['days']!,
+                ).timeout(const Duration(seconds: 100)),
+              ) as List;
+              cells = grid.readTiles(data.single as List, g['days']!);
+              for (final w in (data.single as List).whereType<List>()) {
+                if (w.length > 4 && w[0] != '?' && (w[4] as num) < 75) {
+                  review.add((w[1] as num) ~/ 96);
+                }
+              }
+            } finally {
+              if (mounted) setState(() => reading = false);
+            }
+          }
+          check();
+          final month = codes.isEmpty ? first : civilDay(first, codes.length);
+          final suggested = DateTime(month.year, month.month, g['first']!);
+          final start = await date(
+            calendarDay(suggested.month == month.month ? suggested : month),
+          );
+          if (start == null) return;
+          if (await acceptRow(start, cells)) {
+            layout = g;
+            reference = prepared.$1;
+            lowConfidence = {
+              ...lowConfidence,
+              for (final i in review) codes.length - cells.length + i,
+            };
+            preferredRow = g['row'];
+          }
+          return;
         }
-        return;
+        bytes = corners.$4 ? await compute(grid.enhance, original) : original;
+        break;
       }
-      bytes = corners.$4 ? await compute(grid.enhance, original) : original;
+      if (!mounted) return;
     }
     check();
     if (mounted) setState(() => reading = true);

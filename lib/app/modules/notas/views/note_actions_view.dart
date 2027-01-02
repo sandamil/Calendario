@@ -31,6 +31,13 @@ void offerUndo(ScaffoldMessengerState messenger, List<NoteChange> changes) {
             if (owner != noteBinOwner()) throw StateError('Sesión cambiada');
             await NotasDB.instance.undoNotes(changes);
             SyncEvents.instance.notify();
+            if (messenger.mounted) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: CalendarEntrance(child: Text('Cambios deshechos')),
+                ),
+              );
+            }
           } catch (_) {
             if (messenger.mounted) {
               messenger.showSnackBar(
@@ -150,7 +157,7 @@ class _NoteActionsViewState extends State<NoteActionsView> {
         return const Center(child: Text('No se pudo abrir la papelera.'));
       }
       if (!state.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const CalendarLoading('Abriendo papelera…');
       }
       final list = state.requireData;
       if (list.isEmpty) {
@@ -233,32 +240,37 @@ class _NoteActionsViewState extends State<NoteActionsView> {
             );
           }
           final item = list[index - 1];
-          return CalendarCard(
-            child: ListTile(
-              leading: const CalendarMark(Icons.delete_outline),
-              title: Text(item.title),
-              subtitle: Text(
-                MaterialLocalizations.of(context).formatMediumDate(
-                  DateTime.fromMillisecondsSinceEpoch(item.removed),
+          return CalendarEntrance(
+            key: ValueKey(item.token),
+            child: CalendarCard(
+              child: ListTile(
+                leading: const CalendarMark(Icons.delete_outline),
+                title: Text(item.title),
+                subtitle: Text(
+                  MaterialLocalizations.of(context).formatMediumDate(
+                    DateTime.fromMillisecondsSinceEpoch(item.removed),
+                  ),
                 ),
-              ),
-              trailing: IconButton(
-                tooltip: 'Restaurar copia',
-                icon: const Icon(Icons.restore),
-                onPressed: busy
-                    ? null
-                    : () => run(() async {
-                        await db.restoreLocal(item.token, owner);
-                        SyncEvents.instance.notify();
-                        if (!mounted) return;
-                        setState(() => entries = db.binItems(owner));
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Copia local restaurada'),
-                          ),
-                        );
-                      }),
+                trailing: IconButton(
+                  tooltip: 'Restaurar copia',
+                  icon: const Icon(Icons.restore),
+                  onPressed: busy
+                      ? null
+                      : () => run(() async {
+                          await db.restoreLocal(item.token, owner);
+                          SyncEvents.instance.notify();
+                          if (!mounted) return;
+                          setState(() => entries = db.binItems(owner));
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: CalendarEntrance(
+                                child: Text('Copia local restaurada'),
+                              ),
+                            ),
+                          );
+                        }),
+                ),
               ),
             ),
           );

@@ -20,8 +20,8 @@
     <TextView
         android:id="@+id/day_dot"
         android:layout_width="wrap_content"
-        android:layout_height="8dp"
+        android:layout_height="wrap_content" android:minHeight="10dp" android:maxLines="1"
         android:gravity="center"
         android:includeFontPadding="false"
-        android:textSize="8sp" />
+        android:textSize="10sp" />
 </LinearLayout>

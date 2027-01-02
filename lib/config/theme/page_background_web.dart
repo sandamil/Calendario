@@ -7,6 +7,10 @@ void updatePageBackground(bool light) {
   final rgb = background.toARGB32() & 0xffffff;
   final color = '#${rgb.toRadixString(16).padLeft(6, '0')}';
   final document = web.document;
+  document.documentElement?.setAttribute(
+    'data-theme',
+    light ? 'light' : 'dark',
+  );
   (document.documentElement as web.HTMLElement).style.setProperty(
     '--calendar-bg',
     color,

@@ -23,6 +23,8 @@ class AddTurnostoCalendar extends ConsumerWidget {
   Future<void> customize(BuildContext context) async {
     final t = selected;
     final draft = await showModalBottomSheet<CuadranteDay>(
+      enableDrag: false,
+      showDragHandle: false,
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

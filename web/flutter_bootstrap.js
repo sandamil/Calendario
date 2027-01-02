@@ -24,14 +24,12 @@ if ('serviceWorker' in navigator) {
       box.id = 'calendar-update';
       box.setAttribute('role','status');
       box.setAttribute('aria-label', 'Nueva versión de Calendario');
-      box.style.cssText = 'position:fixed;z-index:2147483647;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(88vw,400px);background:#242424;color:white;padding:12px;border-radius:16px;box-shadow:0 4px 18px #0005;font:16px system-ui;text-align:center';
       const text = document.createElement('div');
       text.textContent = 'Hay una actualización de Calendario';
       box.append(text);
       const button = (label, action) => {
         const b = document.createElement('button');
         b.textContent = label;
-        b.style.cssText = 'margin:8px 4px 0;padding:0 14px;min-height:44px;background:#ffab40;color:#241900;border:none;border-radius:24px;font:inherit';
         b.onclick = action;
         box.append(b);
       };

@@ -1,3 +1,5 @@
+import 'calendar_surfaces.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/data/local/my_shared_pref.dart';
@@ -19,6 +21,13 @@ class MyTheme {
         surfaceTintColor: Colors.transparent,
       ),
       dialogTheme: DialogThemeData(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        titleTextStyle: CalendarSurfaces.title(
+          isLight ? Colors.black87 : Colors.white,
+          19,
+        ),
+
         backgroundColor: isLight
             ? LightThemeColors.cardColor
             : DarkThemeColors.cardColor,
@@ -26,6 +35,9 @@ class MyTheme {
         surfaceTintColor: Colors.transparent,
       ),
       bottomSheetTheme: BottomSheetThemeData(
+        constraints: const BoxConstraints(maxWidth: 680),
+        dragHandleSize: const Size(38, 4),
+
         backgroundColor: isLight
             ? LightThemeColors.cardColor
             : DarkThemeColors.cardColor,

@@ -155,3 +155,13 @@ Abre el escáner de **Cuadrantes** para leer una foto o documento, elegir una fi
 - En Ayuda, recorre la bienvenida con texto grande y movimiento reducido. Las demostraciones se reproducen bajo demanda. Preparar correo abre un borrador que el usuario puede revisar o cancelar.
 - En la PWA del iPhone, comprueba los márgenes superior e inferior al abrir y cerrar las ventanas. En Android, alterna el tema del sistema y revisa el contraste de los widgets de calendario y notas.
 - Para probar restauraciones, usa un perfil desechable y una copia de prueba.
+
+### Edición, sincronización y accesibilidad
+
+- Al salir de un alta rápida con cambios, elige Seguir editando o Descartar. El aviso de actualización de la PWA se oculta durante la edición y reaparece al cerrar el último editor.
+- Toca o arrastra la barra de la agenda para expandirla y contraerla. Con movimiento reducido el cambio por toque es inmediato.
+- En Revisar cambios, selecciona una copia por conflicto. Toca otra vez la opción elegida para dejarla pendiente. Solo Aplicar selección envía las decisiones.
+- En Ajustar foto, elige una esquina tocándola o desde el selector y usa las flechas para afinar el recorte píxel a píxel.
+- En el widget mensual Android, el punto indica el primer turno, festivo o presencia de notas, por ese orden. El número adicional cuenta los demás turnos, el festivo y la presencia de notas. Varias notas cuentan como una sola marca.
+
+Para regenerar las ocho capturas locales de prueba con datos ficticios en `build/design`, ejecuta `flutter test --no-pub --update-goldens test/design_preview.dart`. La prueba del panel usa una lista simulada con 1000 entradas. Verifica los gestos y la creación bajo demanda de las filas. La medición de fotogramas requiere un dispositivo real.

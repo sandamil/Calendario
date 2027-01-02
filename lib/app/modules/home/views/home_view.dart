@@ -1,3 +1,5 @@
+import '../widgets/calendar/agenda_handle.dart';
+
 import 'package:calendario2/config/theme/calendar_surfaces.dart';
 
 import '../../sync/services/spaces.dart'
@@ -1156,45 +1158,7 @@ class _HomeViewState extends State<HomeView> {
                         ),
                         child: Column(
                           children: [
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onVerticalDragUpdate: (details) {
-                                if (!_monthSheetController.isAttached) return;
-                                final screenHeight = MediaQuery.sizeOf(context)
-                                    .height;
-                                final nextSize =
-                                    (_monthSheetController.size -
-                                            details.delta.dy / screenHeight)
-                                        .clamp(.18, .82)
-                                        .toDouble();
-                                _monthSheetController.jumpTo(nextSize);
-                              },
-                              onVerticalDragEnd: (_) {
-                                if (!_monthSheetController.isAttached) return;
-                                final target = _monthSheetController.size >= .52
-                                    ? .82
-                                    : .23;
-                                _monthSheetController.animateTo(
-                                  target,
-                                  duration: const Duration(milliseconds: 180),
-                                  curve: Curves.easeOutCubic,
-                                );
-                              },
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(vertical: 9.h),
-                                child: Container(
-                                  width: 38.w,
-                                  height: 4.h,
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: .25),
-                                    borderRadius: BorderRadius.circular(20.r),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            AgendaHandle(controller: _monthSheetController),
                             Expanded(
                               child: CalendarAgendaView(
                                 scrollController: scrollController,

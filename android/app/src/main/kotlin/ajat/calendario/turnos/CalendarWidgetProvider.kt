@@ -220,22 +220,29 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
         if (isToday) {
             cell.setInt(R.id.day_number, "setBackgroundResource", R.drawable.widget_cell_today)
         }
-        val dayShifts = shiftsByDate[iso]
-        when {
-            !dayShifts.isNullOrEmpty() -> {
-                cell.setTextViewText(R.id.day_dot, "●")
-                cell.setInt(R.id.day_dot, "setTextColor", shiftColor(dayShifts.first().color))
-            }
-            festivoNames.containsKey(iso) -> {
-                cell.setTextViewText(R.id.day_dot, "●")
-                cell.setInt(R.id.day_dot, "setTextColor", context.getColor(R.color.widget_alert))
-            }
-            noteDates.contains(iso) -> {
-                cell.setTextViewText(R.id.day_dot, "●")
-                cell.setInt(R.id.day_dot, "setTextColor", context.getColor(R.color.widget_muted))
-            }
-            else -> cell.setTextViewText(R.id.day_dot, "")
+        val dayShifts = shiftsByDate[iso].orEmpty()
+        val holiday = festivoNames[iso]
+        val hasNote = iso in noteDates
+        val count = dayShifts.size + (if (holiday != null) 1 else 0) + (if (hasNote) 1 else 0)
+        val marker = when (count) {
+            0 -> ""
+            1 -> "●"
+            in 2..10 -> "●+" + (count - 1)
+            else -> "10+"
         }
+        val markerColor = when {
+            dayShifts.isNotEmpty() -> shiftColor(dayShifts.first().color)
+            holiday != null -> context.getColor(R.color.widget_alert)
+            else -> context.getColor(R.color.widget_muted)
+        }
+        cell.setTextViewText(R.id.day_dot, marker)
+        cell.setInt(R.id.day_dot, "setTextColor", markerColor)
+        val description = mutableListOf(iso)
+        if (isToday) description.add("Hoy")
+        for (shift in dayShifts) description.add(shift.title ?: "Turno")
+        if (holiday != null) description.add("Festivo: $holiday")
+        if (hasNote) description.add("Con notas")
+        cell.setContentDescription(R.id.open_day, description.joinToString(", "))
         return cell
     }
 
@@ -332,7 +339,7 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
             val subtitleParts = mutableListOf<String>()
             val timeLabel = CalendarioWidgetData.timeLabel(note.startMs)
             if (timeLabel.isNotBlank()) subtitleParts.add(timeLabel)
-            if (!note.site.isNullOrBlank()) subtitleParts.add(note.site!!)
+            if (!note.site.isNullOrBlank()) subtitleParts.add(note.site)
             row.setOnClickPendingIntent(R.id.open_note, CalendarioWidgetData.target(context, "nota:${note.id}"))
             row.setTextViewText(R.id.note_subtitle, subtitleParts.joinToString(" · "))
             container.addView(R.id.widget_rows, row)
