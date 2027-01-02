@@ -5,38 +5,29 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/widgets/custom_text.dart';
 
-const _info = "Título del evento";
+const _info = 'Título';
 const _info2 =
-    "Aquí añades el título de la nota que quieras guardar. "
-    "\n\n Es importante, por qué, este título se mostrara en la pantalla de inicio de calendario el día que lo guardes y también en la pantalla donde se muestran todas las notas."
-    "\n\nTambién será el utilizado a la hora de buscar una nota, entre todas las guardadas, con el motor de búsqueda de la app";
-const _info3 = "Hora de Inicio y de Fin";
-const _info4 = "Marca la fecha y hora en la que quieres que se guarde la nota";
+    'El título se muestra en el calendario y te permite buscar la nota. Pulsa la marca de arriba a la derecha para guardar.';
+const _info3 = 'Inicio y fin';
+const _info4 = 'Toca la fecha o la hora que quieras cambiar.';
 const _info5 =
-    "La hora de inicio también será la predeterminada "
-    "si decides poner un recordatorio en el siguiente paso, lo podrás modificar después.";
-const _info6 = "Recordatorio";
+    'Si la hora de fin queda antes del inicio, la nota termina al día siguiente.';
+const _info6 = 'Recordatorio';
 const _info7 =
-    "Pulsa Recordatorio para elegir si quieres que te avise la aplicación de tu nota, o si prefieres que no te avise."
-    "\nSe abre una ventana donde eliges Sin recordatorio, Notificación o Alarma, la hora del aviso y cuántos minutos antes quieres recibirlo.";
-const _info8 = "Recuerda:";
+    'En Android puedes elegir una notificación o una alarma. En la PWA, consulta Avisos en el Planificador.';
+const _info8 = 'Permisos';
 const _info9 =
-    "Hay dos tipos de aviso: Notificación (un aviso normal en el móvil) y Alarma."
-    "\nLas notificaciones y alarmas se programan en el dispositivo y llegan aunque cierres la app; en Android, para el modo Alarma puede ser necesario permitir las alarmas exactas en los ajustes del sistema.";
-const _info10 = "Marcar como importante";
+    'En Android puede ser necesario permitir las alarmas exactas en los ajustes del dispositivo.';
+const _info10 = 'Importante';
 const _info11 =
-    "Marca como importante la nota deseada, esta opción además de marcar como importante una nota, sirve para filtrar en el listado de notas solo las importantes";
-const _info12 = "Ubicación y observaciones";
-const _info13 = "En estos dos campos puedes insertar el texto que necesites.";
+    'Activa la bandera para encontrar la nota con el filtro de importantes.';
+const _info12 = 'Detalles';
+const _info13 = 'Añade observaciones y elige una o varias categorías.';
 const _info14 =
-    "En el de ubicación se recomienda un texto corto como un lugar o ubicacion."
-    "\nEn observaciones puedes escribir un resumen o texto más amplio, se mostrará en el detalle de la nota, "
-    "tanto si la abres desde la pantalla principal como desde el listado de notas";
-const _info15 = "Tutorial ayuda";
-const _info16 =
-    "Este tutorial solo se vera de forma automática la primera vez que abres esta pantalla tras la instalación de la app.";
-const _info17 =
-    "Puedes pulsar este botón si en algún momento quieres volver a verlo.";
+    'Escribe la ubicación o usa el buscador para elegir un lugar en el mapa.';
+const _info15 = 'Ayuda';
+const _info16 = 'Este tutorial aparece la primera vez que creas una nota.';
+const _info17 = 'Toca Ayuda para volver a verlo.';
 
 class ListTargetAddTask {
   ListTargetAddTask();

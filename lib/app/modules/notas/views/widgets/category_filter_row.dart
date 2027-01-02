@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
+import 'package:calendario2/config/theme/calendar_surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -82,7 +82,12 @@ class CategoryFilterRow extends ConsumerWidget {
       int? color,
       IconData? icon,
     }) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final accent = CalendarSurfaces.accent(dark);
       return ChoiceChip(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: BorderSide.none,
+        backgroundColor: CalendarSurfaces.panel(dark),
         label: Text(label),
         showCheckmark: false,
         labelPadding: EdgeInsets.symmetric(horizontal: 4.w),
@@ -101,9 +106,10 @@ class CategoryFilterRow extends ConsumerWidget {
                     )
                   : null),
         selected: selected,
-        selectedColor: primaryColor.withValues(alpha: .25),
+        selectedColor: accent.withValues(alpha: .16),
         labelStyle: TextStyle(
-          fontSize: 12.sp,
+          fontSize: 13,
+          color: selected ? accent : Theme.of(context).colorScheme.onSurface,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         ),
         onSelected: (_) => onSelected(),

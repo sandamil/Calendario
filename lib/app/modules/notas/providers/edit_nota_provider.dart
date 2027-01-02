@@ -1,3 +1,4 @@
+import 'note_editor.dart';
 import '../../../data/local/note_actions.dart';
 
 import 'package:calendario2/app/data/local/task_database.dart';
@@ -12,17 +13,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const Object _noCoordinateChange = Object();
 
-class EditNotaState {
+class EditNotaState implements NoteDraft {
   final Task? currentNote;
+  @override
   final DateTime startTime;
+  @override
   final DateTime endTime;
+  @override
   final bool isImportant;
+  @override
   final String notificationMode;
+  @override
   final bool alarmaCreada;
+  @override
   final String recurrence;
+  @override
   final List<String> categorias;
+  @override
   final double? latitude;
+  @override
   final double? longitude;
+  @override
   final DateTime alarmTime;
   final String alarmaHora;
   final String alarmaActivadaString;
@@ -84,9 +95,12 @@ class EditNotaState {
   }
 }
 
-class EditNotaNotifier extends Notifier<EditNotaState> {
+class EditNotaNotifier extends Notifier<EditNotaState> implements NoteFields {
+  @override
   late final TextEditingController title;
+  @override
   late final TextEditingController site;
+  @override
   late final TextEditingController notes;
 
   @override
@@ -201,6 +215,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     );
   }
 
+  @override
   void setStartTime(DateTime value) {
     final alarmaActual = state.alarmTime;
     final alarmaActualizada = DateTime(
@@ -219,10 +234,12 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     );
   }
 
+  @override
   void setEndTime(DateTime value) {
     state = state.copyWith(endTime: value);
   }
 
+  @override
   void toggleImportant() {
     state = state.copyWith(isImportant: !state.isImportant);
   }
@@ -231,17 +248,20 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     state = state.copyWith(isImportant: value);
   }
 
+  @override
   void setNotificationMode(String value) {
     state = state.copyWith(
       notificationMode: value == 'alarma' ? 'alarma' : 'notificacion',
     );
   }
 
+  @override
   void setAlarmaCreada(bool value) {
     state = state.copyWith(alarmaCreada: value);
   }
 
   /// Aplica una ubicación elegida en el selector (texto + coordenadas).
+  @override
   void applyUbicacion(SavedLocation location) {
     site.text = location.displayText;
     state = state.copyWith(
@@ -250,6 +270,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     );
   }
 
+  @override
   void setCategorias(List<String> categorias) {
     state = state.copyWith(categorias: List.unmodifiable(categorias));
   }
@@ -265,11 +286,13 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
   }
 
   /// Al escribir manualmente se pierden las coordenadas anteriores.
+  @override
   void limpiarCoordenadas() {
     if (state.latitude == null && state.longitude == null) return;
     state = state.copyWith(latitude: null, longitude: null);
   }
 
+  @override
   void setRecurrence(String value) {
     state = state.copyWith(
       recurrence:
@@ -279,6 +302,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     );
   }
 
+  @override
   void setAlarmaTime(DateTime value) {
     state = state.copyWith(
       alarmTime: value,
@@ -286,6 +310,7 @@ class EditNotaNotifier extends Notifier<EditNotaState> {
     );
   }
 
+  @override
   void setAlarmaActivadaString(String value) {
     state = state.copyWith(alarmaActivadaString: value);
   }

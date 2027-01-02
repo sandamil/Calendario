@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/data/local/my_shared_pref.dart';
 import 'package:calendario2/app/modules/ajustes/views/ajustes_view.dart';
 import 'package:calendario2/app/modules/sync/providers/auth_provider.dart';
@@ -19,7 +20,7 @@ void main() {
     await MySharedPref.init();
   });
 
-  Widget buildApp({bool loggedIn = false}) {
+  Widget buildApp({bool loggedIn = false, bool compact = false}) {
     const fakeUser = User(
       id: '00000000-0000-0000-0000-000000000001',
       appMetadata: {},
@@ -69,6 +70,14 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           routerConfig: router,
+          theme: compact ? ThemeData.dark() : ThemeData.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              disableAnimations: compact,
+              textScaler: TextScaler.linear(compact ? 1.5 : 1),
+            ),
+            child: child!,
+          ),
         ),
       ),
     );
@@ -133,4 +142,36 @@ void main() {
       expect(find.text('CUENTA_VIEW'), findsOneWidget);
     },
   );
+
+  testWidgets('Tema persistente y opciones de plataforma con texto ampliado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildApp(loggedIn: true, compact: true));
+    await tester.pumpAndSettle();
+    final light = MySharedPref.getThemeIsLight();
+    await tester.tap(find.text('Tema'));
+    await tester.pumpAndSettle();
+    expect(MySharedPref.getThemeIsLight(), !light);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(buildApp(loggedIn: true, compact: true));
+    await tester.pumpAndSettle();
+    expect(find.text(light ? 'Oscuro' : 'Claro'), findsOneWidget);
+    expect(
+      find.text('Calendario del sistema'),
+      kIsWeb ? findsNothing : findsOneWidget,
+    );
+    expect(
+      find.text('Opciones de privacidad'),
+      kIsWeb ? findsNothing : findsOneWidget,
+    );
+    expect(find.text('Política de privacidad'), findsOneWidget);
+    await tester.ensureVisible(find.text('Mis calendarios'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mis calendarios'));
+    await tester.pumpAndSettle();
+    expect(find.text('SYNC mode=null'), findsOneWidget);
+  });
 }

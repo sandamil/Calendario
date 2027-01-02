@@ -11,6 +11,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     supabaseInitialized = true;
     await Supabase.initialize(
+      authOptions: const FlutterAuthClientOptions(
+        detectSessionInUri: false,
+        localStorage: EmptyLocalStorage(),
+      ),
       url: 'https://example.supabase.co',
       publishableKey: 'test-anon-key',
     );

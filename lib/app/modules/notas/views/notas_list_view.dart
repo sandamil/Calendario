@@ -1,3 +1,5 @@
+import '../../../components/calendar_cards.dart';
+import '../../../../config/theme/calendar_surfaces.dart';
 import 'note_actions_view.dart';
 
 import 'package:calendario2/app/data/platform_files.dart';
@@ -18,14 +20,9 @@ import '../../migration/wizard.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/services/ics_service.dart';
-import 'package:calendario2/app/modules/notas/views/widgets/important_indicator_text_view.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:calendario2/config/theme/my_fonts.dart';
-import 'package:calendario2/config/util/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'widgets/button_row_view.dart';
 import 'widgets/category_filter_row.dart';
@@ -39,6 +36,13 @@ class NotasListView extends ConsumerStatefulWidget {
 }
 
 class _NotasListViewState extends ConsumerState<NotasListView> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   bool _tutorialStartScheduled = false;
 
   @override
@@ -119,6 +123,57 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final bg = CalendarSurfaces.background(dark);
+    final accent = CalendarSurfaces.accent(dark);
+
+    final notes = state.notasFiltradas;
+    final firstDone = notes.indexWhere((note) => note.isCompleted);
+    final pending = firstDone < 0 ? notes.length : firstDone;
+    final filtered =
+        state.busqueda.isNotEmpty ||
+        state.soloImportantes ||
+        state.categoriaFiltro != null;
+    Widget heading(String label, int count) => SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: CalendarSurfaces.title(ink.withValues(alpha: .76), 15),
+              ),
+            ),
+            Text('$count', style: CalendarSurfaces.title(accent, 15)),
+          ],
+        ),
+      ),
+    );
+    Widget cards(int offset, int count) => SliverList.builder(
+      itemCount: count,
+      itemBuilder: (_, index) {
+        final note = notes[index + offset];
+        return TaskCard(
+          key: ValueKey(note.id),
+          noteData: note,
+          onTapAction: _openNote,
+          routeToNotas: true,
+        );
+      },
+    );
+    PopupMenuItem<String> option(String value, String label, IconData icon) =>
+        PopupMenuItem(
+          value: value,
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: accent),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label)),
+            ],
+          ),
+        );
     return PopScope(
       canPop: !isAndroid,
       onPopInvokedWithResult: (bool didPop, Object? result) {
@@ -132,9 +187,11 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
         }
       },
       child: Scaffold(
+        backgroundColor: bg,
         appBar: AppBar(
           leading: IconButton(
-            icon: Icon(Icons.home, color: primaryColor, size: 26.sp),
+            tooltip: 'Inicio',
+            icon: const Icon(Icons.home_outlined),
             onPressed: () {
               ProviderScope.containerOf(
                 context,
@@ -143,29 +200,25 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
               context.go('/home');
             },
           ),
-          centerTitle: false,
-          elevation: 0,
-          toolbarHeight: 58.h,
-          titleSpacing: 2.w,
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          title: Text(
-            'Notas',
-            style: CustomTextStyle.appBarTitle(context: context),
-            overflow: TextOverflow.clip,
-            softWrap: false,
-          ),
+          centerTitle: true,
+          scrolledUnderElevation: 0,
+          backgroundColor: bg,
+          title: Text('Notas', style: CalendarSurfaces.title(ink)),
           actions: [
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert),
+              icon: const Icon(Icons.more_horiz_rounded),
+              color: CalendarSurfaces.panel(dark),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              position: PopupMenuPosition.under,
               tooltip: 'Más opciones',
               onSelected: (value) {
                 if (value == 'batch' || value == 'bin') {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => NoteActionsView(
-                        notes: state.notasFiltradas,
-                        trash: value == 'bin',
-                      ),
+                      builder: (_) =>
+                          NoteActionsView(notes: notes, trash: value == 'bin'),
                     ),
                   );
                 } else if (value == 'import') {
@@ -176,46 +229,35 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
                   _exportIcs();
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'batch',
-                  child: Text('Editar varias notas'),
+              itemBuilder: (_) => [
+                option('batch', 'Editar varias notas', Icons.checklist_rounded),
+                option('bin', 'Papelera', Icons.delete_outline_rounded),
+                const PopupMenuDivider(),
+                option(
+                  'import',
+                  'Importar .ics, ZIP o Google',
+                  Icons.file_download_outlined,
                 ),
-                PopupMenuItem(value: 'bin', child: Text('Papelera')),
-                PopupMenuItem(
-                  value: 'reminders',
-                  child: Text('Exportar .ics con avisos'),
-                ),
-                PopupMenuItem(
-                  value: 'import',
-                  child: Row(
-                    children: [
-                      Icon(Icons.file_download_outlined),
-                      SizedBox(width: 10),
-                      Text('Importar .ics, ZIP o Google'),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'export',
-                  child: Row(
-                    children: [
-                      Icon(Icons.file_upload_outlined),
-                      SizedBox(width: 10),
-                      Text('Exportar .ics'),
-                    ],
-                  ),
+                option('export', 'Exportar .ics', Icons.file_upload_outlined),
+                option(
+                  'reminders',
+                  'Exportar .ics con avisos',
+                  Icons.notifications_active_outlined,
                 ),
               ],
             ),
             IconButton(
               key: state.tutorialVisible
                   ? tutorialController.keyNotasListAyuda
-                  : widget.key,
-              icon: const AppIcon(AppIcons.informacion, color: Colors.green),
-              tooltip: '',
-              onPressed: () {
+                  : null,
+              icon: Icon(Icons.help_outline_rounded, color: accent),
+              tooltip: 'Ayuda',
+              onPressed: () async {
+                FocusScope.of(context).unfocus();
+                if (_scroll.hasClients) _scroll.jumpTo(0);
                 notifier.setTutorialVisible(true);
+                await WidgetsBinding.instance.endOfFrame;
+                if (!context.mounted) return;
                 tutorialController.showTutorial(
                   context,
                   'task',
@@ -230,85 +272,108 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
+          key: state.tutorialVisible ? tutorialController.keyButton10 : null,
           elevation: 2,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18.r),
+            borderRadius: BorderRadius.circular(17),
           ),
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: accent,
+          foregroundColor: dark
+              ? CalendarSurfaces.darkBackground
+              : Colors.white,
           onPressed: () => context.push('/add-notas'),
-          label: Text(
-            'Añade Nota'.toUpperCase(),
-            key: state.tutorialVisible
-                ? tutorialController.keyButton10
-                : widget.key,
-          ),
+          label: const Text('Añadir nota'),
           icon: const Icon(Icons.add),
         ),
-        body: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: EdgeInsets.only(top: 4.h),
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                const ButtonRowView(),
-                const CategoryFilterRow(),
-                const ImportantIndicatorTextView(),
-                SizedBox(height: 6.h),
-                if (state.notas.isEmpty)
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 48.h,
-                      horizontal: 18.w,
-                    ),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 68.w,
-                          height: 68.w,
-                          decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: .14),
-                            borderRadius: BorderRadius.circular(22.r),
-                          ),
-                          child: Icon(
-                            Icons.sticky_note_2_outlined,
-                            color: primaryColor,
-                            size: 34.sp,
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: CustomScrollView(
+                controller: _scroll,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+                    sliver: SliverMainAxisGroup(
+                      slivers: [
+                        const SliverToBoxAdapter(
+                          child: Column(
+                            children: [ButtonRowView(), CategoryFilterRow()],
                           ),
                         ),
-                        SizedBox(height: 14.h),
-                        Text(
-                          'Aún no tienes notas',
-                          style: TextStyle(
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.w800,
-                            color: Theme.of(context).colorScheme.onSurface,
+                        if (filtered)
+                          SliverToBoxAdapter(
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  state.soloImportantes
+                                      ? 'Solo importantes'
+                                      : 'Filtros activos',
+                                  style: CalendarSurfaces.title(ink, 14),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    FocusScope.of(context).unfocus();
+                                    notifier.limpiarFiltros();
+                                  },
+                                  child: const Text('Limpiar filtros'),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 6.h),
-                        Text(
-                          'Crea una nota para no olvidar nada importante.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: Theme.of(context).colorScheme.onSurface
-                                .withValues(alpha: .62),
+                        if (notes.isEmpty)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 18),
+                              child: CalendarCard(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    children: [
+                                      CalendarMark(
+                                        filtered
+                                            ? Icons.search_off_rounded
+                                            : Icons.sticky_note_2_outlined,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        filtered
+                                            ? 'Sin resultados'
+                                            : 'Aún no tienes notas',
+                                        textAlign: TextAlign.center,
+                                        style: CalendarSurfaces.title(ink, 17),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        filtered
+                                            ? 'Prueba con otro título o limpia los filtros.'
+                                            : 'Pulsa Añadir nota para crear la primera.',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        if (pending > 0) ...[
+                          heading('Pendientes', pending),
+                          cards(0, pending),
+                        ],
+                        if (firstDone >= 0) ...[
+                          heading('Completadas', notes.length - pending),
+                          cards(pending, notes.length - pending),
+                        ],
                       ],
                     ),
-                  )
-                else
-                  ...state.notasFiltradas.map(
-                    (nota) => TaskCard(
-                      noteData: nota,
-                      onTapAction: _openNote,
-                      routeToNotas: true,
-                    ),
                   ),
-                SizedBox(height: 100.h),
-              ],
+                ],
+              ),
             ),
           ),
         ),

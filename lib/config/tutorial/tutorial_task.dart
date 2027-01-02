@@ -5,22 +5,17 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:calendario2/widgets/custom_text.dart';
 
-const _info = "Pantalla Notas";
+const _info = 'Notas';
 const _info2 =
-    "En esta pantalla aparecerán todas las notas que tienes guardadas en el calendario. "
-    "\n Si pulsas en cada una de las notas te llevara a una pantalla con todo su contenido."
-    "\n Deslizando una nota hacia la izquierda, aparecerán Compartir y Eliminar"
-    "\nAdemás de añadir notas desde la pantalla de inicio, también las podras añadir desde aquí, pulsando en el botón de la parte inferior derecha";
-const _info3 = "Filtro para notas Importantes";
+    'Toca Añadir nota para crear una. Las pendientes aparecen primero. Toca una tarjeta para abrirla o deslízala a la izquierda para compartirla o eliminarla.';
+const _info3 = 'Solo importantes';
 const _info4 =
-    "Pulsa en este botón para que solamente se muestren las notas que hayas guardado como importantes, "
-    "si no has guardado una nota como importante también la puedes modificar después para que aparezca como importante, editando la nota.";
-const _info5 = "Botón búsqueda";
+    'Toca la bandera para ver las notas importantes. Tócala de nuevo para quitar este filtro.';
+const _info5 = 'Buscar notas';
 const _info6 =
-    "Desde aquí podrás buscar la nota que quieras entre todas las guardadas, escribiendo el titulo o parte del título guardado, filtrará las que tengan ese mismo nombre.";
-const _info7 = "Tutorial ayuda";
-const _info8 =
-    "Puedes pulsar este botón si en algún momento quieres volver a verlo.";
+    'Escribe parte del título. Puedes combinar la búsqueda con una categoría y la bandera. Pulsa Limpiar filtros para volver a ver todas las notas.';
+const _info7 = 'Ayuda';
+const _info8 = 'Toca este botón para repetir el tutorial.';
 const _info9 =
     "Este tutorial solo se vera de forma automática la primera vez que abres esta pantalla tras la instalación de la app.";
 

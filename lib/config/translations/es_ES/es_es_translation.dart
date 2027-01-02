@@ -1,6 +1,20 @@
 import '../strings_enum.dart';
 
 const Map<String, String> esES = {
+  'settings.Inicio': 'Inicio',
+  'settings.Claro': 'Claro',
+  'settings.Oscuro': 'Oscuro',
+  'settings.Mis calendarios': 'Mis calendarios',
+  'settings.Calendario': 'Calendario',
+  'settings.Categorías': 'Categorías',
+  'settings.Festivos': 'Festivos',
+  'settings.Eventos y cumpleaños': 'Eventos y cumpleaños',
+  'settings.Calendario del sistema': 'Calendario del sistema',
+  'settings.Datos y copias': 'Datos y copias',
+  'settings.Guardar o restaurar una copia': 'Guardar o restaurar una copia',
+  'settings.Migrar desde Google Calendar': 'Migrar desde Google Calendar',
+  'settings.Avisos': 'Avisos',
+  'settings.Política de privacidad': 'Política de privacidad',
   Strings.hello : 'Hola!',
   Strings.loading : 'Cargando',
 

@@ -248,13 +248,14 @@ const wikiEntries = <WikiEntry>[
         'Crea, edita y elimina notas con título, ubicación, observaciones, '
         'recordatorio y categorías.',
     paraQueSirve: 'Recordar tareas, citas e ideas ligadas a fechas.',
-    pantalla: 'Notas (botón «Añade Nota» o «Nota» en la agenda)',
-    comoAcceder: 'Botón flotante «Añade Nota» en la lista, o «Nota» en la agenda del día.',
+    pantalla: 'Notas (botón «Añadir nota» o «Nota» en la agenda)',
+    comoAcceder: 'Botón flotante «Añadir nota» en la lista, o «Nota» en la agenda del día.',
     pasos: [
       'Escribe título y, si quieres, ubicación y observaciones.',
       'Ajusta fecha/hora de inicio y fin.',
       'Elige categorías, marca si es importante y activa un recordatorio si lo necesitas.',
-      'Pulsa «Añadir»/«Guardar».',
+      'En el editor de Notas, guarda con la marca de arriba a la derecha. Si cierras con la X tras hacer cambios, puedes seguir editando o descartarlos.',
+      'Toca una nota para consultar sus detalles y cambiar su importancia. Usa el lápiz para editar. El menú de tres puntos permite compartir o eliminar con confirmación.',
     ],
     ejemplos: [
       'Desde Notas, abre ⋮ → Editar varias notas. Elige la acción, marca las notas y revisa la selección. Los cambios afectan a la serie completa.',
@@ -264,7 +265,6 @@ const wikiEntries = <WikiEntry>[
       'En el detalle de un día, usa Editar solo esta fecha para personalizar el título y el texto de una repetición. Es un cambio local de la agenda. Los avisos y widgets usan la serie original y la copia general no recoge esas personalizaciones.',
       'En Papelera puedes exportar las copias a JSON para consulta o vaciarlas con confirmación. El archivo puede contener información personal y no se importa como copia de seguridad.',
       'Usa Deshacer al editar o mover un turno en la agenda. En la agenda y el detalle del día también puedes deshacer un borrado mientras esté pendiente de sincronización.',
-      'Toca una nota para abrir su detalle.',
     ],
     opciones: [
       'Importante, recordatorio (notificación o alarma), recurrencia y categorías.',
@@ -327,10 +327,11 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Lista de notas (cabecera)',
     comoAcceder: 'Encima de la lista: bandera (importantes), buscador y fila de categorías.',
     pasos: [
-      'Escribe en «Buscar notas» para filtra por título.',
+      'Escribe en «Buscar notas» para filtrar por título.',
       'Pulsa la bandera para ver solo las importantes.',
       'Elige una categoría en los chips; «Sin categoría» muestra las que no tienen ninguna.',
-      'Combina bandera + categoría + búsqueda a la vez.',
+      'Combina la bandera, la categoría y la búsqueda por título. Pulsa Limpiar filtros para volver a ver todas las notas.',
+      'La lista muestra primero las pendientes y después las completadas. Cada sección indica cuántas notas coinciden con los filtros.',
       'Reordena las categorías con pulsación larga y arrastre (el orden se guarda).',
     ],
     ejemplos: [
@@ -670,7 +671,8 @@ const wikiEntries = <WikiEntry>[
       'Si olvidas la contraseña, pulsa He olvidado mi contraseña. Pide el enlace en el navegador y ábrelo en ese mismo navegador. Escribe dos veces la contraseña nueva de al menos 8 caracteres. Vuelve a Calendario e inicia sesión.',
       'Pulsa el icono de usuario de arriba para consultar el correo, ver tu cuenta o cerrar sesión.',
       'En Calendarios, pulsa Nuevo calendario, escribe el nombre y elige un color. Repite para Trabajo, Personal y Familia.',
-      'Abre cada calendario y activa Mostrar en mi agenda para verlo en este dispositivo.',
+      'En Personas y grupos, invita a quien quieras. Cuando acepte, abre uno de tus calendarios y usa Gestionar acceso. En Ver como yo puedes elegir una persona o grupo para comprobar qué calendarios compartes.',
+      'Abre cada calendario y activa Mostrar en mi agenda para verlo en este dispositivo. El icono del ojo tachado indica que está oculto. Ocultarlo conserva los permisos de los demás.',
       'Desliza la lista hacia abajo o pulsa Actualizar para consultar los últimos cambios.',
       'Los turnos compartidos muestran el color enviado para cada día. Al abrir un calendario invitado visible se crean los tipos que faltan en este dispositivo. Las plantillas se conservan aunque ocultes el calendario.',
       'En los calendarios nuevos, cambia el color desde Tipos de turno para personalizar tu vista. Si modificas una plantilla que también usas en tus cuadrantes locales, esos turnos se actualizarán como de costumbre.',
@@ -915,11 +917,15 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Ajustes',
     comoAcceder: 'Desde el menú principal o el icono de inicio de Notas.',
     pasos: [
-      'Tema: alterna claro/oscuro con el icono de la fila Tema.',
+      'En General, toca la fila Tema para alternar entre claro y oscuro. La aplicación recuerda tu elección.',
       'Idioma: abre «Idioma» y elige el disponible.',
     ],
     opciones: [
-      'Categorías (gestionar), Festivos/Eventos, Tiempo, Calendario del sistema, Backup, Cuenta.',
+      'En Cuenta puedes iniciar sesión o registrarte. Con sesión iniciada, toca tu correo para ver tu cuenta o abre Mis calendarios.',
+      'En Calendario puedes gestionar categorías, festivos, eventos, cumpleaños y tiempo. En Android también puedes conectar el calendario del sistema.',
+      'Datos y copias reúne Backup, la migración desde Google Calendar y la exportación a PDF.',
+      'En Avisos puedes consultar las notificaciones de la PWA cuando están disponibles. Los ajustes de alarma todavía no están activos.',
+      'Sobre Nosotros incluye la política de privacidad. En Android también puedes revisar las opciones de consentimiento de anuncios.',
     ],
     limitaciones: [
       'El idioma disponible depende de las traducciones incluidas (ES/EN/AR).',

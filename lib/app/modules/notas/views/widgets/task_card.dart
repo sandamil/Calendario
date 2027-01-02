@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_cards.dart';
+import 'package:calendario2/config/theme/calendar_surfaces.dart';
 import 'package:calendario2/app/components/toast.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
@@ -31,7 +33,7 @@ class TaskCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categoriasPorNombre = {
-      for (final c in ref.watch(notasListProvider).categorias)
+      for (final c in ref.watch(notasListProvider.select((s) => s.categorias)))
         c.nombre: c.color,
     };
     final theme = Theme.of(context);
@@ -44,22 +46,29 @@ class TaskCard extends ConsumerWidget {
           noteData.startTimeMilliseconds ??
           DateTime.now().millisecondsSinceEpoch,
     );
+    final dark = theme.brightness == Brightness.dark;
+    final blue = CalendarSurfaces.accent(dark);
+    final motion = CalendarSurfaces.motion(context);
     final accent = noteData.isImportant == true
         ? Colors.deepOrange
+        : routeToNotas
+        ? blue
         : primaryColor;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 5.h),
+    final card = Padding(
+      padding: EdgeInsets.symmetric(vertical: routeToNotas ? 5 : 5.h),
       child: Slidable(
         key: ValueKey('note-${noteData.id}'),
         endActionPane: ActionPane(
           motion: const DrawerMotion(),
-          extentRatio: .42,
+          extentRatio: routeToNotas ? .58 : .42,
           children: [
             SlidableAction(
               label: 'Compartir',
               icon: Icons.share_rounded,
-              backgroundColor: primaryColor,
-              foregroundColor: Colors.black,
+              backgroundColor: routeToNotas ? blue : primaryColor,
+              foregroundColor: routeToNotas && !dark
+                  ? Colors.white
+                  : Colors.black,
               borderRadius: BorderRadius.circular(16.r),
               onPressed: (_) => SharePlus.instance.share(
                 ShareParams(
@@ -79,47 +88,61 @@ class TaskCard extends ConsumerWidget {
           ],
         ),
         child: Material(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20.r),
+          color: routeToNotas
+              ? CalendarSurfaces.panel(dark)
+              : theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(routeToNotas ? 17 : 20.r),
           child: InkWell(
             onTap: () => onTapAction(noteData),
-            borderRadius: BorderRadius.circular(20.r),
+            borderRadius: BorderRadius.circular(routeToNotas ? 17 : 20.r),
             child: Container(
-              padding: EdgeInsets.all(13.w),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: .42,
-                  ),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.shadowColor.withValues(alpha: .035),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
+              padding: EdgeInsets.all(routeToNotas ? 14 : 13.w),
+              decoration: routeToNotas
+                  ? null
+                  : BoxDecoration(
+                      borderRadius: BorderRadius.circular(
+                        routeToNotas ? 17 : 20.r,
+                      ),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: .42,
+                        ),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: theme.shadowColor.withValues(alpha: .035),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 43.w,
-                    height: 43.w,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .14),
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    child: Icon(
+                  if (routeToNotas)
+                    CalendarMark(
                       noteData.isImportant == true
-                          ? Icons.star_rounded
+                          ? Icons.flag_rounded
                           : Icons.sticky_note_2_outlined,
                       color: accent,
-                      size: 22.sp,
+                    )
+                  else
+                    Container(
+                      width: 43.w,
+                      height: 43.w,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .14),
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                      child: Icon(
+                        noteData.isImportant == true
+                            ? Icons.star_rounded
+                            : Icons.sticky_note_2_outlined,
+                        color: accent,
+                        size: 22.sp,
+                      ),
                     ),
-                  ),
                   SizedBox(width: 11.w),
                   Expanded(
                     child: Column(
@@ -132,7 +155,7 @@ class TaskCard extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 15.sp,
+                            fontSize: routeToNotas ? 16 : 15.sp,
                             fontWeight: FontWeight.w800,
                             color: noteData.isCompleted
                                 ? text.withValues(alpha: .45)
@@ -149,7 +172,7 @@ class TaskCard extends ConsumerWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: routeToNotas ? 14 : 12.sp,
                               height: 1.3,
                               color: text.withValues(alpha: .65),
                             ),
@@ -251,12 +274,16 @@ class TaskCard extends ConsumerWidget {
                                         ),
                                       ),
                                       SizedBox(width: 4.w),
-                                      Text(
-                                        nombre,
-                                        style: TextStyle(
-                                          fontSize: 10.sp,
-                                          fontWeight: FontWeight.w600,
-                                          color: text.withValues(alpha: .75),
+                                      Flexible(
+                                        child: Text(
+                                          nombre,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: routeToNotas ? 12 : 10.sp,
+                                            fontWeight: FontWeight.w600,
+                                            color: text.withValues(alpha: .75),
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -284,8 +311,8 @@ class TaskCard extends ConsumerWidget {
                         : 'Marcar como completada',
                     padding: EdgeInsets.zero,
                     constraints: BoxConstraints(
-                      minWidth: 44.w,
-                      minHeight: 44.w,
+                      minWidth: routeToNotas ? 44 : 44.w,
+                      minHeight: routeToNotas ? 44 : 44.w,
                     ),
                     onPressed: () async {
                       try {
@@ -305,15 +332,27 @@ class TaskCard extends ConsumerWidget {
                       }
                     },
                   ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: text.withValues(alpha: .42),
-                  ),
+                  if (!routeToNotas)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: text.withValues(alpha: .42),
+                    ),
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+    if (!routeToNotas || motion == Duration.zero) return card;
+    return TweenAnimationBuilder<double>(
+      duration: motion,
+      tween: Tween(begin: 0, end: 1),
+      curve: Curves.easeOutCubic,
+      child: card,
+      builder: (_, v, child) => Transform.translate(
+        offset: Offset(0, 8 * (1 - v)),
+        child: Opacity(opacity: v, child: child),
       ),
     );
   }

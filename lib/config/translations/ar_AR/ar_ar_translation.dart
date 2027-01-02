@@ -1,6 +1,20 @@
 import '../strings_enum.dart';
 
 final Map<String, String> arAR = {
+  'settings.Inicio': 'الرئيسية',
+  'settings.Claro': 'فاتح',
+  'settings.Oscuro': 'داكن',
+  'settings.Mis calendarios': 'تقويماتي',
+  'settings.Calendario': 'التقويم',
+  'settings.Categorías': 'الفئات',
+  'settings.Festivos': 'العطلات',
+  'settings.Eventos y cumpleaños': 'المناسبات وأعياد الميلاد',
+  'settings.Calendario del sistema': 'تقويم النظام',
+  'settings.Datos y copias': 'البيانات والنسخ الاحتياطية',
+  'settings.Guardar o restaurar una copia': 'حفظ نسخة احتياطية أو استعادتها',
+  'settings.Migrar desde Google Calendar': 'استيراد من تقويم Google',
+  'settings.Avisos': 'الإشعارات',
+  'settings.Política de privacidad': 'سياسة الخصوصية',
   Strings.hello : 'مرحباً!',
   Strings.loading : 'جاري التحميل',
 

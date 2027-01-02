@@ -1,3 +1,5 @@
+import '../../../components/calendar_cards.dart';
+import '../../../../config/theme/calendar_surfaces.dart';
 import '../../migration/wizard.dart';
 
 import 'package:calendario2/config/supabase_config.dart';
@@ -7,22 +9,15 @@ import 'storage_stub.dart' if (dart.library.js_interop) 'storage_web.dart';
 import 'package:flutter/foundation.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 
-import 'package:calendario2/app/components/custom_dialog.dart';
 import 'package:calendario2/app/controllers/ads_service.dart';
 import 'package:calendario2/app/modules/ajustes/providers/ajustes_provider.dart';
 import 'package:calendario2/app/modules/sync/providers/auth_provider.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/theme/theme_provider.dart';
-import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:calendario2/config/util/app_link.dart';
-import 'package:calendario2/config/util/assets.dart';
-import 'package:calendario2/widgets/setting_title.dart';
-import 'package:calendario2/widgets/setting_title_tile.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:calendario2/config/translations/localization_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AjustesView extends ConsumerWidget {
   const AjustesView({super.key});
@@ -40,245 +35,240 @@ class AjustesView extends ConsumerWidget {
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final notifier = ref.read(ajustesProvider.notifier);
 
+    final locale = Localizations.localeOf(context);
+    String tr(String label) => LocalizationService.translate(label, locale);
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = theme.colorScheme.onSurface;
+    final background = CalendarSurfaces.background(dark);
+    final accent = CalendarSurfaces.accent(dark);
+    final motion = CalendarSurfaces.motion(context);
+    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    Widget link(
+      IconData icon,
+      String name,
+      VoidCallback open, {
+      String? detail,
+      bool external = false,
+    }) => ListTile(
+      leading: CalendarMark(icon),
+      title: Text(tr(name)),
+      subtitle: detail == null ? null : Text(detail),
+      trailing: Icon(
+        external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded,
+        size: 20,
+        color: ink.withValues(alpha: .5),
+      ),
+      onTap: open,
+    );
+    Widget section(String name, List<Widget> items) {
+      final group = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(6, 10, 6, 8),
+            child: Text(
+              tr(name),
+              style: CalendarSurfaces.title(ink.withValues(alpha: .74), 15),
+            ),
+          ),
+          CalendarCard(
+            child: Column(
+              children: [
+                for (final (index, item) in items.indexed) ...[
+                  if (index > 0) CalendarSurfaces.divider(ink),
+                  item,
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+      if (motion == Duration.zero) return group;
+      return TweenAnimationBuilder<double>(
+        duration: motion,
+        curve: Curves.easeOutCubic,
+        tween: Tween(begin: 0, end: 1),
+        builder: (_, v, child) => Transform.translate(
+          offset: Offset(0, 10 * (1 - v)),
+          child: Opacity(opacity: v, child: child),
+        ),
+        child: group,
+      );
+    }
+
     return PopScope(
-      canPop: !(!kIsWeb && defaultTargetPlatform == TargetPlatform.android),
-      onPopInvokedWithResult: (bool didPop, Object? result) {
-        if (didPop) return;
-        if ((!kIsWeb && defaultTargetPlatform == TargetPlatform.android)) {
-          _goHome(context, ref);
-        }
+      canPop: !android,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && android) _goHome(context, ref);
       },
       child: Scaffold(
+        backgroundColor: background,
         appBar: AppBar(
+          backgroundColor: background,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
           leading: IconButton(
-            icon: Icon(Icons.home, color: primaryColor, size: 26.sp),
+            tooltip: tr('Inicio'),
+            icon: const Icon(Icons.home_outlined),
             onPressed: () => _goHome(context, ref),
           ),
-          centerTitle: false,
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          title: Text(
-            LocalizationService.translate(
-              'Ajustes',
-              Localizations.localeOf(context),
-            ),
-            style: CustomTextStyle.appBarTitle(context: context),
-          ),
+          title: Text(tr('Ajustes'), style: CalendarSurfaces.title(ink)),
         ),
-        body: Container(
-          padding: EdgeInsets.symmetric(horizontal: 15.w),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (kIsWeb && _pushEndpoint.isNotEmpty && _vapid.isNotEmpty)
-                  const _PushTile(),
-                SettingTitleTile(
-                  LocalizationService.translate(
-                    'General',
-                    Localizations.localeOf(context),
-                  ),
-                ),
-                SettingTile(
-                  icon: ConstrainedBox(
-                    constraints: const BoxConstraints.expand(
-                      height: 50,
-                      width: 50,
-                    ),
-                    child: Icon(
-                      isDark ? Icons.dark_mode : Icons.light_mode,
-                      size: 32,
-                    ),
-                  ),
-                  btnText: LocalizationService.translate(
-                    'Tema',
-                    Localizations.localeOf(context),
-                  ),
-                  trailing: GestureDetector(
-                    onTap: notifier.cambioModo,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints.expand(
-                        height: 40,
-                        width: 80,
-                      ),
-                      child: Icon(
-                        isDark ? Icons.toggle_on : Icons.toggle_off,
-                        size: 40,
-                      ),
-                    ),
-                  ),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.backup, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Backup',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () {
-                    context.push('/backup');
-                  },
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.wb_sunny_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'El tiempo',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => context.push('/tiempo'),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.event_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Festivos',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => context.push('/festivos'),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.cake_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Eventos y cumpleaños',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => context.push('/eventos'),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.category_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Categorías',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => context.push('/categorias'),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.import_export, size: 20),
-                  btnText: 'Migrar desde Google Calendar',
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const MigrationWizard(),
-                    ),
-                  ),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.calendar_month_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Calendario del sistema',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => context.push('/calendario-sistema'),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Exportar Pdf',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => context.push('/informes'),
-                ),
-                SizedBox(height: 10.h),
-                SettingTitleTile(
-                  LocalizationService.translate(
-                    'Sobre Nosotros',
-                    Localizations.localeOf(context),
-                  ),
-                ),
-                SettingTile(
-                  icon: const ImageIcon(AssetImage(MyIcon.notificationIcon)),
-                  btnText: LocalizationService.translate(
-                    'Información App',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => context.push('/about'),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.privacy_tip_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Opciones de privacidad',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => CalendarioAds.showPrivacyOptions(),
-                ),
-                SettingTile(
-                  icon: const Icon(Icons.star_rate_outlined, size: 20),
-                  btnText: LocalizationService.translate(
-                    'Valora esta app',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () => AppLink.openStoreReview(),
-                ),
-                Divider(indent: 15.w, endIndent: 15.w),
-                const SettingTitleTile('Proximamente...'),
-                SettingTile(
-                  icon: const ImageIcon(AssetImage(MyIcon.languageIcon)),
-                  btnText: LocalizationService.translate(
-                    'Idioma',
-                    Localizations.localeOf(context),
-                  ),
-                  trailing: Text(settings.selectedLanguage.name),
-                  onPressed: () {
-                    context.push('/idioma');
-                  },
-                ),
-                SettingTile(
-                  icon: const ImageIcon(AssetImage(MyIcon.notificationIcon)),
-                  btnText: LocalizationService.translate(
-                    'Ajustes alarma',
-                    Localizations.localeOf(context),
-                  ),
-                  onPressed: () {
-                    MyCustomDialog.showPopUpInfo(
-                      context: context,
-                      description: LocalizationService.translate(
-                        'En próximas actualizaciones estará disponible',
-                        Localizations.localeOf(context),
-                      ),
-                      title: LocalizationService.translate(
-                        'Pronto Disponible',
-                        Localizations.localeOf(context),
-                      ),
-                    );
-                  },
-                ),
-                SizedBox(height: 10.h),
-                SettingTitleTile(
-                  LocalizationService.translate(
-                    'Cuenta',
-                    Localizations.localeOf(context),
-                  ),
-                ),
-                if (currentUser != null)
-                  SettingTile(
-                    icon: const Icon(Icons.account_circle_outlined, size: 20),
-                    btnText: (currentUser.email?.isNotEmpty ?? false)
-                        ? currentUser.email!
-                        : LocalizationService.translate(
-                            'Cuenta',
-                            Localizations.localeOf(context),
+        body: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: SingleChildScrollView(
+                primary: true,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    section('General', [
+                      SwitchListTile(
+                        secondary: AnimatedSwitcher(
+                          duration: motion,
+                          child: CalendarMark(
+                            isDark
+                                ? Icons.dark_mode_outlined
+                                : Icons.light_mode_outlined,
+                            key: ValueKey(isDark),
                           ),
-                    onPressed: () => context.push('/cuenta'),
-                  )
-                else ...[
-                  SettingTile(
-                    icon: const Icon(Icons.login, size: 20),
-                    btnText: LocalizationService.translate(
-                      'Login',
-                      Localizations.localeOf(context),
-                    ),
-                    onPressed: () => context.push('/sincronizacion'),
-                  ),
-                  SettingTile(
-                    icon: const Icon(Icons.person_add_alt_1, size: 20),
-                    btnText: LocalizationService.translate(
-                      'Registro',
-                      Localizations.localeOf(context),
-                    ),
-                    onPressed: () =>
-                        context.push('/sincronizacion?mode=register'),
-                  ),
-                ],
-                SizedBox(height: 20.h),
-                Divider(indent: 15.w, endIndent: 15.w),
-              ],
+                        ),
+                        title: Text(tr('Tema')),
+                        subtitle: Text(tr(isDark ? 'Oscuro' : 'Claro')),
+                        activeThumbColor: accent,
+                        value: isDark,
+                        onChanged: notifier.changeTheme,
+                      ),
+                      link(
+                        Icons.translate_rounded,
+                        'Idioma',
+                        () => context.push('/idioma'),
+                        detail: settings.selectedLanguage.name,
+                      ),
+                    ]),
+                    section('Cuenta', [
+                      if (currentUser != null) ...[
+                        link(
+                          Icons.account_circle_outlined,
+                          'Cuenta',
+                          () => context.push('/cuenta'),
+                          detail: currentUser.email,
+                        ),
+                        link(
+                          Icons.people_outline,
+                          'Mis calendarios',
+                          () => context.push('/sincronizacion'),
+                        ),
+                      ] else ...[
+                        link(
+                          Icons.login_rounded,
+                          'Login',
+                          () => context.push('/sincronizacion'),
+                        ),
+                        link(
+                          Icons.person_add_alt_1,
+                          'Registro',
+                          () => context.push('/sincronizacion?mode=register'),
+                        ),
+                      ],
+                    ]),
+                    section('Calendario', [
+                      link(
+                        Icons.category_outlined,
+                        'Categorías',
+                        () => context.push('/categorias'),
+                      ),
+                      link(
+                        Icons.event_outlined,
+                        'Festivos',
+                        () => context.push('/festivos'),
+                      ),
+                      link(
+                        Icons.cake_outlined,
+                        'Eventos y cumpleaños',
+                        () => context.push('/eventos'),
+                      ),
+                      link(
+                        Icons.wb_sunny_outlined,
+                        'El tiempo',
+                        () => context.push('/tiempo'),
+                      ),
+                      if (android)
+                        link(
+                          Icons.calendar_month_outlined,
+                          'Calendario del sistema',
+                          () => context.push('/calendario-sistema'),
+                        ),
+                    ]),
+                    section('Datos y copias', [
+                      link(
+                        Icons.backup_outlined,
+                        'Backup',
+                        () => context.push('/backup'),
+                        detail: tr('Guardar o restaurar una copia'),
+                      ),
+                      link(
+                        Icons.import_export,
+                        'Migrar desde Google Calendar',
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MigrationWizard(),
+                          ),
+                        ),
+                      ),
+                      link(
+                        Icons.picture_as_pdf_outlined,
+                        'Exportar Pdf',
+                        () => context.push('/informes'),
+                      ),
+                    ]),
+                    section('Avisos', [
+                      if (kIsWeb &&
+                          _pushEndpoint.isNotEmpty &&
+                          _vapid.isNotEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(14),
+                          child: _PushTile(),
+                        ),
+                      ListTile(
+                        leading: const CalendarMark(Icons.alarm_outlined),
+                        title: Text(tr('Ajustes alarma')),
+                        subtitle: Text(tr('Pronto Disponible')),
+                        enabled: false,
+                      ),
+                    ]),
+                    section('Sobre Nosotros', [
+                      link(
+                        Icons.info_outline,
+                        'Información App',
+                        () => context.push('/about'),
+                      ),
+                      link(
+                        Icons.policy_outlined,
+                        'Política de privacidad',
+                        () => context.push('/privacy-policy'),
+                      ),
+                      if (android)
+                        link(
+                          Icons.privacy_tip_outlined,
+                          'Opciones de privacidad',
+                          () => CalendarioAds.showPrivacyOptions(),
+                        ),
+                      link(
+                        Icons.star_outline_rounded,
+                        'Valora esta app',
+                        AppLink.openStoreReview,
+                        external: true,
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

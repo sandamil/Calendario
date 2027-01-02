@@ -205,6 +205,14 @@ class NotasListNotifier extends Notifier<NotasListState> {
     await _recargarListas(id);
   }
 
+  void limpiarFiltros() {
+    state = state.copyWith(
+      busqueda: '',
+      soloImportantes: false,
+      categoriaFiltro: null,
+    );
+  }
+
   void setBusqueda(String value) {
     state = state.copyWith(busqueda: value);
   }

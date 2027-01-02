@@ -1,3 +1,5 @@
+import '../../../../config/theme/calendar_surfaces.dart';
+import '../../../components/calendar_cards.dart';
 import 'password_reset.dart';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -460,26 +462,35 @@ class _SyncViewState extends State<SyncView> {
       context: context,
       useSafeArea: true,
       showDragHandle: true,
+      backgroundColor: CalendarSurfaces.panel(
+        Theme.of(context).brightness == Brightness.dark,
+      ),
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.account_circle_outlined),
+                leading: const CalendarMark(Icons.account_circle_outlined),
                 title: const Text('Sesión iniciada'),
                 subtitle: SelectableText(user.email ?? user.id),
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.manage_accounts_outlined),
+                leading: const CalendarMark(Icons.manage_accounts_outlined),
                 title: const Text('Ver mi cuenta'),
                 subtitle: const Text('Identificador y calendarios vinculados'),
                 onTap: () => Navigator.pop(ctx, 'account'),
               ),
               ListTile(
-                leading: const Icon(Icons.logout_rounded),
-                title: const Text('Cerrar sesión'),
+                leading: CalendarMark(
+                  Icons.logout_rounded,
+                  color: Theme.of(ctx).colorScheme.error,
+                ),
+                title: Text(
+                  'Cerrar sesión',
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
                 onTap: () => Navigator.pop(ctx, 'out'),
               ),
             ],
@@ -517,16 +528,25 @@ class _SyncViewState extends State<SyncView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final bg = CalendarSurfaces.background(dark);
     return Scaffold(
+      backgroundColor: bg,
       appBar: AppBar(
+        backgroundColor: bg,
+        centerTitle: true,
+        scrolledUnderElevation: 0,
         leading: IconButton(
           tooltip: 'Volver al menú',
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.go('/menu'),
         ),
-        title: const FittedBox(
+        title: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('Mis calendarios'),
+          child: Text(
+            'Mis calendarios',
+            style: CalendarSurfaces.title(theme.colorScheme.onSurface),
+          ),
         ),
         actions: [
           if (_supabaseReady)
@@ -537,7 +557,11 @@ class _SyncViewState extends State<SyncView> {
                 if (user == null) return const SizedBox.shrink();
                 return IconButton(
                   tooltip: 'Mi cuenta · ${user.email ?? "Sesión iniciada"}',
-                  icon: const Icon(Icons.account_circle_outlined, size: 28),
+                  icon: Icon(
+                    Icons.account_circle_outlined,
+                    color: CalendarSurfaces.accent(dark),
+                    size: 28,
+                  ),
                   onPressed: _busy ? null : () => _account(user),
                 );
               },
@@ -597,84 +621,101 @@ class _SyncViewState extends State<SyncView> {
   );
 
   Widget _authenticationPanel(ThemeData theme) => ListView(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(16),
     children: [
-      const Icon(Icons.cloud_sync_rounded, size: 48),
-      const SizedBox(height: 12),
-      Text(
-        _registerMode ? 'Crear cuenta' : 'Iniciar sesión',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.headlineSmall,
-      ),
-      const SizedBox(height: 8),
-      const Text(
-        'Usa la misma cuenta en tus dispositivos para gestionar tus calendarios compartidos.',
-        textAlign: TextAlign.center,
-      ),
-      if (_registerMode && !widget.requireRewards)
-        const Padding(
-          padding: EdgeInsets.only(top: 10),
-          child: Text(
-            'Registro abierto. No necesitas puntos ni código de acceso.',
-            textAlign: TextAlign.center,
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: CalendarCard(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.cloud_sync_rounded, size: 48),
+                  const SizedBox(height: 12),
+                  Text(
+                    _registerMode ? 'Crear cuenta' : 'Iniciar sesión',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Usa la misma cuenta en tus dispositivos para gestionar tus calendarios compartidos.',
+                    textAlign: TextAlign.center,
+                  ),
+                  if (_registerMode && !widget.requireRewards)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 10),
+                      child: Text(
+                        'Registro abierto. No necesitas puntos ni código de acceso.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(
+                      labelText: 'Correo electrónico',
+                      prefixIcon: Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _password,
+                    obscureText: true,
+                    autofillHints: const [AutofillHints.password],
+                    decoration: InputDecoration(
+                      labelText: _registerMode
+                          ? 'Contraseña (mínimo 8 caracteres)'
+                          : 'Contraseña',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _authenticate,
+                    icon: Icon(
+                      _registerMode ? Icons.person_add_alt_1 : Icons.login,
+                    ),
+                    label: Text(_registerMode ? 'Crear cuenta' : 'Entrar'),
+                  ),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                            _registerMode = !_registerMode;
+                            _message = null;
+                          }),
+                    child: Text(
+                      _registerMode
+                          ? 'Ya tengo cuenta: iniciar sesión'
+                          : 'Crear una cuenta nueva',
+                    ),
+                  ),
+                  if (!_registerMode)
+                    TextButton(
+                      onPressed: _busy ? null : _resetPassword,
+                      child: const Text('He olvidado mi contraseña'),
+                    ),
+                  _messagePanel(theme),
+                  if (_busy)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
-      const SizedBox(height: 20),
-      TextField(
-        controller: _email,
-        keyboardType: TextInputType.emailAddress,
-        autofillHints: const [AutofillHints.email],
-        decoration: const InputDecoration(
-          labelText: 'Correo electrónico',
-          prefixIcon: Icon(Icons.email_outlined),
-          border: OutlineInputBorder(),
-        ),
       ),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _password,
-        obscureText: true,
-        autofillHints: const [AutofillHints.password],
-        decoration: InputDecoration(
-          labelText: _registerMode
-              ? 'Contraseña (mínimo 8 caracteres)'
-              : 'Contraseña',
-          prefixIcon: const Icon(Icons.lock_outline),
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      const SizedBox(height: 16),
-      FilledButton.icon(
-        onPressed: _busy ? null : _authenticate,
-        icon: Icon(_registerMode ? Icons.person_add_alt_1 : Icons.login),
-        label: Text(_registerMode ? 'Crear cuenta' : 'Entrar'),
-      ),
-      TextButton(
-        onPressed: _busy
-            ? null
-            : () => setState(() {
-                _registerMode = !_registerMode;
-                _message = null;
-              }),
-        child: Text(
-          _registerMode
-              ? 'Ya tengo cuenta: iniciar sesión'
-              : 'Crear una cuenta nueva',
-        ),
-      ),
-      if (!_registerMode)
-        TextButton(
-          onPressed: _busy ? null : _resetPassword,
-          child: const Text('He olvidado mi contraseña'),
-        ),
-      _messagePanel(theme),
-      if (_busy)
-        const Center(
-          child: Padding(
-            padding: EdgeInsets.all(12),
-            child: CircularProgressIndicator(),
-          ),
-        ),
     ],
   );
 

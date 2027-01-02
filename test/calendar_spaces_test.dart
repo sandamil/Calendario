@@ -323,6 +323,55 @@ void main() {
       expect(find.text('Ayuda').hitTestable(), findsOneWidget);
     });
   }
+  testWidgets('Calendarios en oscuro con texto grande y movimiento reducido', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final data = Spaces('u', {
+      'calendars': [
+        personal,
+        {...office, 'level': 1},
+      ],
+      'audiences': audiences,
+    }, {});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          spacesProvider.overrideWith((ref) async => data),
+          activeSpacesProvider.overrideWith((ref) => data),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          home: const MediaQuery(
+            data: MediaQueryData(
+              disableAnimations: true,
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: Scaffold(body: SpacesView(SizedBox())),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Personas y grupos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Invitar persona'), findsOneWidget);
+    await tester.tap(find.text('Calendarios'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Trabajo'),
+      170,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Compartidos conmigo'), findsOneWidget);
+    await tester.tap(find.text('Trabajo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gestionar acceso'), findsNothing);
+    expect(find.text('Mostrar en mi agenda'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Personas y permisos en pantalla estrecha', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;

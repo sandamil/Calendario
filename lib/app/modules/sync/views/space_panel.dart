@@ -399,112 +399,169 @@ class _Panel extends State<SpacePanel> {
       Future<void> Function() fn, [
       String? subtitle,
     ]) => ListTile(
-      leading: Icon(icon),
+      leading: CalendarMark(icon),
+      trailing: const Icon(Icons.chevron_right, size: 19),
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle),
       onTap: busy ? null : () => run(fn),
     );
     final general = widget.calendar == null;
     final alert = general ? '' : '${store.prefix}alert.$id';
+    final theme = Theme.of(context);
+    final bg = CalendarSurfaces.background(theme.brightness == Brightness.dark);
     return Scaffold(
-      appBar: AppBar(title: Text(general ? 'Sincronización' : c['name'])),
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        title: Text(
+          general ? 'Sincronización' : c['name'],
+          style: CalendarSurfaces.title(theme.colorScheme.onSurface),
+        ),
+      ),
       body: SafeArea(
-        child: ListView(
-          children: [
-            if (busy) const LinearProgressIndicator(),
-            if (status != null)
-              Padding(padding: const EdgeInsets.all(16), child: Text(status!)),
-            if (general) ...[
-              ListTile(
-                title: Text(
-                  widget.spaces.offline
-                      ? 'Sin conexión'
-                      : 'Calendarios disponibles',
-                ),
-                subtitle: Text(
-                  '${widget.spaces.calendars.length} calendarios · ${store.pending.length} pendientes · ${store.links.length} vínculos',
-                ),
-              ),
-              SwitchListTile(
-                value: store.enabled,
-                title: const Text('Acceso sin conexión'),
-                subtitle: const Text(
-                  'Guarda hasta cuatro ventanas de meses en este dispositivo. La autorización sin red caduca en 24 horas. Los cambios se revisan al reconectar.',
-                ),
-                onChanged: busy
-                    ? null
-                    : (v) => run(() async {
-                        await store.prefs.setBool('${store.prefix}offline', v);
-                        if (!v) await store.clearCache();
-                        status =
-                            'Vuelve a la agenda para actualizar los datos.';
-                      }),
-              ),
-              tile('Reconectar y reintentar', Icons.sync, () async {
-                await Spaces.load(store.uid);
-                status = 'Actualización solicitada. Revisa los pendientes.';
-              }),
-              tile('Reconstruir caché', Icons.cleaning_services, () async {
-                await store.clearCache();
-                status =
-                    'Caché retirada. No se han borrado los cambios pendientes.';
-              }),
-              for (final key in store.pending)
-                tile(
-                  store.read(key)?['issue'] ?? 'Pendiente de envío',
-                  Icons.pending_actions,
-                  () => pending(key),
-                  store.read(key)?['saved'],
-                ),
-              for (final key in store.links)
-                tile(
-                  'Desvincular ${store.read(key)?["name"]}',
-                  Icons.link_off,
-                  () async {
-                    if (await confirm(
-                      '¿Dejar de enviar cambios?',
-                      'Se conservan los eventos compartidos.',
-                    )) {
-                      await store.prefs.remove(key);
-                    }
-                  },
-                  'Para revisar · ${store.read(key)?["review"] ?? 0}',
-                ),
-            ] else ...[
-              tile('Nombre y color personales', Icons.palette_outlined, style),
-              SwitchListTile(
-                value: store.prefs.getBool(alert) ?? false,
-                title: const Text('Avisos en la agenda'),
-                subtitle: const Text(
-                  'Cambios de otras personas mientras usas la aplicación.',
-                ),
-                onChanged: busy
-                    ? null
-                    : (v) => run(() async {
-                        await store.prefs.setBool(alert, v);
-                      }),
-              ),
-              if (!widget.spaces.offline) ...[
-                tile('Historial de cambios', Icons.history, history),
-                if (spaceAllows(c, 2))
-                  tile('Papelera', Icons.restore_from_trash, trash),
-                if (spaceAllows(c, 1)) ...[
-                  tile(
-                    'Vincular o revisar un cuadrante',
-                    Icons.link,
-                    () => share(false),
-                    'De este dispositivo al calendario compartido.',
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (busy) const LinearProgressIndicator(),
+                if (status != null)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(status!),
                   ),
-                  tile(
-                    'Compartir una plantilla',
-                    Icons.view_week,
-                    () => share(true),
+                if (general) ...[
+                  CalendarCard(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          title: Text(
+                            widget.spaces.offline
+                                ? 'Sin conexión'
+                                : 'Calendarios disponibles',
+                          ),
+                          subtitle: Text(
+                            '${widget.spaces.calendars.length} calendarios · ${store.pending.length} pendientes · ${store.links.length} vínculos',
+                          ),
+                        ),
+                        SwitchListTile(
+                          value: store.enabled,
+                          title: const Text('Acceso sin conexión'),
+                          subtitle: const Text(
+                            'Guarda hasta cuatro ventanas de meses en este dispositivo. La autorización sin red caduca en 24 horas. Los cambios se revisan al reconectar.',
+                          ),
+                          onChanged: busy
+                              ? null
+                              : (v) => run(() async {
+                                  await store.prefs.setBool(
+                                    '${store.prefix}offline',
+                                    v,
+                                  );
+                                  if (!v) await store.clearCache();
+                                  status = 'Vuelve a la agenda para actualizar los datos.';
+                                }),
+                        ),
+                      ],
+                    ),
                   ),
+                  CalendarCard(
+                    child: Column(
+                      children: [
+                        tile('Reconectar y reintentar', Icons.sync, () async {
+                          await Spaces.load(store.uid);
+                          status = 'Actualización solicitada. Revisa los pendientes.';
+                        }),
+                        tile(
+                          'Reconstruir caché',
+                          Icons.cleaning_services,
+                          () async {
+                            await store.clearCache();
+                            status = 'Caché retirada. No se han borrado los cambios pendientes.';
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final key in store.pending)
+                    tile(
+                      store.read(key)?['issue'] ?? 'Pendiente de envío',
+                      Icons.pending_actions,
+                      () => pending(key),
+                      store.read(key)?['saved'],
+                    ),
+                  for (final key in store.links)
+                    tile(
+                      'Desvincular ${store.read(key)?["name"]}',
+                      Icons.link_off,
+                      () async {
+                        if (await confirm(
+                          '¿Dejar de enviar cambios?',
+                          'Se conservan los eventos compartidos.',
+                        )) {
+                          await store.prefs.remove(key);
+                        }
+                      },
+                      'Para revisar · ${store.read(key)?["review"] ?? 0}',
+                    ),
+                ] else ...[
+                  CalendarCard(
+                    child: Column(
+                      children: [
+                        tile(
+                          'Nombre y color personales',
+                          Icons.palette_outlined,
+                          style,
+                        ),
+                        SwitchListTile(
+                          value: store.prefs.getBool(alert) ?? false,
+                          title: const Text('Avisos en la agenda'),
+                          subtitle: const Text(
+                            'Cambios de otras personas mientras usas la aplicación.',
+                          ),
+                          onChanged: busy
+                              ? null
+                              : (v) => run(() async {
+                                  await store.prefs.setBool(alert, v);
+                                }),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!widget.spaces.offline)
+                    CalendarCard(
+                      child: Column(
+                        children: [
+                          tile('Historial de cambios', Icons.history, history),
+                          if (spaceAllows(c, 2))
+                            tile('Papelera', Icons.restore_from_trash, trash),
+                          if (spaceAllows(c, 1)) ...[
+                            tile(
+                              'Vincular o revisar un cuadrante',
+                              Icons.link,
+                              () => share(false),
+                              'De este dispositivo al calendario compartido.',
+                            ),
+                            tile(
+                              'Compartir una plantilla',
+                              Icons.view_week,
+                              () => share(true),
+                            ),
+                          ],
+                          tile(
+                            'Plantillas disponibles',
+                            Icons.download,
+                            patterns,
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
-                tile('Plantillas disponibles', Icons.download, patterns),
               ],
-            ],
-          ],
+            ),
+          ),
         ),
       ),
     );
