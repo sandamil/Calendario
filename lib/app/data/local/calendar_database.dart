@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import '../model/cuadrante_day.dart';
 import '../model/turno_type.dart';
+import '../model/shared_shift_type.dart';
 import '../../modules/notas/services/notificaciones_service.dart';
 import 'persistence_coordinator.dart';
 import '../../modules/sync/services/sync_identity.dart';
@@ -917,6 +918,78 @@ class CalendarioDB {
     }
   });
 
+  // Local catalog only. Never copy a shared date into the personal calendar.
+  Future<ShiftCatalog> ensureSharedTypes(
+    Map<String, TurnoType> incoming, {
+    required bool Function() stillActive,
+  }) => PersistenceCoordinator.run(() async {
+    final client = (await database)!;
+    final catalog = await client.transaction((txn) async {
+      final types = {
+        for (final row in await txn.query(_turnosTable, orderBy: 'id'))
+          row['id'] as int: TurnoType.fromMap(row),
+      };
+      final bySignature = <String, List<TurnoType>>{};
+      for (final type in types.values) {
+        (bySignature[shiftSignature(type)] ??= []).add(type);
+      }
+      final links = <String, ShiftBinding>{};
+      var added = false;
+      final known = <String, String>{};
+      final keys = incoming.keys.toList();
+      for (int start = 0; start < keys.length; start += 200) {
+        final batch = keys.skip(start).take(200).toList();
+        final rows = await txn.query(
+          'sync_meta',
+          where: 'key IN (${List.filled(batch.length, "?").join(",")})',
+          whereArgs: batch,
+        );
+        for (final row in rows) {
+          known[row['key'] as String] = row['value'] as String;
+        }
+      }
+      for (final entry in incoming.entries) {
+        if (!entry.key.startsWith('sharedShift:')) {
+          throw ArgumentError('Clave de tipo no válida');
+        }
+        if (!stillActive()) throw StateError('Sesión cambiada');
+        final previous = known[entry.key];
+        if (previous != null) {
+          final pair = jsonDecode(previous) as List;
+          final id = pair.first as int;
+          if (types.containsKey(id)) {
+            links[entry.key] = (id: id, original: pair.last as String?);
+            continue;
+          }
+        }
+        final type = entry.value;
+        final matches = bySignature[shiftSignature(type)] ??= [];
+        TurnoType? local =
+            matches
+                .where((t) => shiftHex(t.color) == shiftHex(type.color))
+                .firstOrNull ??
+            matches.firstOrNull;
+        if (local == null) {
+          final id = await txn.insert(_turnosTable, type.toMap());
+          local = TurnoType.fromMap({...type.toMap(), 'id': id});
+          types[id] = local;
+          matches.add(local);
+          added = true;
+        }
+        final original = shiftHex(local.color);
+        links[entry.key] = (id: local.id!, original: original);
+        await txn.insert('sync_meta', {
+          'key': entry.key,
+          'value': jsonEncode([local.id, original]),
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      if (!stillActive()) throw StateError('Sesión cambiada');
+      return (added: added, links: links);
+    });
+    if (catalog.added) SyncEvents.instance.notifyNewShiftTypes();
+    return catalog;
+  });
+
   Future<List<TurnoType>> getTypeModels() =>
       PersistenceCoordinator.read(() async {
         final dbClient = await database;
@@ -1064,7 +1137,15 @@ class CalendarioDB {
           .toList();
     }
 
-    await dbClient.delete(_turnosTable, where: 'id = ?', whereArgs: [id]);
+    await dbClient.transaction((txn) async {
+      await txn.delete(_turnosTable, where: 'id = ?', whereArgs: [id]);
+      // SQLite can reuse the last id after deletion.
+      await txn.delete(
+        'sync_meta',
+        where: "key GLOB 'sharedShift:*' AND value LIKE ?",
+        whereArgs: ['[$id,%'],
+      );
+    });
     for (final notificationId in notificationIds) {
       await _cancelNotification(notificationId);
     }

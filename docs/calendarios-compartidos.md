@@ -22,6 +22,14 @@ En el día, la semana o la agenda pulsa **Añadir turno** o **Añadir nota**. En
 
 Los turnos manuales del dispositivo conservan la agrupación «Turnos sueltos» y las reglas de sincronización anteriores. Crear un tipo de turno prepara una plantilla. Para asignarla, selecciónala y pulsa Añadir. Un alta en línea se envía al calendario seleccionado sin insertar otra copia en la agenda local. Si pierdes el acceso, elige otro destino o recupera la conexión. Los recordatorios y categorías locales no se envían. La ubicación escrita es visible para quienes tengan acceso.
 
+### Colores y tipos de turno de una invitación
+
+Al abrir un calendario visible como invitado, se leen los tipos usados por los turnos activos, incluidos los de otros meses. Se reutilizan las plantillas con el mismo título, descripción y horario. Si faltan, se crean localmente con el color recibido y sin activar alarmas. No se duplican los días ni se modifican los permisos. Las plantillas se conservan en el catálogo local al ocultar el calendario o cerrar sesión.
+
+En los calendarios nuevos cada día usa el color enviado, aunque la plantilla local anterior tuviera otro. Si falta un color válido se usa el tipo local o, en su defecto, el color del calendario. Para personalizarlo, edita el color en **Tipos de turno**. El cambio afecta a los turnos que usan esa plantilla en el dispositivo. Si vuelves al color que tenía la plantilla al recibir la invitación, se vuelve a mostrar el color recibido. Editar el evento compartido es una acción diferente y requiere permiso de edición. La sincronización anterior mantiene sus reglas de edición de cuadrantes vinculados.
+
+Para comprobarlo, comparte dos turnos con colores distintos y revisa el mes y la agenda desde una segunda cuenta con permiso de lectura. Actualiza dos veces, verifica que los tipos no se duplican y cambia el color de uno de ellos en el catálogo invitado. La vista del propietario debe conservar su color original.
+
 Los eventos en línea se ven en el mes, la semana y la agenda. Pulsa un evento para consultar o editar. El servidor comprueba la revisión antes de aceptar cambios.
 
 Para llevar un cuadrante existente a un calendario nuevo, abre el calendario de destino y pulsa **Copiar un cuadrante o notas**. Confirma los datos que quieres enviar. Es una copia independiente, con fecha inicial para series y ubicación de texto para notas. Repetir la copia de las mismas claves no reemplaza los cambios del destino. Los recordatorios, la recurrencia, los widgets y las copias JSON locales siguen siendo funciones de la agenda del dispositivo.

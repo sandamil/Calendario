@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../data/local/calendar_database.dart';
+import '../../../data/model/shared_shift_type.dart';
+import '../../../data/model/turno_type.dart';
 import '../../../data/local/task_database.dart';
 import '../../notas/services/notificaciones_service.dart';
 import 'sync_events.dart';
@@ -562,7 +564,8 @@ class SupabaseSyncService {
     await NotasDB.instance.acknowledgeSyncChanges(acknowledgedNotes);
 
     final prefs = await SharedPreferences.getInstance();
-    final cursorKey = '$_cursorPrefix${_requireUser().id}_${group.id}';
+    final uid = _requireUser().id;
+    final cursorKey = '$_cursorPrefix${uid}_${group.id}';
     final cursor = prefs.getString(cursorKey);
     final shouldPull = conflicts.isEmpty && (forcePull || cursor == null);
     if (shouldPull) {
@@ -571,6 +574,7 @@ class SupabaseSyncService {
         group.calendarName,
         cursorKey,
         cursor,
+        group.isOwner ? null : uid,
       );
       deviceUpdates += pulled;
     }
@@ -591,6 +595,7 @@ class SupabaseSyncService {
     String calendarName,
     String cursorKey,
     String? cursor,
+    String? invitedUid,
   ) async {
     if (_pulling || _restoring) return 0;
     _pulling = true;
@@ -622,6 +627,7 @@ class SupabaseSyncService {
       final shifts = await pages('shared_calendar_shifts');
       final notes = await pages('shared_calendar_notes');
       var updated = 0;
+      final types = <String, TurnoType>{};
       for (final row in shifts) {
         final key = row['sync_key']?.toString();
         if (key != null && await CalendarioDB.db.hasPendingSyncChange(key)) {
@@ -631,7 +637,24 @@ class SupabaseSyncService {
           row,
           calendarName: calendarName,
         );
-        if (applied) updated++;
+        if (applied) {
+          updated++;
+          if (invitedUid != null) {
+            final type = receivedType(row, null);
+            if (type != null) {
+              types.putIfAbsent(
+                bindingKey(invitedUid, calendarId, type),
+                () => type,
+              );
+            }
+          }
+        }
+      }
+      if (types.isNotEmpty) {
+        await CalendarioDB.db.ensureSharedTypes(
+          types,
+          stillActive: () => currentUser?.id == invitedUid,
+        );
       }
       for (final row in notes) {
         final key = row['sync_key']?.toString();
@@ -703,7 +726,14 @@ class SupabaseSyncService {
     await _stopRealtime();
     _activeCalendarId = calendarId;
     final prefs = await SharedPreferences.getInstance();
-    final cursorKey = '$_cursorPrefix${_requireUser().id}_$calendarId';
+    final uid = _requireUser().id;
+    final invitedUid =
+        prefs.getString(_account) == uid &&
+            prefs.getString(_savedCalendarIdKey) == calendarId &&
+            prefs.getString(_savedRoleKey) == 'member'
+        ? uid
+        : null;
+    final cursorKey = '$_cursorPrefix${uid}_$calendarId';
     _channel = _client
         .channel('calendar-sync-$calendarId')
         .onPostgresChanges(
@@ -720,7 +750,9 @@ class SupabaseSyncService {
             if (!_restoring &&
                 _activeCalendarId == calendarId &&
                 row.isNotEmpty) {
-              unawaited(_handleRealtimeShift(row, calendarName));
+              unawaited(
+                _handleRealtimeShift(row, calendarName, calendarId, invitedUid),
+              );
             }
           },
         )
@@ -747,7 +779,13 @@ class SupabaseSyncService {
             final cursor = prefs.getString(cursorKey);
             unawaited(() async {
               try {
-                await _pullChanges(calendarId, calendarName, cursorKey, cursor);
+                await _pullChanges(
+                  calendarId,
+                  calendarName,
+                  cursorKey,
+                  cursor,
+                  invitedUid,
+                );
                 await sync();
               } catch (error) {
                 // Local outbox is durable; next reconnect or manual sync retries.
@@ -765,6 +803,8 @@ class SupabaseSyncService {
   Future<void> _handleRealtimeShift(
     Map<String, dynamic> row,
     String calendarName,
+    String calendarId,
+    String? invitedUid,
   ) async {
     final key = row['sync_key']?.toString();
     if (key == null || key.isEmpty) return;
@@ -781,6 +821,20 @@ class SupabaseSyncService {
       return;
     }
     SyncEvents.instance.notify();
+    final type = receivedType(row, null);
+    if (type != null && invitedUid != null && currentUser?.id == invitedUid) {
+      try {
+        await CalendarioDB.db.ensureSharedTypes(
+          {bindingKey(invitedUid, calendarId, type): type},
+          stillActive: () =>
+              currentUser?.id == invitedUid && _activeCalendarId == calendarId,
+        );
+      } catch (_) {
+        debugPrint(
+          'Se reintentará cargar el catálogo de turnos al abrir el calendario.',
+        );
+      }
+    }
   }
 
   Future<void> _handleRealtimeNote(Map<String, dynamic> row) async {

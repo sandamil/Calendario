@@ -4,6 +4,7 @@ import '../../../data/local/calendar_database.dart';
 import '../../../data/local/my_shared_pref.dart';
 import '../../../data/model/turno_type.dart';
 import '../services/rotation_engine.dart';
+import '../../sync/services/sync_events.dart';
 
 class CrearCuadranteState {
   const CrearCuadranteState({
@@ -71,6 +72,13 @@ class CrearCuadranteState {
 class CrearCuadranteNotifier extends Notifier<CrearCuadranteState> {
   @override
   CrearCuadranteState build() {
+    final changes = SyncEvents.instance.newShiftTypes.listen((_) async {
+      final types = await CalendarioDB.db.getTypeModels();
+      if (ref.mounted) {
+        state = state.copyWith(turnoType: List.unmodifiable(types));
+      }
+    });
+    ref.onDispose(changes.cancel);
     Future<void>.microtask(loadInitialData);
     return CrearCuadranteState(
       inicialDate: DateTime.now(),

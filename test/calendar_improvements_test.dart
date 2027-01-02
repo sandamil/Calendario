@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:calendario2/app/data/model/cuadrante_day.dart';
+import 'package:calendario2/app/data/model/shared_shift_type.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/table_calendar.dart';
 import 'package:calendario2/app/modules/sync/services/spaces.dart';
 import 'package:calendario2/app/modules/sync/providers/auth_provider.dart';
@@ -13,6 +14,63 @@ import 'package:http/http.dart' as http;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'Los turnos compartidos conservan cada color, descripción y horario',
+    () {
+      final calendar = {
+        'id': 'trabajo',
+        'name': 'Trabajo',
+        'color': '#FF9800',
+        'level': 1,
+      };
+      CloudEvent event(String day, String? color) => CloudEvent(calendar, {
+        'shift_date': day,
+        'title': 'N',
+        'color': color,
+        'start_hour': '22:00',
+        'end_hour': '07:00',
+        'description': 'Noche',
+      }, false);
+      final days = mergeCalendarDays({}, [
+        event('2027-01-03', '#246AB1'),
+        event('2027-01-04', 'ff208043'),
+        event('2027-01-05', 'invalid'),
+      ], null);
+      expect(days.values.map((list) => list.single.color), [
+        'ff246ab1',
+        'ff208043',
+        'ffff9800',
+      ]);
+      final night = days.values.first.single;
+      expect(night.startHour, '22:00');
+      expect(night.endHour, '07:00');
+      expect(night.description, 'Noche');
+      expect(
+        CloudEvent(calendar, {'color': '#112233'}, true).displayHex,
+        'ffff9800',
+      );
+      expect(shiftHex('0xFF124ABC'), 'ff124abc');
+      expect(shiftHex(''), isNull);
+      expect(receivedType({'is_deleted': true, 'title': 'M'}, null), isNull);
+    },
+  );
+  test('La paleta local anterior no sustituye al remitente y la edición posterior es personal', () {
+    final row = {'title': 'M', 'color': '#663399'};
+    final type = receivedType(row, null)!
+      ..id = 7
+      ..color = 'ff202020';
+    final e = CloudEvent(
+      {'color': '#ff9800'},
+      row,
+      false,
+      binding: (id: 7, original: 'ff202020'),
+    );
+    expect(e.withLocalType(type).displayHex, 'ff663399');
+    type.color = '#43bf17';
+    expect(e.withLocalType(type).displayHex, 'ff43bf17');
+    expect(e.row['color'], '#663399');
+    expect(e.displayHex, 'ff663399');
+  });
   test(
     'sin conexión mantiene el filtro sin conceder acceso a espacios',
     () async {
@@ -97,6 +155,63 @@ void main() {
       'n1',
     );
   });
+  test(
+    'Catálogo paginado de invitado sin turnos ocultos, propios ni notas',
+    () async {
+      final spaces = Spaces(
+        'invitado',
+        {
+          'calendars': [
+            {'id': 'c', 'level': 1, 'color': '#ff9800'},
+            {'id': 'p', 'level': 3},
+            {'id': 'h', 'level': 1},
+          ],
+        },
+        {'h'},
+      );
+      var calls = 0;
+      final client = SupabaseClient(
+        'https://example.invalid',
+        'fake',
+        httpClient: MockClient((request) async {
+          final q = request.url.queryParameters;
+          expect(q['calendar_id'], 'eq.c');
+          expect(q['is_deleted'], 'eq.false');
+          expect(q['select'], isNot(contains('shift_date')));
+          expect(q['sync_key'], [null, 'gt.a', 'gt.b'][calls]);
+          final page = calls++ == 0
+              ? [
+                  {'sync_key': 'a', 'title': 'M', 'color': '#123456'},
+                ]
+              : calls == 2
+              ? [
+                  {'sync_key': 'b', 'title': 'N', 'color': 'ff004422'},
+                ]
+              : [];
+          return http.Response(
+            jsonEncode(page),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+      for (final id in ['p', 'h', 'x']) {
+        expect(
+          await spaces.invitedTypes(id, active: () => true, connection: client),
+          isEmpty,
+        );
+      }
+      final result = await spaces.invitedTypes(
+        'c',
+        active: () => true,
+        connection: client,
+      );
+      expect(result.values.map((t) => t.color), ['ff123456', 'ff004422']);
+      expect(calls, 3);
+    },
+  );
   for (final size in [1, 3, 10]) {
     test('lectura completa de $size calendarios con dos consultas', () async {
       var calls = 0;

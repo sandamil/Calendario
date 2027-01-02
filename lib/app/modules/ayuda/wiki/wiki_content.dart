@@ -668,6 +668,8 @@ const wikiEntries = <WikiEntry>[
       'En Calendarios, pulsa Nuevo calendario, escribe el nombre y elige un color. Repite para Trabajo, Personal y Familia.',
       'Abre cada calendario y activa Mostrar en mi agenda para verlo en este dispositivo.',
       'Desliza la lista hacia abajo o pulsa Actualizar para consultar los últimos cambios.',
+      'Los turnos compartidos muestran el color enviado para cada día. Al abrir un calendario invitado visible se crean los tipos que faltan en este dispositivo. Las plantillas se conservan aunque ocultes el calendario.',
+      'En los calendarios nuevos, cambia el color desde Tipos de turno para personalizar tu vista. Si modificas una plantilla que también usas en tus cuadrantes locales, esos turnos se actualizarán como de costumbre.',
       'Para el cuadrante local ya vinculado y los códigos antiguos de 12 caracteres, abre Sincronización anterior. Allí también puedes elegir qué notas enviar y resolver conflictos.',
     ],
     limitaciones: [

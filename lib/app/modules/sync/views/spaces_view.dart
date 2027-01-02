@@ -758,7 +758,7 @@ class SpaceDay extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             leading: Icon(
               e.note ? Icons.sticky_note_2_outlined : Icons.work_outline,
-              color: tint(e.calendar),
+              color: e.displayColor,
             ),
             title: Text(e.title),
             subtitle: Text('${e.calendar['name']} · ${e.time}'),
@@ -912,9 +912,15 @@ class _EventFormState extends State<EventForm> {
         padding: const EdgeInsets.all(18),
         children: [
           ListTile(
-            leading: Icon(Icons.circle, color: tint(c)),
+            leading: Icon(Icons.circle, color: e.displayColor),
             title: Text(c['name']),
-            subtitle: Text(note ? 'Nota' : 'Turno'),
+            subtitle: Text(
+              note
+                  ? 'Nota'
+                  : e.binding == null
+                  ? 'Turno'
+                  : 'Turno · Puedes personalizar el color en «Tipos de turno» en este dispositivo.',
+            ),
           ),
           TextFormField(
             readOnly: !edit,

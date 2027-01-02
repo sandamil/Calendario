@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../notas/services/android_calendar.dart';
+import '../../../data/local/calendar_database.dart';
+import '../../../data/model/shared_shift_type.dart';
+import '../../../data/model/turno_type.dart';
 
 import 'dart:math';
 
@@ -142,6 +145,39 @@ class Spaces {
   String? get hiddenLegacy => calendars
       .where((c) => c['legacy'] == true && hidden.contains(c['id']))
       .firstOrNull?['name'];
+  // The monthly window cannot see shift types used only in other months.
+  // Read only the fields required by the catalog, without notes or dates.
+  Future<Map<String, TurnoType>> invitedTypes(
+    String id, {
+    required bool Function() active,
+    SupabaseClient? connection,
+  }) async {
+    final catalog = <String, TurnoType>{};
+    final calendar = calendars
+        .where((c) => c['id'] == id && c['level'] != 3 && !hidden.contains(id))
+        .firstOrNull;
+    if (calendar == null) return catalog;
+    String? last;
+    while (active()) {
+      var query = (connection ?? client)
+          .from('shared_calendar_shifts')
+          .select('sync_key,title,description,start_hour,end_hour,color')
+          .eq('calendar_id', id)
+          .eq('is_deleted', false);
+      if (last != null) query = query.gt('sync_key', last);
+      final page = await query.order('sync_key').limit(250);
+      for (final row in page) {
+        final type = receivedType(row, calendar['color']);
+        if (type != null) {
+          catalog.putIfAbsent(bindingKey(uid, id, type), () => type);
+        }
+      }
+      if (page.isEmpty) break;
+      last = page.last['sync_key'] as String;
+    }
+    return active() ? catalog : {};
+  }
+
   Future<List<CloudEvent>> month(
     DateTime d, {
     SupabaseClient? connection,
@@ -206,7 +242,37 @@ class Spaces {
 class CloudEvent {
   final RowData calendar, row;
   final bool note;
-  CloudEvent(this.calendar, this.row, this.note);
+  final ShiftBinding? binding;
+  final String? personalColor;
+  CloudEvent(
+    this.calendar,
+    this.row,
+    this.note, {
+    this.binding,
+    this.personalColor,
+  });
+  String get displayHex =>
+      (note ? null : shiftHex(personalColor) ?? shiftHex(row['color'])) ??
+      shiftHex(calendar['color']) ??
+      'ff607d8b';
+  Color get displayColor => Color(int.parse(displayHex, radix: 16));
+  CloudEvent withLocalType(TurnoType? type) {
+    if (note || binding == null || type?.id != binding!.id) return this;
+    final color = shiftHex(type?.color);
+    // A pre-existing personal palette must not hide the sender's colours.
+    final override =
+        color != binding!.original || shiftHex(row['color']) == null
+        ? color
+        : null;
+    return CloudEvent(
+      calendar,
+      row,
+      note,
+      binding: binding,
+      personalColor: override,
+    );
+  }
+
   String get day => row[note ? 'note_date' : 'shift_date'];
   String get time => note
       ? (row['start_time_ms'] == null
@@ -341,6 +407,19 @@ final _cloudWindowProvider = Provider.autoDispose((ref) {
   ref.watch(activeSpacesProvider);
   return CloudWindow();
 });
+// Keep backfill independent of month navigation and the one-minute refresh.
+final _invitedCatalog = FutureProvider.autoDispose
+    .family<void, (String, String)>((ref, account) async {
+      final (uid, id) = account;
+      final spaces = ref.read(activeSpacesProvider);
+      if (spaces == null || spaces.uid != uid) return;
+      bool active() => ref.mounted && Spaces.client.auth.currentUser?.id == uid;
+      final types = await spaces.invitedTypes(id, active: active);
+      if (types.isNotEmpty && active()) {
+        await CalendarioDB.db.ensureSharedTypes(types, stillActive: active);
+      }
+    });
+
 final cloudMonthProvider = FutureProvider.autoDispose<List<CloudEvent>>((
   ref,
 ) async {
@@ -349,9 +428,49 @@ final cloudMonthProvider = FutureProvider.autoDispose<List<CloudEvent>>((
     focusedMonthProvider.select((d) => DateTime(d.year, d.month)),
   );
   if (s == null) return [];
-  return ref
+  for (final calendar in s.calendars) {
+    final id = calendar['id'] as String;
+    if (calendar['level'] != 3 && !s.hidden.contains(id)) {
+      ref.listen(_invitedCatalog((s.uid, id)), (_, _) {});
+    }
+  }
+  final events = await ref
       .watch(_cloudWindowProvider)
       .read(date, (from, until) => s.month(date, from: from, until: until));
+  bool active() => ref.mounted && Spaces.client.auth.currentUser?.id == s.uid;
+  if (!ref.mounted) return [];
+  final catalog = <String, TurnoType>{};
+  final keys = <CloudEvent, String>{};
+  for (final e in events) {
+    if (e.note || e.calendar['level'] == 3) continue;
+    final type = receivedType(e.row, e.calendar['color']);
+    if (type == null) continue;
+    final key = bindingKey(s.uid, e.calendar['id'] as String, type);
+    keys[e] = key;
+    catalog.putIfAbsent(key, () => type);
+  }
+  if (catalog.isEmpty) return events;
+  try {
+    final result = await CalendarioDB.db.ensureSharedTypes(
+      catalog,
+      stillActive: active,
+    );
+    if (!ref.mounted) return [];
+
+    return [
+      for (final e in events)
+        if (keys.containsKey(e))
+          CloudEvent(e.calendar, e.row, false, binding: result.links[keys[e]])
+        else
+          e,
+    ];
+  } catch (_) {
+    // Local storage can be temporarily unavailable. Retry on the next refresh.
+    debugPrint(
+      'No se pudo actualizar el catálogo local de turnos compartidos.',
+    );
+    return events;
+  }
 });
 final cloudEventsProvider = Provider.autoDispose<List<CloudEvent>>((ref) {
   final s = ref.watch(activeSpacesProvider);
@@ -361,9 +480,16 @@ final cloudEventsProvider = Provider.autoDispose<List<CloudEvent>>((ref) {
     for (final c in s.calendars)
       if (!s.hidden.contains(c['id'])) c['id'],
   };
-  return (state.asData?.value ?? <CloudEvent>[])
-      .where((e) => visibleIds.contains(e.calendar['id']))
-      .toList();
+  final events = state.asData?.value ?? const <CloudEvent>[];
+  final local = events.any((e) => e.binding != null)
+      ? ref.watch(turnoTypesProvider).value ?? const <TurnoType>[]
+      : const <TurnoType>[];
+  final byId = {for (final t in local) t.id: t};
+  return [
+    for (final e in events)
+      if (visibleIds.contains(e.calendar['id']))
+        e.withLocalType(byId[e.binding?.id]),
+  ];
 });
 
 final widgetVisibilityProvider = Provider.autoDispose<void>((ref) {

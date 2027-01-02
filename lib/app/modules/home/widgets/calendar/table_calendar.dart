@@ -450,7 +450,10 @@ Map<DateTime, List<CuadranteDay>> mergeCalendarDays(
         title: e.title,
         syncKey: e.row['sync_key'],
         syncRevision: e.row['revision'],
-        color: e.calendar['color'],
+        color: e.displayHex,
+        description: e.row['description'],
+        startHour: e.row['start_hour'],
+        endHour: e.row['end_hour'],
         cuadranteName: e.calendar['name'],
       ),
     );

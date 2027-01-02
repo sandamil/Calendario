@@ -165,6 +165,10 @@ final selectedDayTurnosProvider =
 class TurnoTypesNotifier extends AsyncNotifier<List<TurnoType>> {
   @override
   Future<List<TurnoType>> build() async {
+    final changes = SyncEvents.instance.newShiftTypes.listen(
+      (_) => ref.invalidateSelf(),
+    );
+    ref.onDispose(() => unawaited(changes.cancel()));
     return CalendarioDB.db.getTypeModels();
   }
 

@@ -97,6 +97,7 @@ Android y PWA permiten crear cuentas, iniciar sesión y recuperar la contraseña
 ## Uso sin conexión y gestión de notas
 
 - En **Mis calendarios**, la selección de calendarios visibles se conserva en el dispositivo para la cuenta activa. Ocultar un calendario solo cambia la vista. Los permisos se siguen gestionando por separado.
+- Los turnos compartidos conservan el color de cada día. En el dispositivo invitado se añaden los tipos que faltan al catálogo local, sin duplicar las fechas.
 - Las vistas de calendario distinguen notas y turnos compartidos. Si el día no tiene espacio, pulsa la celda con el contador `+N` para consultar el detalle.
 - En **Notas → ⋮ → Editar varias notas**, selecciona las notas locales, elige el estado o destacado y revisa la selección antes de aplicar. **Deshacer** está disponible durante ocho segundos tras editar. Se cancela si se detectan cambios posteriores.
 - **Notas → ⋮ → Papelera** recupera una copia con identidad nueva, sin el vínculo anterior al calendario del sistema. La papelera es local, está separada por cuenta y queda fuera de la copia JSON. No se vacía automáticamente. Borrar el almacenamiento de la app o del navegador puede eliminarla.

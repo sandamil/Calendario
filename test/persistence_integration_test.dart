@@ -7,6 +7,7 @@ import 'package:calendario2/app/data/local/calendar_database.dart';
 import 'package:calendario2/app/data/local/persistence_coordinator.dart';
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/data/model/cuadrante_day.dart';
+import 'package:calendario2/app/data/model/shared_shift_type.dart';
 import 'package:calendario2/app/data/model/turno_type.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,63 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
+  test(
+    'Catálogo invitado idempotente, sin duplicados, alarmas ni subidas',
+    () async {
+      final initial = await calendar.getTypeModels();
+      final known = initial.firstWhere((t) => t.title == 'M');
+      final morning = receivedType({
+        'title': ' m ',
+        'description': 'MAÑANA',
+        'start_hour': '7:00:00',
+        'end_hour': '15:00',
+        'color': '#aabbcc',
+      }, null)!;
+      final newShift = receivedType({
+        'title': 'Guardia',
+        'description': 'Guardia nocturna',
+        'start_hour': '22:00',
+        'end_hour': '06:00',
+        'color': 'ff337722',
+      }, null)!;
+      String key(TurnoType t) => bindingKey('ana', 'familia', t);
+      final input = {key(morning): morning, key(newShift): newShift};
+      Future<ShiftCatalog> sync() =>
+          calendar.ensureSharedTypes(input, stillActive: () => true);
+      final results = await Future.wait([sync(), sync()]);
+      expect(results.where((r) => r.added), hasLength(1));
+      expect(results.last.links[key(morning)]!.id, known.id);
+      expect((await calendar.fetchTurnoType(known.id!))!.color, known.color);
+      final local = (await calendar.getTypeModels()).singleWhere(
+        (t) => t.title == 'Guardia',
+      );
+      expect(local.color, 'ff337722');
+      expect(local.reminderEnabled, isFalse);
+      expect(local.endHour, '06:00');
+      local.color = 'ff113355';
+      local.title = 'G';
+      await calendar.updateTurno(local);
+      expect((await sync()).added, isFalse);
+      expect((await calendar.fetchTurnoType(local.id!))!.color, 'ff113355');
+      expect(await calendar.getTypeModels(), hasLength(initial.length + 1));
+      expect(await calendar.getCuadranteList(), isEmpty);
+      expect(await calendar.pendingSyncChanges(), isEmpty);
+      expect(bindingKey('bea', 'familia', newShift), isNot(key(newShift)));
+      expect(bindingKey('ana', 'trabajo', newShift), isNot(key(newShift)));
+    },
+  );
+  test('Un cambio de sesión revierte la importación de tipos', () async {
+    final count = (await calendar.getTypeModels()).length;
+    final t = TurnoType(title: 'Partido', color: 'ff005533');
+    int checks = 0;
+    await expectLater(
+      calendar.ensureSharedTypes({
+        bindingKey('a', 'c', t): t,
+      }, stillActive: () => ++checks == 1),
+      throwsStateError,
+    );
+    expect(await calendar.getTypeModels(), hasLength(count));
+  });
   test(
     'crea, lee, edita y elimina turnos sin colapsar los del mismo día',
     () async {

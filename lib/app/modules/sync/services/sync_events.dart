@@ -5,6 +5,10 @@ class SyncEvents {
 
   static final SyncEvents instance = SyncEvents._();
 
+  final _types = StreamController<void>.broadcast();
+  Stream<void> get newShiftTypes => _types.stream;
+  void notifyNewShiftTypes() => _types.add(null);
+
   final StreamController<void> _remoteController =
       StreamController<void>.broadcast();
   final StreamController<void> _localController =
