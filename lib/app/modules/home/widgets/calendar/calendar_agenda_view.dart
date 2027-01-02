@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_menu.dart';
+
 import '../../utils/civil_day.dart';
 import '../../../tiempo/views/weather_icon.dart';
 import '../../../sync/services/spaces.dart';
@@ -14,7 +16,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../../config/theme/my_colors.dart';
 import '../../../../../config/util/hex_color.dart';
 import '../../../../data/local/calendar_database.dart';
 import '../../../../data/model/cuadrante_day.dart';
@@ -427,6 +428,11 @@ class CalendarAgendaView extends ConsumerWidget {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        icon: Icon(
+          Icons.delete_outline_rounded,
+          color: Theme.of(dialogContext).colorScheme.error,
+        ),
         title: const Text('Eliminar turno'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -442,7 +448,11 @@ class CalendarAgendaView extends ConsumerWidget {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancelar'),
           ),
-          FilledButton.tonal(
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Eliminar'),
           ),
@@ -768,7 +778,7 @@ class _AgendaSectionHeader extends StatelessWidget {
           style: TextStyle(
             fontSize: 10.sp,
             fontWeight: FontWeight.w800,
-            color: primaryColor,
+            color: Theme.of(context).colorScheme.primary,
           ),
         ),
       ],
@@ -910,6 +920,7 @@ class _ShiftAgendaCard extends StatelessWidget {
             ),
             PopupMenuButton<String>(
               tooltip: 'Acciones del turno',
+              icon: const Icon(Icons.more_horiz_rounded),
               onSelected: (value) {
                 if (value == 'edit') onEdit();
                 if (value == 'move') onMove();
@@ -918,54 +929,41 @@ class _ShiftAgendaCard extends StatelessWidget {
                 if (value == 'repeat') onRepeat();
                 if (value == 'delete') onDelete();
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Editar'),
-                  ),
+              itemBuilder: (_) => [
+                calendarOption('edit', 'Editar', Icons.edit_outlined),
+                calendarOption(
+                  'move',
+                  'Mover a otro día',
+                  Icons.drive_file_move_outline,
                 ),
-                PopupMenuItem(
-                  value: 'move',
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.drive_file_move_outline),
-                    title: Text('Mover a otro día'),
-                  ),
+                calendarOption(
+                  'copy',
+                  'Duplicar en otro día',
+                  Icons.copy_rounded,
                 ),
-                PopupMenuItem(
-                  value: 'copy',
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.copy_all_outlined),
-                    title: Text('Duplicar en otro día'),
-                  ),
+                calendarOption(
+                  'swap',
+                  'Intercambiar con otro día',
+                  Icons.swap_horiz_rounded,
                 ),
-                PopupMenuItem(
-                  value: 'swap',
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.swap_horiz_rounded),
-                    title: Text('Intercambiar con otro día'),
-                  ),
+                calendarOption(
+                  'repeat',
+                  'Repetir turno…',
+                  Icons.repeat_rounded,
                 ),
-                PopupMenuItem(
-                  value: 'repeat',
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.repeat_rounded),
-                    title: Text('Repetir turno…'),
-                  ),
+                PopupMenuDivider(
+                  height: 9,
+                  indent: 14,
+                  endIndent: 14,
+                  thickness: 1,
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: .12),
                 ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.delete_outline, color: Colors.red),
-                    title: Text('Eliminar'),
-                  ),
+                calendarOption(
+                  'delete',
+                  'Eliminar',
+                  Icons.delete_outline_rounded,
+                  destructive: true,
                 ),
               ],
             ),

@@ -37,18 +37,15 @@ class _AboutPageState extends State<AboutPage> {
         {
           "icon": Icons.shop_outlined,
           "title": 'Ver en Google Play',
-          "color": Colors.orange,
           "onPress": OnListViewPress.appUpdate,
         },
       {
         "icon": Icons.privacy_tip_outlined,
-        "color": Colors.blueGrey,
         "title": 'Política de privacidad',
         "onPress": OnListViewPress.privacyPolicy,
       },
       {
         "icon": Icons.info_outline,
-        "color": Colors.blue,
         "title": 'Versión instalada',
         "onPress": OnListViewPress.version,
       },
@@ -61,7 +58,6 @@ class _AboutPageState extends State<AboutPage> {
       setState(() {
         listViewData.add({
           "icon": Icons.menu_open_sharp,
-          "color": Colors.amberAccent,
           "title": 'Modo desarrollador',
           "onPress": OnListViewPress.dev,
         });
@@ -125,10 +121,7 @@ class _AboutPageState extends State<AboutPage> {
             final data = listViewData[index];
             return CalendarCard(
               child: ListTile(
-                leading: CalendarMark(
-                  data['icon'] as IconData,
-                  color: data['color'] as Color,
-                ),
+                leading: CalendarMark(data['icon'] as IconData),
                 title: Text(data['title'] as String),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _onListViewPress(data['onPress']),

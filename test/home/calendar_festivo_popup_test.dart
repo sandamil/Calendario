@@ -2,7 +2,6 @@ import 'package:calendario2/app/data/model/cuadrante_day.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/dialog_on_long_press_calendar.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -65,7 +64,10 @@ void main() {
 
     expect(find.text('Navidad'), findsNothing);
     final dayNumber = tester.widget<Text>(find.text('25').first);
-    expect(dayNumber.style?.color, primaryColor);
+    expect(
+      dayNumber.style?.color,
+      Theme.of(tester.element(find.text('25').first)).colorScheme.primary,
+    );
     expect(tester.takeException(), isNull);
   });
 }

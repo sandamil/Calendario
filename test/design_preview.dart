@@ -1,3 +1,8 @@
+import 'home/agenda_fixture.dart';
+
+import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
+import 'package:calendario2/app/modules/home/widgets/calendar/calendar_agenda_view.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/agenda_handle.dart';
 import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
 import 'package:calendario2/app/modules/sync/services/spaces.dart';
@@ -18,6 +23,7 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await MySharedPref.init();
+    await initializeDateFormatting('es_ES');
     await (FontLoader('Roboto')
           ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf'))
           ..addFont(rootBundle.load('assets/fonts/Roboto-Bold.ttf')))
@@ -27,7 +33,13 @@ void main() {
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
   for (final dark in [false, true]) {
-    for (final kind in ['conflictos', 'recorte', 'nota', 'agenda']) {
+    for (final kind in [
+      'conflictos',
+      'recorte',
+      'nota',
+      'agenda',
+      'menu-turno',
+    ]) {
       testWidgets('$kind · oscuro $dark', (tester) async {
         tester.view.physicalSize = dark
             ? const Size(320, 640)
@@ -51,6 +63,9 @@ void main() {
         final controller = DraggableScrollableController();
         addTearDown(controller.dispose);
         final screen = switch (kind) {
+          'menu-turno' => const Scaffold(
+            body: SafeArea(child: CalendarAgendaView(showAddActions: false)),
+          ),
           'recorte' => CropRoster(img.encodeJpg(example)),
           'agenda' => Scaffold(
             body: DraggableScrollableSheet(
@@ -98,6 +113,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              cuadranteMapProvider.overrideWith(DemoCalendarMapNotifier.new),
+              focusedMonthProvider.overrideWith(DemoFocusedDayNotifier.new),
+              notasProvider.overrideWith(DemoSampleNotesNotifier.new),
               categoryLoaderProvider.overrideWithValue(() async => []),
               activeSpacesProvider.overrideWith((ref) => null),
               spacesProvider.overrideWith((ref) async => null),
@@ -132,6 +150,10 @@ void main() {
         }
         if (kind == 'conflictos') {
           await tester.tap(find.text('Este dispositivo').first);
+          await tester.pumpAndSettle();
+        }
+        if (kind == 'menu-turno') {
+          await tester.tap(find.byTooltip('Acciones del turno'));
           await tester.pumpAndSettle();
         }
         if (kind == 'nota') {

@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_menu.dart';
 import 'package:calendario2/app/components/editor_guard.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -665,23 +666,28 @@ class _Editor extends ConsumerState<AddCuadranteView> {
                     },
                     itemBuilder: (_) => [
                       if (i > 0)
-                        const PopupMenuItem(
-                          value: 'left',
-                          child: Text('Mover antes'),
+                        calendarOption(
+                          'left',
+                          'Mover antes',
+                          Icons.arrow_back_rounded,
                         ),
                       if (i + 1 < days)
-                        const PopupMenuItem(
-                          value: 'right',
-                          child: Text('Mover después'),
+                        calendarOption(
+                          'right',
+                          'Mover después',
+                          Icons.arrow_forward_rounded,
                         ),
                       if (days < 366)
-                        const PopupMenuItem(
-                          value: 'copy',
-                          child: Text('Duplicar día'),
+                        calendarOption(
+                          'copy',
+                          'Duplicar día',
+                          Icons.copy_rounded,
                         ),
-                      const PopupMenuItem(
-                        value: 'remove',
-                        child: Text('Quitar día'),
+                      calendarOption(
+                        'remove',
+                        'Quitar día',
+                        Icons.remove_circle_outline,
+                        destructive: true,
                       ),
                     ],
                     child: _Token(steps[i]),

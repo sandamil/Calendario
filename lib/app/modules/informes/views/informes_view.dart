@@ -11,7 +11,6 @@ import 'package:calendario2/app/data/model/cuadrante_day.dart';
 
 import '../services/shift_analytics.dart';
 
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -549,7 +548,8 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
                   Container(
                     padding: EdgeInsets.all(14.w),
                     decoration: BoxDecoration(
-                      color: primaryColor.withValues(alpha: .08),
+                      color: Theme.of(context).colorScheme.primary
+                          .withValues(alpha: .08),
                       borderRadius: BorderRadius.circular(18.r),
                     ),
                     child: Row(
@@ -557,7 +557,7 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
                       children: [
                         Icon(
                           Icons.info_outline_rounded,
-                          color: primaryColor,
+                          color: Theme.of(context).colorScheme.primary,
                           size: 21.sp,
                         ),
                         SizedBox(width: 10.w),
@@ -751,7 +751,10 @@ class _PeriodSelector extends StatelessWidget {
                 Expanded(
                   child: Text(label, style: TextStyle(fontSize: 14.sp)),
                 ),
-                Icon(Icons.edit_calendar_rounded, color: primaryColor),
+                Icon(
+                  Icons.edit_calendar_rounded,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               ],
             ),
           ),

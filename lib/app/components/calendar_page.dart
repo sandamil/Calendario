@@ -130,7 +130,7 @@ class CalendarPage extends StatelessWidget {
             minimumSize: const Size(48, 46),
           ),
         ),
-        popupMenuTheme: PopupMenuThemeData(color: panel, shape: shape),
+
         expansionTileTheme: ExpansionTileThemeData(
           shape: const Border(),
           collapsedShape: const Border(),

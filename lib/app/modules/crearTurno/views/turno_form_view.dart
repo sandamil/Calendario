@@ -189,7 +189,6 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
     if (!ValidationUtils.isValidString(_tituloController.text)) {
       MyCustomDialog.alertaError(
         'Escribe un nombre válido para el turno.',
-        duracion: 3,
         context: context,
       );
       return;
@@ -227,7 +226,6 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
       if (resultado.hasError) {
         MyCustomDialog.alertaError(
           'No se pudo guardar el tipo de turno. Comprueba los datos e inténtalo de nuevo.',
-          duracion: 4,
           context: context,
         );
         return;
@@ -256,7 +254,6 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
       if (!guardadoConfirmado) {
         MyCustomDialog.alertaError(
           'No se ha podido confirmar el guardado del tipo de turno. Comprueba si ya existe y vuelve a intentarlo.',
-          duracion: 4,
           context: context,
         );
         return;
@@ -268,7 +265,6 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
 
       MyCustomDialog.alertaError(
         'No se pudo guardar el tipo de turno: $error',
-        duracion: 4,
         context: context,
       );
     } finally {

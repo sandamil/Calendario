@@ -1,5 +1,5 @@
-import 'package:calendario2/app/data/model/cuadrante_day.dart';
-import 'package:calendario2/app/data/model/task_model.dart';
+import 'agenda_fixture.dart';
+
 import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/calendar_agenda_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,56 +8,70 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-class _CalendarMapNotifier extends CuadranteMapNotifier {
-  @override
-  Map<DateTime, List<CuadranteDay>> build() => {
-    DateTime(2026, 11, 15): [
-      CuadranteDay(
-        id: 12,
-        cuadranteName: 'Turnos sueltos',
-        title: 'N',
-        description: 'Turno noche',
-        startHour: '22:00',
-        endHour: '06:00',
-        color: '#bd9648',
-        dateTime: DateTime(2026, 11, 15),
-      ),
-    ],
-  };
-}
-
-class _FocusedDayNotifier extends FocusedMonthNotifier {
-  @override
-  DateTime build() => DateTime(2026, 11, 15);
-}
-
-class _SampleNotesNotifier extends NotasNotifier {
-  @override
-  List<Task> build() => [
-    Task(
-      id: 45,
-      title: 'Nota del día',
-      notes: 'Recordatorio importante',
-      startTimeMilliseconds: DateTime(2026, 11, 15, 9).millisecondsSinceEpoch,
-      isImportant: true,
-    ),
-  ];
-}
-
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('es_ES');
   });
 
+  testWidgets('Acciones del turno en el resumen y cancelación de borrado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cuadranteMapProvider.overrideWith(DemoCalendarMapNotifier.new),
+          focusedMonthProvider.overrideWith(DemoFocusedDayNotifier.new),
+          notasProvider.overrideWith(DemoSampleNotesNotifier.new),
+        ],
+        child: ScreenUtilInit(
+          designSize: const Size(390, 844),
+          builder: (_, _) => MaterialApp(
+            theme: ThemeData.dark(),
+            builder: (ctx, child) => MediaQuery(
+              data: MediaQuery.of(ctx)
+                  .copyWith(textScaler: TextScaler.linear(1.4)),
+              child: child!,
+            ),
+            home: const Scaffold(
+              body: CalendarAgendaView(showAddActions: false),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Acciones del turno'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Editar',
+      'Mover a otro día',
+      'Duplicar en otro día',
+      'Intercambiar con otro día',
+      'Repetir turno…',
+      'Eliminar',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.ensureVisible(find.text('Eliminar'));
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eliminar turno'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Turno noche'), findsOneWidget);
+  });
   testWidgets(
     'la agenda muestra turnos nocturnos y marca que terminan al día siguiente',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            cuadranteMapProvider.overrideWith(_CalendarMapNotifier.new),
-            focusedMonthProvider.overrideWith(_FocusedDayNotifier.new),
-            notasProvider.overrideWith(_SampleNotesNotifier.new),
+            cuadranteMapProvider.overrideWith(DemoCalendarMapNotifier.new),
+            focusedMonthProvider.overrideWith(DemoFocusedDayNotifier.new),
+            notasProvider.overrideWith(DemoSampleNotesNotifier.new),
           ],
           child: ScreenUtilInit(
             designSize: const Size(390, 844),
@@ -87,9 +101,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final container = ProviderContainer(
         overrides: [
-          cuadranteMapProvider.overrideWith(_CalendarMapNotifier.new),
-          focusedMonthProvider.overrideWith(_FocusedDayNotifier.new),
-          notasProvider.overrideWith(_SampleNotesNotifier.new),
+          cuadranteMapProvider.overrideWith(DemoCalendarMapNotifier.new),
+          focusedMonthProvider.overrideWith(DemoFocusedDayNotifier.new),
+          notasProvider.overrideWith(DemoSampleNotesNotifier.new),
         ],
       );
       addTearDown(container.dispose);
@@ -131,9 +145,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          cuadranteMapProvider.overrideWith(_CalendarMapNotifier.new),
-          focusedMonthProvider.overrideWith(_FocusedDayNotifier.new),
-          notasProvider.overrideWith(_SampleNotesNotifier.new),
+          cuadranteMapProvider.overrideWith(DemoCalendarMapNotifier.new),
+          focusedMonthProvider.overrideWith(DemoFocusedDayNotifier.new),
+          notasProvider.overrideWith(DemoSampleNotesNotifier.new),
         ],
         child: ScreenUtilInit(
           designSize: const Size(390, 844),

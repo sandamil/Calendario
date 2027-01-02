@@ -11,7 +11,25 @@ import 'my_styles.dart';
 
 class MyTheme {
   static ThemeData getThemeData({required bool isLight}) {
+    final accent = CalendarSurfaces.accent(!isLight);
+    final onAccent = isLight ? Colors.white : CalendarSurfaces.darkBackground;
+    final ink = isLight ? const Color(0xff191a1e) : const Color(0xfff2f3f7);
+    final panel = CalendarSurfaces.panel(!isLight);
+    final bg = CalendarSurfaces.background(!isLight);
     return ThemeData(
+      popupMenuTheme: PopupMenuThemeData(
+        position: PopupMenuPosition.under,
+        color: panel,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.black.withValues(alpha: isLight ? .14 : .34),
+        elevation: 4,
+        menuPadding: const EdgeInsets.symmetric(vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: ink.withValues(alpha: .12)),
+        ),
+        iconColor: accent,
+      ),
       useMaterial3: true,
       cardTheme: CardThemeData(
         elevation: 0,
@@ -24,9 +42,9 @@ class MyTheme {
         insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
         actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         titleTextStyle: CalendarSurfaces.title(
-          isLight ? Colors.black87 : Colors.white,
+          ink,
           19,
-        ),
+        ).copyWith(fontFamily: 'Roboto'),
 
         backgroundColor: isLight
             ? LightThemeColors.cardColor
@@ -48,6 +66,7 @@ class MyTheme {
         ),
       ),
       listTileTheme: ListTileThemeData(
+        iconColor: accent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       ),
@@ -73,9 +92,7 @@ class MyTheme {
       ),
 
       // main color (app bar,tabs..etc)
-      primaryColor: isLight
-          ? LightThemeColors.primaryColor
-          : DarkThemeColors.primaryColor,
+      primaryColor: accent,
       // secondary color (for checkbox,float button, radio..etc)
       // accentColor: isLight ? LightThemeColors.accentColor : DarkThemeColors.accentColor,
       // color contrast (if the theme is dark text should be white for example)
@@ -96,40 +113,42 @@ class MyTheme {
           : DarkThemeColors.scaffoldBackgroundColor,
       colorScheme: isLight
           ? ColorScheme.light(
-              primary: primaryColor,
-              onPrimary: Colors.black,
-              secondary: primaryColor,
-              onSecondary: Colors.black,
+              primary: accent,
+              onPrimary: onAccent,
+              secondary: accent,
+              onSecondary: onAccent,
               surface: LightThemeColors.cardColor,
               onSurface: LightThemeColors.bodyTextColor,
               surfaceContainerLowest: LightThemeColors.backgroundColor,
-              error: Colors.red,
+              error: const Color(0xffb3261e),
               onError: Colors.white,
             )
           : ColorScheme.dark(
-              primary: primaryColor,
-              onPrimary: Colors.black,
-              secondary: primaryColor,
-              onSecondary: Colors.black,
+              primary: accent,
+              onPrimary: onAccent,
+              secondary: accent,
+              onSecondary: onAccent,
               surface: DarkThemeColors.cardColor,
               onSurface: DarkThemeColors.bodyTextColor,
               surfaceContainerLowest: DarkThemeColors.backgroundColor,
-              error: Colors.redAccent,
-              onError: Colors.white,
+              error: const Color(0xffffb4ab),
+              onError: const Color(0xff690005),
             ),
 
       datePickerTheme: DatePickerThemeData(
         backgroundColor: isLight
             ? LightThemeColors.cardColor
             : DarkThemeColors.cardColor,
-        headerBackgroundColor: primaryColor,
-        headerForegroundColor: Colors.black,
+        headerBackgroundColor: accent,
+        headerForegroundColor: onAccent,
         surfaceTintColor: Colors.transparent,
-        todayForegroundColor: WidgetStateProperty.all(primaryColor),
-        todayBorder: const BorderSide(color: primaryColor),
+        todayForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? onAccent : accent,
+        ),
+        todayBorder: BorderSide(color: accent),
         yearForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return Colors.black;
+            return onAccent;
           }
           return isLight
               ? LightThemeColors.bodyTextColor
@@ -137,13 +156,13 @@ class MyTheme {
         }),
         yearBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return primaryColor;
+            return accent;
           }
           return Colors.transparent;
         }),
         dayForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return Colors.black;
+            return onAccent;
           }
           if (states.contains(WidgetState.disabled)) {
             return isLight ? Colors.black38 : Colors.white30;
@@ -154,63 +173,91 @@ class MyTheme {
         }),
         dayBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return primaryColor;
+            return accent;
           }
           return Colors.transparent;
         }),
-        confirmButtonStyle: TextButton.styleFrom(foregroundColor: primaryColor),
-        cancelButtonStyle: TextButton.styleFrom(foregroundColor: primaryColor),
+        confirmButtonStyle: TextButton.styleFrom(foregroundColor: accent),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: accent),
       ),
 
       // progress bar theme
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: isLight
-            ? LightThemeColors.primaryColor
-            : DarkThemeColors.primaryColor,
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: accent),
 
       // appBar theme
       appBarTheme: MyStyles.getAppBarTheme(isLightTheme: isLight),
 
       // elevated button theme
-      elevatedButtonTheme: MyStyles.getElevatedButtonTheme(
-        isLightTheme: isLight,
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: accent,
+          foregroundColor: onAccent,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
       ),
 
       // text theme
       textTheme: MyStyles.getTextTheme(isLightTheme: isLight),
 
       // chip theme
-      chipTheme: MyStyles.getChipTheme(isLightTheme: isLight),
+      chipTheme: ChipThemeData(
+        backgroundColor: panel,
+        selectedColor: accent.withValues(alpha: .17),
+        secondarySelectedColor: accent.withValues(alpha: .17),
+        checkmarkColor: accent,
+        labelStyle: TextStyle(color: ink, fontSize: 14),
+        secondaryLabelStyle: TextStyle(color: accent, fontSize: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        side: BorderSide(color: ink.withValues(alpha: .18)),
+      ),
 
       // icon theme
-      iconTheme: MyStyles.getIconTheme(isLightTheme: isLight),
+      iconTheme: IconThemeData(color: accent),
 
       // textButton theme
-      textButtonTheme: MyStyles.getTextButtonTheme(isLightTheme: isLight),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: accent,
+          minimumSize: const Size(48, 48),
+        ),
+      ),
 
-      floatingActionButtonTheme: MyStyles.getFloatingActionButtonTheme(
-        isLightTheme: isLight,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: accent,
+        foregroundColor: onAccent,
       ),
 
       // timePicker theme
-      timePickerTheme: MyStyles.getTimePickerTheme(isLightTheme: isLight),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: panel,
+        dialBackgroundColor: bg,
+        dialHandColor: accent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
 
       // timePicker theme
-      inputDecorationTheme: MyStyles.getInputDecorationTheme(
-        isLightTheme: isLight,
+      inputDecorationTheme: InputDecorationTheme(
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(13),
+          borderSide: BorderSide(color: accent, width: 1.5),
+        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)),
+        floatingLabelStyle: TextStyle(color: accent),
       ),
 
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return Colors.black;
+            return onAccent;
           }
           return isLight ? Colors.grey.shade500 : Colors.grey.shade400;
         }),
         trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) {
-            return primaryColor;
+            return accent;
           }
           return isLight ? Colors.black26 : Colors.white24;
         }),
@@ -221,7 +268,7 @@ class MyTheme {
           if (states.contains(WidgetState.disabled)) {
             return isLight ? Colors.black38 : Colors.white30;
           }
-          return primaryColor;
+          return accent;
         }),
       ),
     );

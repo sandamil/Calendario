@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_menu.dart';
 import 'package:calendario2/app/components/calendar_cards.dart';
 import 'package:calendario2/config/theme/calendar_surfaces.dart';
 
@@ -153,7 +154,7 @@ class _NotasViewState extends ConsumerState<NotasView> {
             child: Text(
               'BORRAR',
               style: TextStyle(
-                color: Colors.red.shade300,
+                color: Theme.of(dialogContext).colorScheme.error,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1,
               ),
@@ -232,22 +233,13 @@ class _NotasViewState extends ConsumerState<NotasView> {
               borderRadius: BorderRadius.circular(18),
             ),
             itemBuilder: (_) => [
-              for (final share in [true, false])
-                PopupMenuItem(
-                  value: share ? 'share' : 'delete',
-                  child: Row(
-                    children: [
-                      Icon(
-                        share ? Icons.share_outlined : Icons.delete_outline,
-                        color: share ? accent : theme.colorScheme.error,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(share ? 'Compartir nota' : 'Eliminar nota'),
-                      ),
-                    ],
-                  ),
-                ),
+              calendarOption('share', 'Compartir nota', Icons.share_outlined),
+              calendarOption(
+                'delete',
+                'Eliminar nota',
+                Icons.delete_outline_rounded,
+                destructive: true,
+              ),
             ],
             onSelected: (value) {
               if (value == 'share') {

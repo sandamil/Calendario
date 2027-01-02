@@ -1,7 +1,7 @@
+import 'package:calendario2/app/components/calendar_menu.dart';
 import 'package:calendario2/config/theme/calendar_surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/app/data/model/turno_type.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,7 +94,8 @@ class TurnoView extends ConsumerWidget {
                       Icon(
                         Icons.work_history_outlined,
                         size: 52.sp,
-                        color: primaryColor.withValues(alpha: .75),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: .75),
                       ),
                       SizedBox(height: 12.h),
                       Text(
@@ -340,11 +341,13 @@ class _ShiftRow extends StatelessWidget {
                 }
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'edit', child: Text('Editar turno')),
+                calendarOption('edit', 'Editar turno', Icons.edit_outlined),
                 if (turno.id != null)
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Eliminar turno'),
+                  calendarOption(
+                    'delete',
+                    'Eliminar turno',
+                    Icons.delete_outline_rounded,
+                    destructive: true,
                   ),
               ],
             ),

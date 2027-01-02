@@ -164,4 +164,6 @@ Abre el escáner de **Cuadrantes** para leer una foto o documento, elegir una fi
 - En Ajustar foto, elige una esquina tocándola o desde el selector y usa las flechas para afinar el recorte píxel a píxel.
 - En el widget mensual Android, el punto indica el primer turno, festivo o presencia de notas, por ese orden. El número adicional cuenta los demás turnos, el festivo y la presencia de notas. Varias notas cuentan como una sola marca.
 
-Para regenerar las ocho capturas locales de prueba con datos ficticios en `build/design`, ejecuta `flutter test --no-pub --update-goldens test/design_preview.dart`. La prueba del panel usa una lista simulada con 1000 entradas. Verifica los gestos y la creación bajo demanda de las filas. La medición de fotogramas requiere un dispositivo real.
+Para regenerar las diez capturas locales de prueba con datos ficticios en `build/design`, ejecuta `flutter test --no-pub --update-goldens test/design_preview.dart`. La prueba del panel usa una lista simulada con 1000 entradas. Verifica los gestos y la creación bajo demanda de las filas. La medición de fotogramas requiere un dispositivo real.
+
+En la agenda, pulsa los tres puntos de un turno para editarlo, moverlo, duplicarlo, intercambiarlo, repetirlo o eliminarlo. La eliminación requiere confirmación. La vista previa de una nota permanece abierta hasta que la cierres.

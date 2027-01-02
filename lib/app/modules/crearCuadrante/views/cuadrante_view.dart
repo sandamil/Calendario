@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_menu.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -393,18 +394,16 @@ class _Rosters extends ConsumerState<CrearCuadranteView> {
                                 ),
                                 onSelected: (value) => run(value, item),
                                 itemBuilder: (_) => [
-                                  const PopupMenuItem(
-                                    value: _Action.edit,
-                                    child: Text('Editar cuadrante'),
+                                  calendarOption(
+                                    _Action.edit,
+                                    'Editar cuadrante',
+                                    Icons.edit_outlined,
                                   ),
-                                  PopupMenuItem(
-                                    value: _Action.remove,
-                                    child: Text(
-                                      'Eliminar cuadrante…',
-                                      style: TextStyle(
-                                        color: theme.colorScheme.error,
-                                      ),
-                                    ),
+                                  calendarOption(
+                                    _Action.remove,
+                                    'Eliminar cuadrante…',
+                                    Icons.delete_outline_rounded,
+                                    destructive: true,
                                   ),
                                 ],
                               ),
@@ -488,21 +487,22 @@ class _Rosters extends ConsumerState<CrearCuadranteView> {
               icon: Icon(Icons.more_horiz_rounded, color: ink, size: 28),
               onSelected: run,
               itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: _Action.create,
-                  child: Text('Crear cuadrante'),
+                calendarOption(
+                  _Action.create,
+                  'Crear cuadrante',
+                  Icons.add_rounded,
                 ),
-                const PopupMenuItem(
-                  value: _Action.scan,
-                  child: Text('Reconocer cuadrante'),
+                calendarOption(
+                  _Action.scan,
+                  'Reconocer cuadrante',
+                  Icons.document_scanner_outlined,
                 ),
                 if (state.value?.isNotEmpty == true)
-                  PopupMenuItem(
-                    value: _Action.removeAll,
-                    child: Text(
-                      'Eliminar todos…',
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
+                  calendarOption(
+                    _Action.removeAll,
+                    'Eliminar todos…',
+                    Icons.delete_sweep_outlined,
+                    destructive: true,
                   ),
               ],
             ),

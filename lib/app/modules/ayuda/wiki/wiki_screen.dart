@@ -1,6 +1,5 @@
 import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:calendario2/app/modules/ayuda/wiki/wiki_content.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -275,7 +274,8 @@ class WikiEntryScreen extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 11.r,
-                          backgroundColor: primaryColor.withValues(alpha: .15),
+                          backgroundColor: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: .15),
                           child: Text(
                             '${i + 1}',
                             style: TextStyle(

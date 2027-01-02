@@ -11,8 +11,6 @@ import '../../../../components/ad_banner_slot.dart';
 
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../../config/theme/my_colors.dart';
-
 import 'turnos_notas_on_home_dialog.dart';
 
 class CalendarDaySheet extends ConsumerWidget {
@@ -108,7 +106,8 @@ class CalendarDaySheet extends ConsumerWidget {
                                 width: 42.w,
                                 height: 42.w,
                                 decoration: BoxDecoration(
-                                  color: primaryColor.withValues(alpha: .11),
+                                  color: Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: .11),
                                   borderRadius: BorderRadius.circular(13.r),
                                 ),
                                 alignment: Alignment.center,
@@ -119,7 +118,7 @@ class CalendarDaySheet extends ConsumerWidget {
                                     fontWeight: FontWeight.w800,
                                     color: festivoNombres.isNotEmpty
                                         ? const Color(0xFFD32F2F)
-                                        : primaryColor,
+                                        : Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
                               ),
@@ -288,7 +287,11 @@ class _ActionTile extends StatelessWidget {
           padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
           child: Column(
             children: [
-              Icon(icon, color: primaryColor, size: 24.sp),
+              Icon(
+                icon,
+                color: Theme.of(context).colorScheme.primary,
+                size: 24.sp,
+              ),
               SizedBox(height: 5.h),
               Text(
                 title,

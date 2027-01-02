@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../../config/theme/my_colors.dart';
 import '../../../../../config/util/hex_color.dart';
 import '../../../../data/model/turno_type.dart';
 import '../../providers/calendar_providers.dart';
@@ -222,7 +221,7 @@ class AddTurnostoCalendar extends ConsumerWidget {
                                   chosen
                                       ? Icons.check_circle_rounded
                                       : Icons.radio_button_unchecked,
-                                  color: primaryColor,
+                                  color: Theme.of(context).colorScheme.primary,
                                   size: 23.sp,
                                 ),
                               ],
@@ -264,8 +263,11 @@ class AddTurnostoCalendar extends ConsumerWidget {
               icon: const Icon(Icons.add_rounded),
               label: const Text('Crear tipo de turno'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: primaryColor,
-                side: BorderSide(color: primaryColor.withValues(alpha: .55)),
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.primary
+                      .withValues(alpha: .55),
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
                 ),

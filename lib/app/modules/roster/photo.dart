@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_menu.dart';
+
 import 'reader_panel.dart';
 
 import 'package:calendario2/app/components/calendar_page.dart';
@@ -319,7 +321,16 @@ class _CropRosterState extends State<CropRoster> {
                     onSelected: (i) => setState(() => selected = i),
                     itemBuilder: (_) => [
                       for (int i = 0; i < 4; i++)
-                        PopupMenuItem(value: i, child: Text(names[i])),
+                        calendarOption(
+                          i,
+                          names[i],
+                          [
+                            Icons.north_west,
+                            Icons.north_east,
+                            Icons.south_east,
+                            Icons.south_west,
+                          ][i],
+                        ),
                     ],
                   ),
                   for (final arrow in [

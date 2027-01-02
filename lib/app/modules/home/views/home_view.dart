@@ -35,7 +35,6 @@ import 'package:calendario2/app/modules/home/providers/calendar_providers.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/table_calendar.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/line.dart';
 import 'package:calendario2/app/modules/home/widgets/calendar/widget/selected_day_widget.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
@@ -71,11 +70,8 @@ class _HomeViewState extends State<HomeView> {
   void _appCloseConfirm(BuildContext context) {
     MyCustomDialog.myConfirmDialogBody(
       context: context,
-      title: '¿ Salir de la aplicacion ?',
-      desc:
-          'Quieres cerrar la aplicación?'
-          '\\nPuedes dejarla en segundo plano'
-          '\\nsi pulsas el botón: o en vez de: <',
+      title: '¿Salir de Calendario?',
+      desc: 'Puedes volver a la pantalla de inicio del móvil para dejar la aplicación en segundo plano.',
       btnCancelText: 'Salir',
       btnOkText: 'Quedarme',
       onTapOK: () async {
@@ -293,7 +289,7 @@ class _HomeViewState extends State<HomeView> {
                           children: [
                             Icon(
                               Icons.share_rounded,
-                              color: primaryColor,
+                              color: Theme.of(context).colorScheme.primary,
                               size: 23.sp,
                             ),
                             SizedBox(width: 10.w),
@@ -331,7 +327,7 @@ class _HomeViewState extends State<HomeView> {
                           decoration: InputDecoration(
                             prefixIcon: Icon(
                               Icons.date_range_rounded,
-                              color: primaryColor,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 12.w,
@@ -388,11 +384,11 @@ class _HomeViewState extends State<HomeView> {
                           contentPadding: EdgeInsets.zero,
                           dense: true,
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: primaryColor,
+                          activeColor: Theme.of(context).colorScheme.primary,
                           title: const Text('Turnos'),
                           secondary: Icon(
                             Icons.work_history_outlined,
-                            color: primaryColor,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onChanged: (value) => setSheetState(
                             () => includeTurnos = value ?? false,
@@ -403,11 +399,11 @@ class _HomeViewState extends State<HomeView> {
                           contentPadding: EdgeInsets.zero,
                           dense: true,
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: primaryColor,
+                          activeColor: Theme.of(context).colorScheme.primary,
                           title: const Text('Notas'),
                           secondary: Icon(
                             Icons.sticky_note_2_outlined,
-                            color: primaryColor,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onChanged: notesHidden
                               ? null
@@ -476,7 +472,9 @@ class _HomeViewState extends State<HomeView> {
                             icon: const Icon(Icons.share_rounded),
                             label: const Text('Continuar'),
                             style: FilledButton.styleFrom(
-                              backgroundColor: primaryColor,
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primary,
                               padding: EdgeInsets.symmetric(vertical: 13.h),
                             ),
                           ),
@@ -1235,25 +1233,27 @@ class _ShareFormatChip extends StatelessWidget {
       avatar: Icon(
         icon,
         size: 17.sp,
-        color: selected ? Colors.white : primaryColor,
+        color: selected
+            ? Theme.of(context).colorScheme.onPrimary
+            : Theme.of(context).colorScheme.primary,
       ),
       label: Text(
         label,
         style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
       ),
-      selectedColor: primaryColor,
+      selectedColor: Theme.of(context).colorScheme.primary,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest
           .withValues(alpha: .55),
       labelStyle: TextStyle(
         color: selected
-            ? Colors.white
+            ? Theme.of(context).colorScheme.onPrimary
             : Theme.of(context).colorScheme.onSurface,
       ),
       showCheckmark: false,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       side: BorderSide(
         color: selected
-            ? primaryColor
+            ? Theme.of(context).colorScheme.primary
             : Theme.of(context).dividerColor.withValues(alpha: .35),
       ),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 5.h),

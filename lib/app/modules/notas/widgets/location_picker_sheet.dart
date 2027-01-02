@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:calendario2/app/modules/notas/services/location_service.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -411,7 +410,9 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 10),
         leading: CalendarMark(
           saved ? Icons.star_rounded : Icons.history_rounded,
-          color: saved ? Colors.amber.shade700 : primaryColor,
+          color: saved
+              ? Colors.amber.shade700
+              : Theme.of(context).colorScheme.primary,
         ),
         title: Text(location.name),
         subtitle: Text(

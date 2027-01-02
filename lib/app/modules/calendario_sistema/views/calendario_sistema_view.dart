@@ -6,7 +6,6 @@ import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/modules/calendario_sistema/services/system_calendar_service.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/ayuda/wiki/wiki_screen.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -413,7 +412,7 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
             fit: BoxFit.scaleDown,
             child: Text('Calendario del sistema'),
           ),
-          foregroundColor: primaryColor,
+          foregroundColor: Theme.of(context).colorScheme.primary,
           actions: [
             IconButton(
               tooltip: 'Cómo importar otros calendarios',

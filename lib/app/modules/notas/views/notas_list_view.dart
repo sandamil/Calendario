@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_menu.dart';
+
 import '../../../components/calendar_cards.dart';
 import '../../../../config/theme/calendar_surfaces.dart';
 import 'note_actions_view.dart';
@@ -163,17 +165,6 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
         );
       },
     );
-    PopupMenuItem<String> option(String value, String label, IconData icon) =>
-        PopupMenuItem(
-          value: value,
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: accent),
-              const SizedBox(width: 12),
-              Expanded(child: Text(label)),
-            ],
-          ),
-        );
     return PopScope(
       canPop: !isAndroid,
       onPopInvokedWithResult: (bool didPop, Object? result) {
@@ -230,16 +221,31 @@ class _NotasListViewState extends ConsumerState<NotasListView> {
                 }
               },
               itemBuilder: (_) => [
-                option('batch', 'Editar varias notas', Icons.checklist_rounded),
-                option('bin', 'Papelera', Icons.delete_outline_rounded),
-                const PopupMenuDivider(),
-                option(
+                calendarOption(
+                  'batch',
+                  'Editar varias notas',
+                  Icons.checklist_rounded,
+                ),
+                calendarOption('bin', 'Papelera', Icons.delete_outline_rounded),
+                PopupMenuDivider(
+                  height: 9,
+                  indent: 14,
+                  endIndent: 14,
+                  thickness: 1,
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: .12),
+                ),
+                calendarOption(
                   'import',
                   'Importar .ics, ZIP o Google',
                   Icons.file_download_outlined,
                 ),
-                option('export', 'Exportar .ics', Icons.file_upload_outlined),
-                option(
+                calendarOption(
+                  'export',
+                  'Exportar .ics',
+                  Icons.file_upload_outlined,
+                ),
+                calendarOption(
                   'reminders',
                   'Exportar .ics con avisos',
                   Icons.notifications_active_outlined,

@@ -5,7 +5,6 @@ import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/providers/notas_list_provider.dart';
 import 'package:calendario2/app/modules/notas/services/recurrence_service.dart';
 import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:calendario2/config/util/date_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -53,7 +52,7 @@ class TaskCard extends ConsumerWidget {
         ? Colors.deepOrange
         : routeToNotas
         ? blue
-        : primaryColor;
+        : Theme.of(context).colorScheme.primary;
     final card = Padding(
       padding: EdgeInsets.symmetric(vertical: routeToNotas ? 5 : 5.h),
       child: Slidable(
@@ -65,10 +64,10 @@ class TaskCard extends ConsumerWidget {
             SlidableAction(
               label: 'Compartir',
               icon: Icons.share_rounded,
-              backgroundColor: routeToNotas ? blue : primaryColor,
-              foregroundColor: routeToNotas && !dark
-                  ? Colors.white
-                  : Colors.black,
+              backgroundColor: routeToNotas
+                  ? blue
+                  : Theme.of(context).colorScheme.primary,
+              foregroundColor: !dark ? Colors.white : Colors.black,
               borderRadius: BorderRadius.circular(16.r),
               onPressed: (_) => SharePlus.instance.share(
                 ShareParams(
@@ -80,8 +79,8 @@ class TaskCard extends ConsumerWidget {
             SlidableAction(
               label: 'Eliminar',
               icon: Icons.delete_outline_rounded,
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
               borderRadius: BorderRadius.circular(16.r),
               onPressed: (_) => _confirmDelete(context, ref),
             ),

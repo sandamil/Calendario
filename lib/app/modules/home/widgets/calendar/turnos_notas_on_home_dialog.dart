@@ -13,7 +13,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
-import '../../../../../config/theme/my_colors.dart';
 import '../../../../../config/util/hex_color.dart';
 import '../../../../components/custom_dialog.dart';
 import '../../../../data/local/calendar_database.dart';
@@ -169,7 +168,8 @@ class _TurnosNotasOnHomeDialogState
             Icon(
               Icons.event_available_rounded,
               size: 28.sp,
-              color: primaryColor.withValues(alpha: .8),
+              color: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: .8),
             ),
             SizedBox(height: 6.h),
             Text(
@@ -213,8 +213,10 @@ class _TurnosNotasOnHomeDialogState
                       children: [
                         SlidableAction(
                           label: 'Eliminar',
-                          backgroundColor: Colors.redAccent,
-                          foregroundColor: Colors.white,
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onError,
                           borderRadius: BorderRadius.circular(12.r),
                           icon: Icons.delete_outline_rounded,
                           onPressed: (_) => _deleteTurno(turno, selectedDate),
@@ -342,7 +344,8 @@ class _TurnosNotasOnHomeDialogState
                                 width: 34.w,
                                 height: 34.w,
                                 decoration: BoxDecoration(
-                                  color: primaryColor.withValues(alpha: .12),
+                                  color: Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: .12),
                                   borderRadius: BorderRadius.circular(10.r),
                                 ),
                                 alignment: Alignment.center,
@@ -350,7 +353,7 @@ class _TurnosNotasOnHomeDialogState
                                   nota.isImportant == true
                                       ? Icons.star_rounded
                                       : Icons.notes_rounded,
-                                  color: primaryColor,
+                                  color: Theme.of(context).colorScheme.primary,
                                   size: 18.sp,
                                 ),
                               ),
@@ -389,7 +392,9 @@ class _TurnosNotasOnHomeDialogState
                                       start.formatDateTime24H,
                                       style: TextStyle(
                                         fontSize: 11.sp,
-                                        color: primaryColor,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -448,14 +453,14 @@ class _SectionLabel extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.h),
           decoration: BoxDecoration(
-            color: primaryColor.withValues(alpha: .12),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
             borderRadius: BorderRadius.circular(20.r),
           ),
           child: Text(
             '$count',
             style: TextStyle(
               fontSize: 10.sp,
-              color: primaryColor,
+              color: Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.w700,
             ),
           ),
