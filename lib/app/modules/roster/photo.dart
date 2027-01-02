@@ -107,63 +107,65 @@ class _CropRosterState extends State<CropRoster> {
               ),
             ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: turns.isEven ? ratio : 1 / ratio,
-                    child: LayoutBuilder(
-                      builder: (_, box) {
-                        final w = box.maxWidth, h = box.maxHeight;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: RotatedBox(
-                                quarterTurns: turns,
-                                child: Image.memory(
-                                  widget.bytes,
-                                  fit: BoxFit.fill,
-                                ),
+              child: LayoutBuilder(
+                builder: (_, box) {
+                  // Keep the entire touch target inside the hit-test bounds.
+                  const radius = 26.0;
+                  final available = Size(
+                    box.maxWidth - 2 * radius,
+                    box.maxHeight - 2 * radius,
+                  );
+                  if (available.isEmpty) return const SizedBox.shrink();
+                  final aspect = turns.isEven ? ratio : 1 / ratio;
+                  final w = math.min(
+                    available.width,
+                    available.height * aspect,
+                  );
+                  final h = w / aspect;
+                  final photo = Rect.fromCenter(
+                    center: box.biggest.center(Offset.zero),
+                    width: w,
+                    height: h,
+                  );
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned.fromRect(
+                        rect: photo,
+                        child: RotatedBox(
+                          quarterTurns: turns,
+                          child: Image.memory(widget.bytes, fit: BoxFit.fill),
+                        ),
+                      ),
+                      Positioned.fromRect(
+                        rect: photo,
+                        child: CustomPaint(painter: _Guide([...points])),
+                      ),
+                      for (var i = 0; i < 4; i++)
+                        Positioned(
+                          left: photo.left + points[i].dx * w - radius,
+                          top: photo.top + points[i].dy * h - radius,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanUpdate: (e) => setState(() {
+                              points[i] = Offset(
+                                (points[i].dx + e.delta.dx / w).clamp(0, 1),
+                                (points[i].dy + e.delta.dy / h).clamp(0, 1),
+                              );
+                            }),
+                            child: const SizedBox.square(
+                              dimension: radius * 2,
+                              child: Icon(
+                                Icons.adjust,
+                                color: Colors.deepOrange,
+                                size: 30,
                               ),
                             ),
-                            Positioned.fill(
-                              child: CustomPaint(painter: _Guide([...points])),
-                            ),
-                            for (var i = 0; i < 4; i++)
-                              Positioned(
-                                left: points[i].dx * w - 22,
-                                top: points[i].dy * h - 22,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onPanUpdate: (e) => setState(() {
-                                    points[i] = Offset(
-                                      (points[i].dx + e.delta.dx / w).clamp(
-                                        0,
-                                        1,
-                                      ),
-                                      (points[i].dy + e.delta.dy / h).clamp(
-                                        0,
-                                        1,
-                                      ),
-                                    );
-                                  }),
-                                  child: const SizedBox.square(
-                                    dimension: 44,
-                                    child: Icon(
-                                      Icons.adjust,
-                                      color: Colors.deepOrange,
-                                      size: 30,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
             SwitchListTile(

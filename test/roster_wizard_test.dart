@@ -1,3 +1,5 @@
+import 'package:calendario2/app/modules/roster/photo.dart';
+import 'package:image/image.dart' as img;
 import 'package:calendario2/app/modules/roster/wizard.dart';
 import 'package:calendario2/app/data/local/calendar_database.dart';
 import 'package:calendario2/app/data/model/cuadrante_day.dart';
@@ -46,6 +48,30 @@ class Store implements CalendarioDB {
 
 void main() {
   setUpAll(() => initializeDateFormatting('es'));
+  testWidgets('Arrastra las cuatro esquinas desde fuera de la foto en móvil', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final bytes = img.encodeJpg(img.Image(width: 400, height: 200));
+    await tester.pumpWidget(MaterialApp(home: CropRoster(bytes)));
+    await tester.pumpAndSettle();
+    for (var turn = 0; turn < 2; turn++) {
+      for (var i = 0; i < 4; i++) {
+        final handle = find.byIcon(Icons.adjust).at(i);
+        final before = tester.getCenter(handle);
+        final outward = Offset(i == 1 || i == 2 ? 1 : -1, i < 2 ? -1 : 1);
+        await tester.dragFrom(before + outward * 12, outward * -36);
+        await tester.pump();
+        final shift = tester.getCenter(handle) - before;
+        expect(shift.dx * outward.dx, lessThan(-10));
+        expect(shift.dy * outward.dy, lessThan(-10));
+      }
+      await tester.tap(find.byTooltip('Girar'));
+      await tester.pumpAndSettle();
+    }
+  });
   testWidgets(
     'Vista previa, cancelar, importar y deshacer en pantalla estrecha',
     (tester) async {
