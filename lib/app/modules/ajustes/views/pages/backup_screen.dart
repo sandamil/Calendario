@@ -1,8 +1,7 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:calendario2/app/modules/ajustes/providers/ajustes_provider.dart';
-import 'package:calendario2/config/theme/my_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class BackupScreen extends ConsumerWidget {
   const BackupScreen({super.key});
@@ -10,131 +9,80 @@ class BackupScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(ajustesProvider.notifier);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        elevation: 0,
-        toolbarHeight: 58.h,
-        titleSpacing: 2.w,
-        backgroundColor: theme.scaffoldBackgroundColor,
-        iconTheme: theme.iconTheme,
-        title: Text(
-          'Copia de seguridad',
-          style: CustomTextStyle.appBarTitle(context: context),
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Copia de seguridad'),
+          ),
         ),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: EdgeInsets.all(18.w),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerHighest.withValues(alpha: .45),
-                borderRadius: BorderRadius.circular(22.r),
-                border: Border.all(
-                  color: colors.outlineVariant.withValues(alpha: .45),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48.w,
-                        height: 48.w,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: .12),
-                          borderRadius: BorderRadius.circular(15.r),
-                        ),
-                        child: Icon(
-                          Icons.backup_rounded,
-                          color: colors.primary,
-                          size: 25.sp,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Text(
-                          'Copia completa',
-                          style: TextStyle(
-                            color: colors.onSurface,
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.w800,
+                  CalendarCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const ListTile(
+                          leading: CalendarMark(Icons.backup_outlined),
+                          title: Text('Copia completa'),
+                          subtitle: Text(
+                            'Guarda el calendario, los cuadrantes, los tipos de turno, el tema y las notas en un archivo JSON.',
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 14.h),
-                  Text(
-                    'Guarda todos los datos de la aplicación en un único '
-                    'archivo JSON: calendario, cuadrantes, tipos de turno, '
-                    'tema y notas.',
-                    style: TextStyle(
-                      color: colors.onSurface.withValues(alpha: .72),
-                      fontSize: 14.sp,
-                      height: 1.45,
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 14),
+                          child: Text(
+                            'Guarda el archivo en un lugar seguro. Contiene información personal.',
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: FilledButton.icon(
+                            onPressed: () =>
+                                notifier.backupCompleteJson(context),
+                            icon: const Icon(Icons.file_download_outlined),
+                            label: const Text('Guardar copia JSON'),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 10.h),
-                  Text(
-                    'Al restaurar una copia, los datos actuales se '
-                    'sustituirán por los del archivo seleccionado. '
-                    'Guarda la copia en un lugar seguro.',
-                    style: TextStyle(
-                      color: colors.onSurface.withValues(alpha: .72),
-                      fontSize: 13.sp,
-                      height: 1.45,
+                  CalendarCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const ListTile(
+                          leading: CalendarMark(
+                            Icons.settings_backup_restore_rounded,
+                          ),
+                          title: Text('Restaurar datos'),
+                          subtitle: Text(
+                            'Los datos del archivo sustituirán a los actuales. Guarda primero una copia de este dispositivo.',
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                notifier.restoreCompleteJson(context),
+                            icon: const Icon(Icons.folder_open_outlined),
+                            label: const Text('Restaurar copia JSON'),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            SizedBox(height: 18.h),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 18.w),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16.r),
-                  ),
-                ),
-                onPressed: () => notifier.backupCompleteJson(context),
-                icon: const Icon(Icons.file_download_outlined),
-                label: Text(
-                  'Guardar copia JSON',
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-            SizedBox(height: 10.h),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 18.w),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16.r),
-                  ),
-                  side: BorderSide(color: colors.outlineVariant),
-                ),
-                onPressed: () => notifier.restoreCompleteJson(context),
-                icon: const Icon(Icons.settings_backup_restore_rounded),
-                label: Text(
-                  'Restaurar copia JSON',
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

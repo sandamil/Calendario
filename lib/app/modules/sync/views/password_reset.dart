@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -117,80 +118,90 @@ class _PasswordResetState extends State<PasswordReset> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.calendar_month, size: 44),
-                const SizedBox(height: 16),
-                Text(
-                  'Calendario',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                Text(
-                  done
-                      ? 'Contraseña guardada'
-                      : verified
-                      ? 'Elige una contraseña nueva'
-                      : 'Recupera tu contraseña',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 20),
-                if (!done && !busy) ...[
-                  TextField(
-                    controller: first,
-                    obscureText: verified,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    keyboardType: verified
-                        ? TextInputType.visiblePassword
-                        : TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: verified
-                          ? 'Nueva contraseña (mínimo 8)'
-                          : 'Correo electrónico',
-                    ),
-                  ),
-                  if (verified)
-                    TextField(
-                      controller: second,
-                      obscureText: true,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Repite la contraseña',
+  Widget build(BuildContext context) => CalendarPage(
+    child: Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: CalendarCard(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Center(child: CalendarMark(Icons.lock_reset)),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Calendario',
+                        textAlign: TextAlign.center,
+                        style: CalendarSurfaces.title(
+                          Theme.of(context).colorScheme.onSurface,
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: submit,
-                    child: Text(
-                      verified ? 'Guardar contraseña' : 'Enviar enlace',
-                    ),
+                      Text(
+                        done
+                            ? 'Contraseña guardada'
+                            : verified
+                            ? 'Elige una contraseña nueva'
+                            : 'Recupera tu contraseña',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 20),
+                      if (!done && !busy) ...[
+                        TextField(
+                          controller: first,
+                          obscureText: verified,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          keyboardType: verified
+                              ? TextInputType.visiblePassword
+                              : TextInputType.emailAddress,
+                          decoration: InputDecoration(
+                            labelText: verified
+                                ? 'Nueva contraseña (mínimo 8)'
+                                : 'Correo electrónico',
+                          ),
+                        ),
+                        if (verified)
+                          TextField(
+                            controller: second,
+                            obscureText: true,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            decoration: const InputDecoration(
+                              labelText: 'Repite la contraseña',
+                            ),
+                          ),
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: submit,
+                          child: Text(
+                            verified ? 'Guardar contraseña' : 'Enviar enlace',
+                          ),
+                        ),
+                      ],
+                      if (busy) const LinearProgressIndicator(),
+                      if (message.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text(message),
+                        ),
+                      if (!busy)
+                        TextButton(
+                          onPressed: () => launchUrl(
+                            Uri.parse('https://sandamil.github.io/Calendario/'),
+                            webOnlyWindowName: '_self',
+                          ),
+                          child: const Text('Volver a Calendario'),
+                        ),
+                    ],
                   ),
-                ],
-                if (busy) const LinearProgressIndicator(),
-                if (message.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(message),
-                  ),
-                if (!busy)
-                  TextButton(
-                    onPressed: () => launchUrl(
-                      Uri.parse('https://sandamil.github.io/Calendario/'),
-                      webOnlyWindowName: '_self',
-                    ),
-                    child: const Text('Volver a Calendario'),
-                  ),
-              ],
+                ),
+              ),
             ),
           ),
         ),

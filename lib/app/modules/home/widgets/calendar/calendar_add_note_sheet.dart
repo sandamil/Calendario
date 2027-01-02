@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import '../../../notas/services/recurrence_service.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -5,7 +7,6 @@ import 'package:calendario2/app/modules/notas/providers/add_nota_provider.dart';
 import 'package:calendario2/app/modules/notas/widgets/recordatorio_dialog.dart';
 import 'package:calendario2/app/modules/notas/widgets/location_picker_sheet.dart';
 import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -50,48 +51,50 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                _dateLabel(state.startTime),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: color.withValues(alpha: .58),
+              CalendarCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _field(
+                      controller: notifier.title,
+                      label: 'Título',
+                      hint: '¿Qué quieres recordar?',
+                      icon: Icons.title_rounded,
+                    ),
+                    CalendarSurfaces.divider(color),
+                    _field(
+                      controller: notifier.notes,
+                      label: 'Observaciones',
+                      hint: 'Añade una descripción',
+                      icon: Icons.notes_rounded,
+                      maxLines: 4,
+                    ),
+                    CalendarSurfaces.divider(color),
+                    _field(
+                      controller: notifier.site,
+                      label: 'Ubicación',
+                      hint: 'Opcional',
+                      icon: Icons.location_on_outlined,
+                      onChanged: (_) => notifier.limpiarCoordenadas(),
+                      onTrailingTap: () => pickLocationFor(
+                        context,
+                        initialText: notifier.site.text,
+                        latitude: state.latitude,
+                        longitude: state.longitude,
+                        onPicked: notifier.applyUbicacion,
+                      ),
+                    ),
+
+                    if (!widget.online)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                        child: CategoryChipsSelector(
+                          selected: state.categorias,
+                          onChanged: notifier.setCategorias,
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              SizedBox(height: 12.h),
-              _field(
-                controller: notifier.title,
-                label: 'Título',
-                hint: '¿Qué quieres recordar?',
-                icon: Icons.title_rounded,
-              ),
-              SizedBox(height: 10.h),
-              _field(
-                controller: notifier.site,
-                label: 'Ubicación',
-                hint: 'Opcional',
-                icon: Icons.location_on_outlined,
-                onChanged: (_) => notifier.limpiarCoordenadas(),
-                onTrailingTap: () => pickLocationFor(
-                  context,
-                  initialText: notifier.site.text,
-                  latitude: state.latitude,
-                  longitude: state.longitude,
-                  onPicked: notifier.applyUbicacion,
-                ),
-              ),
-              SizedBox(height: 10.h),
-              if (!widget.online)
-                CategoryChipsSelector(
-                  selected: state.categorias,
-                  onChanged: notifier.setCategorias,
-                ),
-              SizedBox(height: 10.h),
-              _field(
-                controller: notifier.notes,
-                label: 'Observaciones',
-                hint: 'Añade una descripción',
-                icon: Icons.notes_rounded,
-                maxLines: 4,
               ),
               SizedBox(height: 14.h),
               _sectionTitle('Fecha y hora'),
@@ -212,13 +215,14 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
     if (kIsWeb) {
       return const ListTile(
         leading: Icon(Icons.notifications_off_outlined),
-        title: Text('Los recordatorios no están disponibles en la web.'),
+        title: Text('En la PWA, programa los avisos desde el Planificador.'),
       );
     }
     final color = Theme.of(context).colorScheme.onSurface;
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest
-          .withValues(alpha: .55),
+      color: CalendarSurfaces.panel(
+        Theme.of(context).brightness == Brightness.dark,
+      ),
       borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         borderRadius: BorderRadius.circular(14.r),
@@ -231,7 +235,9 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                 state.notificationMode == 'alarma'
                     ? Icons.alarm_rounded
                     : Icons.notifications_outlined,
-                color: primaryColor,
+                color: CalendarSurfaces.accent(
+                  Theme.of(context).brightness == Brightness.dark,
+                ),
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -283,7 +289,7 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: 3.w, bottom: 6.h),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 0),
           child: Text(
             label,
             style: TextStyle(
@@ -295,13 +301,10 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
         ),
         Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withValues(
-              alpha: .48,
+            color: CalendarSurfaces.panel(
+              Theme.of(context).brightness == Brightness.dark,
             ),
             borderRadius: BorderRadius.circular(15.r),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: .35),
-            ),
           ),
           child: Row(
             crossAxisAlignment: maxLines > 1
@@ -318,7 +321,9 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                 child: Icon(
                   icon,
                   size: 20.sp,
-                  color: primaryColor.withValues(alpha: .9),
+                  color: CalendarSurfaces.accent(
+                    Theme.of(context).brightness == Brightness.dark,
+                  ).withValues(alpha: .9),
                 ),
               ),
               SizedBox(width: 10.w),
@@ -351,7 +356,9 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
                   tooltip: 'Buscar ubicación',
                   icon: Icon(
                     Icons.location_searching,
-                    color: primaryColor,
+                    color: CalendarSurfaces.accent(
+                      Theme.of(context).brightness == Brightness.dark,
+                    ),
                     size: 20.sp,
                   ),
                   onPressed: onTrailingTap,
@@ -378,8 +385,9 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
     required String value,
     required VoidCallback onTap,
   }) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerHighest
-        .withValues(alpha: .55),
+    color: CalendarSurfaces.panel(
+      Theme.of(context).brightness == Brightness.dark,
+    ),
     borderRadius: BorderRadius.circular(14.r),
     child: InkWell(
       borderRadius: BorderRadius.circular(14.r),
@@ -388,7 +396,13 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
         child: Row(
           children: [
-            Icon(icon, size: 20.sp, color: primaryColor),
+            Icon(
+              icon,
+              size: 20.sp,
+              color: CalendarSurfaces.accent(
+                Theme.of(context).brightness == Brightness.dark,
+              ),
+            ),
             SizedBox(width: 9.w),
             Expanded(
               child: Column(
@@ -421,8 +435,9 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
   }) {
     final color = Theme.of(context).colorScheme.onSurface;
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest
-          .withValues(alpha: .55),
+      color: CalendarSurfaces.panel(
+        Theme.of(context).brightness == Brightness.dark,
+      ),
       borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         borderRadius: BorderRadius.circular(14.r),
@@ -431,7 +446,12 @@ class CalendarAddNoteSheetState extends ConsumerState<CalendarAddNoteSheet> {
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
           child: Row(
             children: [
-              Icon(icon, color: primaryColor),
+              Icon(
+                icon,
+                color: CalendarSurfaces.accent(
+                  Theme.of(context).brightness == Brightness.dark,
+                ),
+              ),
               SizedBox(width: 10.w),
               Expanded(
                 child: Column(

@@ -17,7 +17,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Notas"
-        android:textColor="#212121"
+        android:textColor="@color/widget_ink"
         android:textSize="16sp"
         android:textStyle="bold" />
 
@@ -28,7 +28,7 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#757575"
+        android:textColor="@color/widget_muted"
         android:textSize="12sp" />
 
     <LinearLayout
@@ -47,7 +47,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Toca para abrir Notas"
-        android:textColor="#FF9800"
+        android:textColor="@color/widget_accent"
         android:textSize="11sp"
         android:textStyle="bold" />
 </LinearLayout>

@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../bootstrap/bootstrap_root.dart';
@@ -66,158 +67,178 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Recuperación de Calendario')),
-    body: SafeArea(
-      child: AnimatedBuilder(
-        animation: widget.controller,
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              'El arranque normal está detenido para proteger tus datos.',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            Text('Referencia técnica: ${widget.failure.referenceId}'),
-            ExpansionTile(
-              title: const Text('Detalles técnicos'),
-              subtitle: Text('Fase: ${widget.failure.phase}'),
+  Widget build(BuildContext context) => CalendarPage(
+    child: Scaffold(
+      appBar: AppBar(
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Recuperación de Calendario'),
+        ),
+      ),
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: widget.controller,
+          builder: (context, _) => SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SelectableText(widget.failure.error.toString()),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Estado de almacenamiento',
-                    style: Theme.of(context).textTheme.titleMedium,
+                const CalendarCard(
+                  child: ListTile(
+                    leading: CalendarMark(Icons.shield_outlined),
+                    title: Text(
+                      'El arranque normal está detenido para proteger tus datos.',
+                    ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Volver a diagnosticar',
-                  onPressed: _refreshDiagnostics,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-            FutureBuilder<RecoveryDiagnostics>(
-              future: _diagnostics,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LinearProgressIndicator();
-                }
-                if (snapshot.hasError) {
-                  return Text(
-                    'No se pudo completar el diagnóstico: ${snapshot.error}',
-                  );
-                }
-                final diagnostics = snapshot.data;
-                if (diagnostics == null) return const SizedBox.shrink();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _databaseStatus('Calendario', diagnostics.calendar),
-                    _databaseStatus('Notas', diagnostics.notes),
-                    Text(
-                      'Diario SQLite anterior: ${diagnostics.legacyJournalStatus}',
-                    ),
-                    Text(
-                      'Manifiesto de recuperación: ${diagnostics.externalManifestStatus}',
-                    ),
-                    if (diagnostics.detail != null)
-                      Text('Detalle: ${diagnostics.detail}'),
-                  ],
-                );
-              },
-            ),
-            const Divider(height: 32),
-            FilledButton.icon(
-              onPressed: widget.controller.isBusy
-                  ? null
-                  : widget.controller.pickBackup,
-              icon: const Icon(Icons.folder_open),
-              label: const Text('Seleccionar backup'),
-            ),
-            if (widget.controller.selectedBackupBytes != null)
-              OutlinedButton.icon(
-                onPressed: widget.controller.isBusy
-                    ? null
-                    : widget.controller.exportSelectedBackup,
-                icon: const Icon(Icons.save_alt),
-                label: const Text('Exportar backup seleccionado'),
-              ),
-            if (widget.controller.preview case final preview?) ...[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 12),
+                Text('Referencia técnica: ${widget.failure.referenceId}'),
+                CalendarCard(
+                  child: ExpansionTile(
+                    title: const Text('Detalles técnicos'),
+                    subtitle: Text('Fase: ${widget.failure.phase}'),
                     children: [
-                      Text('Backup del ${preview.createdAt.toLocal()}'),
-                      Text('Cuadrantes: ${preview.cuadranteCount}'),
-                      Text('Turnos: ${preview.turnosCount}'),
-                      Text('Temas: ${preview.themeCount}'),
-                      Text('Notas: ${preview.notesCount}'),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: SelectableText(widget.failure.error.toString()),
+                      ),
                     ],
                   ),
                 ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _preserveExisting,
-                onChanged: widget.controller.isBusy
-                    ? null
-                    : (value) => setState(() => _preserveExisting = value),
-                title: const Text(
-                  'Conservar las bases actuales antes de restaurar',
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Estado de almacenamiento',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Volver a diagnosticar',
+                      onPressed: _refreshDiagnostics,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
                 ),
-              ),
-              FilledButton.tonal(
-                onPressed: widget.controller.isBusy ? null : _restore,
-                child: const Text('Restaurar backup'),
-              ),
-            ],
-            OutlinedButton(
-              onPressed: widget.controller.isBusy
-                  ? null
-                  : () async {
-                      final report = await widget.controller.preserveCurrent();
-                      if (report != null && mounted) setState(() {});
-                    },
-              child: const Text('Conservar bases actuales'),
+                FutureBuilder<RecoveryDiagnostics>(
+                  future: _diagnostics,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const LinearProgressIndicator();
+                    }
+                    if (snapshot.hasError) {
+                      return Text(
+                        'No se pudo completar el diagnóstico: ${snapshot.error}',
+                      );
+                    }
+                    final diagnostics = snapshot.data;
+                    if (diagnostics == null) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _databaseStatus('Calendario', diagnostics.calendar),
+                        _databaseStatus('Notas', diagnostics.notes),
+                        Text(
+                          'Diario SQLite anterior: ${diagnostics.legacyJournalStatus}',
+                        ),
+                        Text(
+                          'Manifiesto de recuperación: ${diagnostics.externalManifestStatus}',
+                        ),
+                        if (diagnostics.detail != null)
+                          Text('Detalle: ${diagnostics.detail}'),
+                      ],
+                    );
+                  },
+                ),
+                const Divider(height: 32),
+                FilledButton.icon(
+                  onPressed: widget.controller.isBusy
+                      ? null
+                      : widget.controller.pickBackup,
+                  icon: const Icon(Icons.folder_open),
+                  label: const Text('Seleccionar backup'),
+                ),
+                if (widget.controller.selectedBackupBytes != null)
+                  OutlinedButton.icon(
+                    onPressed: widget.controller.isBusy
+                        ? null
+                        : widget.controller.exportSelectedBackup,
+                    icon: const Icon(Icons.save_alt),
+                    label: const Text('Exportar backup seleccionado'),
+                  ),
+                if (widget.controller.preview case final preview?) ...[
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Backup del ${preview.createdAt.toLocal()}'),
+                          Text('Cuadrantes: ${preview.cuadranteCount}'),
+                          Text('Turnos: ${preview.turnosCount}'),
+                          Text('Temas: ${preview.themeCount}'),
+                          Text('Notas: ${preview.notesCount}'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _preserveExisting,
+                    onChanged: widget.controller.isBusy
+                        ? null
+                        : (value) => setState(() => _preserveExisting = value),
+                    title: const Text(
+                      'Conservar las bases actuales antes de restaurar',
+                    ),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: widget.controller.isBusy ? null : _restore,
+                    child: const Text('Restaurar backup'),
+                  ),
+                ],
+                OutlinedButton(
+                  onPressed: widget.controller.isBusy
+                      ? null
+                      : () async {
+                          final report = await widget.controller
+                              .preserveCurrent();
+                          if (report != null && mounted) setState(() {});
+                        },
+                  child: const Text('Conservar bases actuales'),
+                ),
+                if (widget.controller.preservation case final report?) ...[
+                  _preservedCopy('calendario', report.calendar),
+                  _preservedCopy('notas', report.notes),
+                ],
+                if (widget.controller.isBusy) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                  const Text('Operación en curso…'),
+                ],
+                if (widget.controller.status ==
+                    RecoveryControllerStatus.restored)
+                  const ListTile(
+                    leading: Icon(Icons.verified, color: Colors.green),
+                    title: Text('Las dos bases se restauraron y verificaron.'),
+                  ),
+                if (widget.controller.errorMessage case final message?)
+                  Text(
+                    message,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                if (widget.onRetry != null)
+                  FilledButton.icon(
+                    onPressed: widget.controller.isBusy ? null : widget.onRetry,
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('Reintentar arranque'),
+                  ),
+              ],
             ),
-            if (widget.controller.preservation case final report?) ...[
-              _preservedCopy('calendario', report.calendar),
-              _preservedCopy('notas', report.notes),
-            ],
-            if (widget.controller.isBusy) ...[
-              const SizedBox(height: 12),
-              const LinearProgressIndicator(),
-              const Text('Operación en curso…'),
-            ],
-            if (widget.controller.status == RecoveryControllerStatus.restored)
-              const ListTile(
-                leading: Icon(Icons.verified, color: Colors.green),
-                title: Text('Las dos bases se restauraron y verificaron.'),
-              ),
-            if (widget.controller.errorMessage case final message?)
-              Text(
-                message,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            if (widget.onRetry != null)
-              FilledButton.icon(
-                onPressed: widget.controller.isBusy ? null : widget.onRetry,
-                icon: const Icon(Icons.restart_alt),
-                label: const Text('Reintentar arranque'),
-              ),
-          ],
+          ),
         ),
       ),
     ),

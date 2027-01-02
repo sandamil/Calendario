@@ -1,5 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class SettingsGroup extends StatelessWidget {
   final String title;
@@ -13,27 +13,25 @@ class SettingsGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(5.w, 16.h, 5.w, 8.h),
+          padding: const EdgeInsets.fromLTRB(5, 12, 5, 8),
           child: Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              color: theme.colorScheme.onSurface.withValues(alpha: .55),
-              fontSize: 11.sp,
-              letterSpacing: .8,
-              fontWeight: FontWeight.w800,
+            title,
+            style: CalendarSurfaces.title(
+              theme.colorScheme.onSurface.withValues(alpha: .76),
+              15,
             ),
           ),
         ),
-        Container(
-          padding: EdgeInsets.symmetric(vertical: 4.h),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
-            ),
+        CalendarCard(
+          child: Column(
+            children: [
+              for (final (index, row) in children.indexed) ...[
+                if (index > 0)
+                  CalendarSurfaces.divider(theme.colorScheme.onSurface),
+                row,
+              ],
+            ],
           ),
-          child: Column(children: children),
         ),
       ],
     );

@@ -14,7 +14,7 @@
         android:gravity="center"
         android:includeFontPadding="false"
         android:minWidth="24dp"
-        android:textColor="#212121"
+        android:textColor="@color/widget_ink"
         android:textSize="12sp" />
 
     <TextView

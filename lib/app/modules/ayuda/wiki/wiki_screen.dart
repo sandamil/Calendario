@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:calendario2/app/modules/ayuda/wiki/wiki_content.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,16 +28,22 @@ class _WikiScreenState extends State<WikiScreen> {
   }
 
   Widget _entryTile(BuildContext context, WikiEntry entry) {
-    return ListTile(
-      title: Text(entry.title),
-      subtitle: Text(
-        '${entry.section} · ${entry.subsection}\n${entry.description}',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: CalendarCard(
+        child: ListTile(
+          leading: const CalendarMark(Icons.article_outlined),
+          title: Text(entry.title),
+          subtitle: Text(
+            '${entry.section} · ${entry.subsection}\n${entry.description}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          isThreeLine: true,
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/wiki/${entry.id}'),
+        ),
       ),
-      isThreeLine: true,
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push('/wiki/${entry.id}'),
     );
   }
 
@@ -45,53 +52,55 @@ class _WikiScreenState extends State<WikiScreen> {
     final theme = Theme.of(context);
     final results = _query.isEmpty ? null : searchWiki(_query);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Wiki de ayuda'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/ayuda'),
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Wiki de ayuda'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/ayuda'),
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 6.h),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Buscar en la Wiki…',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Limpiar búsqueda',
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
-                  border: const OutlineInputBorder(),
-                  isDense: true,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 6.h),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Buscar en la Wiki…',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Limpiar búsqueda',
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+
+                    isDense: true,
+                  ),
+                  onChanged: (value) => setState(() => _query = value),
                 ),
-                onChanged: (value) => setState(() => _query = value),
               ),
-            ),
-            Expanded(
-              child: results == null
-                  ? _buildIndex(context)
-                  : results.isEmpty
-                  ? _buildNoResults(context, theme)
-                  : ListView.builder(
-                      itemCount: results.length,
-                      itemBuilder: (context, index) =>
-                          _entryTile(context, results[index]),
-                    ),
-            ),
-          ],
+              Expanded(
+                child: results == null
+                    ? _buildIndex(context)
+                    : results.isEmpty
+                    ? _buildNoResults(context, theme)
+                    : ListView.builder(
+                        itemCount: results.length,
+                        itemBuilder: (context, index) =>
+                            _entryTile(context, results[index]),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -113,7 +122,9 @@ class _WikiScreenState extends State<WikiScreen> {
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
-                color: primaryColor,
+                color: CalendarSurfaces.accent(
+                  Theme.of(context).brightness == Brightness.dark,
+                ),
                 letterSpacing: .4,
               ),
             ),
@@ -183,23 +194,25 @@ class WikiEntryScreen extends StatelessWidget {
       ),
     );
 
-    Widget bullets(List<String> items) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final item in items)
-          Padding(
-            padding: EdgeInsets.only(bottom: 4.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('•  '),
-                Expanded(
-                  child: Text(item, style: TextStyle(fontSize: 14.sp)),
-                ),
-              ],
+    Widget bullets(List<String> items) => CalendarCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('•  '),
+                  Expanded(
+                    child: Text(item, style: TextStyle(fontSize: 14.sp)),
+                  ),
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
 
     final related = [
@@ -207,107 +220,113 @@ class WikiEntryScreen extends StatelessWidget {
         if (wikiEntryById(id) != null) wikiEntryById(id)!,
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(entry.title),
-        leading: IconButton(
-          tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/wiki'),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Índice de la Wiki',
-            icon: const Icon(Icons.list_rounded),
-            onPressed: () => context.go('/wiki'),
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(entry.title),
+          leading: IconButton(
+            tooltip: 'Volver',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/wiki'),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 28.h),
-          children: [
-            Text(
-              '${entry.section} › ${entry.subsection}',
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: primaryColor,
-              ),
+          actions: [
+            IconButton(
+              tooltip: 'Índice de la Wiki',
+              icon: const Icon(Icons.list_rounded),
+              onPressed: () => context.go('/wiki'),
             ),
-            SizedBox(height: 8.h),
-            Text(
-              entry.description,
-              style: TextStyle(fontSize: 15.sp, color: onSurface),
-            ),
-            if (entry.paraQueSirve.isNotEmpty) ...[
-              sectionTitle('Para qué sirve'),
-              Text(entry.paraQueSirve, style: TextStyle(fontSize: 14.sp)),
-            ],
-            sectionTitle('Pantalla donde se encuentra'),
-            Text(entry.pantalla, style: TextStyle(fontSize: 14.sp)),
-            sectionTitle('Cómo acceder'),
-            Text(entry.comoAcceder, style: TextStyle(fontSize: 14.sp)),
-            if (entry.pasos.isNotEmpty) ...[
-              sectionTitle('Paso a paso'),
-              for (var i = 0; i < entry.pasos.length; i++)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 5.h),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                        radius: 11.r,
-                        backgroundColor: primaryColor.withValues(alpha: .15),
-                        child: Text(
-                          '${i + 1}',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w800,
-                            color: primaryColor,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-                      Expanded(
-                        child: Text(
-                          entry.pasos[i],
-                          style: TextStyle(fontSize: 14.sp),
-                        ),
-                      ),
-                    ],
+          ],
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 28.h),
+            children: [
+              Text(
+                '${entry.section} › ${entry.subsection}',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                  color: CalendarSurfaces.accent(
+                    theme.brightness == Brightness.dark,
                   ),
                 ),
-            ],
-            if (entry.ejemplos.isNotEmpty) ...[
-              sectionTitle('Ejemplos de uso'),
-              bullets(entry.ejemplos),
-            ],
-            if (entry.opciones.isNotEmpty) ...[
-              sectionTitle('Opciones disponibles'),
-              bullets(entry.opciones),
-            ],
-            if (entry.limitaciones.isNotEmpty) ...[
-              sectionTitle('Limitaciones conocidas'),
-              bullets(entry.limitaciones),
-            ],
-            if (related.isNotEmpty) ...[
-              sectionTitle('Relacionadas'),
-              Wrap(
-                spacing: 8.w,
-                runSpacing: 8.h,
-                children: [
-                  for (final rel in related)
-                    ActionChip(
-                      label: Text(rel.title),
-                      avatar: const Icon(Icons.link_rounded, size: 14),
-                      onPressed: () => context.push('/wiki/${rel.id}'),
-                    ),
-                ],
               ),
+              SizedBox(height: 8.h),
+              Text(
+                entry.description,
+                style: TextStyle(fontSize: 15.sp, color: onSurface),
+              ),
+              if (entry.paraQueSirve.isNotEmpty) ...[
+                sectionTitle('Para qué sirve'),
+                Text(entry.paraQueSirve, style: TextStyle(fontSize: 14.sp)),
+              ],
+              sectionTitle('Pantalla donde se encuentra'),
+              Text(entry.pantalla, style: TextStyle(fontSize: 14.sp)),
+              sectionTitle('Cómo acceder'),
+              Text(entry.comoAcceder, style: TextStyle(fontSize: 14.sp)),
+              if (entry.pasos.isNotEmpty) ...[
+                sectionTitle('Paso a paso'),
+                for (var i = 0; i < entry.pasos.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 5.h),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 11.r,
+                          backgroundColor: primaryColor.withValues(alpha: .15),
+                          child: Text(
+                            '${i + 1}',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w800,
+                              color: CalendarSurfaces.accent(
+                                theme.brightness == Brightness.dark,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: Text(
+                            entry.pasos[i],
+                            style: TextStyle(fontSize: 14.sp),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              if (entry.ejemplos.isNotEmpty) ...[
+                sectionTitle('Ejemplos de uso'),
+                bullets(entry.ejemplos),
+              ],
+              if (entry.opciones.isNotEmpty) ...[
+                sectionTitle('Opciones disponibles'),
+                bullets(entry.opciones),
+              ],
+              if (entry.limitaciones.isNotEmpty) ...[
+                sectionTitle('Limitaciones conocidas'),
+                bullets(entry.limitaciones),
+              ],
+              if (related.isNotEmpty) ...[
+                sectionTitle('Relacionadas'),
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 8.h,
+                  children: [
+                    for (final rel in related)
+                      ActionChip(
+                        label: Text(rel.title),
+                        avatar: const Icon(Icons.link_rounded, size: 14),
+                        onPressed: () => context.push('/wiki/${rel.id}'),
+                      ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import '../../utils/edit_guard.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -67,7 +69,8 @@ Future<void> openBrush(
     isScrollControlled: true,
     builder: (ctx) {
       Widget option(String title, Object value, IconData icon) => ListTile(
-        leading: Icon(icon),
+        leading: CalendarMark(icon),
+        trailing: const Icon(Icons.chevron_right),
         title: Text(title),
         onTap: () => Navigator.pop(ctx, value),
       );
@@ -75,7 +78,15 @@ Future<void> openBrush(
         child: ListView(
           shrinkWrap: true,
           children: [
-            ListTile(title: Text(DateFormat.yMMMMEEEEd('es').format(day))),
+            ListTile(
+              title: Text(
+                DateFormat.yMMMMEEEEd('es').format(day),
+                style: CalendarSurfaces.title(
+                  Theme.of(ctx).colorScheme.onSurface,
+                  18,
+                ),
+              ),
+            ),
             option('Añadir turno', 'shift', Icons.work_outline),
             option('Añadir nota', 'note', Icons.note_add_outlined),
             option('Pintar turnos locales', 'paint', Icons.brush_outlined),
@@ -393,202 +404,206 @@ class _BrushGridState extends State<BrushGrid> {
       });
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
-        actions: [
-          IconButton(
-            tooltip: 'Deshacer selección',
-            onPressed: history.isEmpty ? null : () => restore(history, future),
-            icon: const Icon(Icons.undo),
-          ),
-          IconButton(
-            tooltip: 'Rehacer selección',
-            onPressed: future.isEmpty ? null : () => restore(future, history),
-            icon: const Icon(Icons.redo),
-          ),
-        ],
-        leading: CloseButton(onPressed: () => Navigator.pop(context)),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            Text(
-              widget.single
-                  ? 'Toca o arrastra hasta el día de destino'
-                  : 'Toca o desliza para marcar y desmarcar días',
-            ),
-            if (!widget.single)
-              Wrap(
-                children: [
-                  for (final weeks in [2, 4, 8])
-                    TextButton(
-                      onPressed: days.isEmpty
-                          ? null
-                          : () => setState(() {
-                              checkpoint();
-                              final original = days.toList();
-                              for (final d in original) {
-                                for (var w = 1; w < weeks; w++) {
-                                  final next = civilDay(d, 7 * w);
-                                  if (!next.isAfter(calendarLast)) {
-                                    days.add(next);
-                                  }
-                                }
-                              }
-                            }),
-                      child: Text('Repetir ×$weeks semanas'),
-                    ),
-                ],
-              ),
-            Row(
-              children: [
-                IconButton(
-                  onPressed: month.isAfter(calendarFirst)
-                      ? () => shift(-1)
-                      : null,
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Text(DateFormat.yMMMM('es').format(month)),
-                  ),
-                ),
-                IconButton(
-                  onPressed: month.year == 2050 && month.month == 12
-                      ? null
-                      : () => shift(1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                for (final name in 'LMXJVSD'.split(''))
-                  Expanded(child: Center(child: Text(name))),
-              ],
-            ),
-            if (widget.occupied.isNotEmpty)
-              const Text('Subrayado · ya hay un turno local visible'),
-            LayoutBuilder(
-              builder: (context, box) {
-                void hit(Offset p, bool start) {
-                  if (p.dx < 0 ||
-                      p.dx >= box.maxWidth ||
-                      p.dy < 0 ||
-                      p.dy >= 288) {
-                    return;
-                  }
-                  mark(
-                    civilDay(
-                      first,
-                      (p.dy / 48).floor() * 7 +
-                          (p.dx * 7 / box.maxWidth).floor(),
-                    ),
-                    start,
-                  );
-                }
-
-                void trace(Offset p) {
-                  final previous = last;
-                  last = p;
-                  if (previous == null || widget.single) {
-                    hit(p, false);
-                    return;
-                  }
-                  final n =
-                      ((p - previous).distance /
-                              (box.maxWidth / 14).clamp(1, 24))
-                          .ceil();
-                  for (var i = 1; i <= n; i++) {
-                    hit(Offset.lerp(previous, p, i / n)!, false);
-                  }
-                }
-
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanDown: (e) {
-                    checkpoint();
-                    last = e.localPosition;
-                    hit(e.localPosition, true);
-                  },
-                  onPanStart: (e) => trace(e.localPosition),
-                  onPanUpdate: (e) => trace(e.localPosition),
-                  child: GridView.count(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisCount: 7,
-                    mainAxisExtent: 48,
-                    children: [
-                      for (var i = 0; i < 42; i++)
-                        Builder(
-                          builder: (_) {
-                            final d = civilDay(first, i);
-                            return Semantics(
-                              button: true,
-                              selected: days.contains(d),
-                              label:
-                                  DateFormat.yMd('es').format(d) +
-                                  (widget.occupied.contains(d)
-                                      ? ' con turno'
-                                      : ''),
-                              onTap: () {
-                                checkpoint();
-                                mark(d, true);
-                              },
-                              child: Container(
-                                margin: const EdgeInsets.all(2),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  color: days.contains(d)
-                                      ? colors.primaryContainer
-                                      : null,
-                                  border: d == widget.day
-                                      ? Border.all(color: colors.primary)
-                                      : null,
-                                ),
-                                child: Text(
-                                  '${d.day}',
-                                  style: TextStyle(
-                                    decoration: widget.occupied.contains(d)
-                                        ? TextDecoration.underline
-                                        : null,
-                                    color: days.contains(d)
-                                        ? colors.onPrimaryContainer
-                                        : d.month == month.month
-                                        ? colors.onSurface
-                                        : colors.outline,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            if (days.length > 180)
-              const Text('Selecciona como máximo 180 fechas por lote.'),
-            FilledButton(
-              onPressed: days.isEmpty || days.length > 180
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          title: FittedBox(fit: BoxFit.scaleDown, child: Text(widget.title)),
+          actions: [
+            IconButton(
+              tooltip: 'Deshacer selección',
+              onPressed: history.isEmpty
                   ? null
-                  : () => Navigator.pop(context, days.toList()..sort()),
-              child: Text(
-                widget.single
-                    ? 'Mover nota'
-                    : 'Guardar turnos · ${days.length}',
-              ),
+                  : () => restore(history, future),
+              icon: const Icon(Icons.undo),
             ),
-            Text(
-              (days.toList()..sort())
-                  .map(DateFormat.yMd('es').format)
-                  .join(' · '),
+            IconButton(
+              tooltip: 'Rehacer selección',
+              onPressed: future.isEmpty ? null : () => restore(future, history),
+              icon: const Icon(Icons.redo),
             ),
           ],
+          leading: CloseButton(onPressed: () => Navigator.pop(context)),
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              Text(
+                widget.single
+                    ? 'Toca o arrastra hasta el día de destino'
+                    : 'Toca o desliza para marcar y desmarcar días',
+              ),
+              if (!widget.single)
+                Wrap(
+                  children: [
+                    for (final weeks in [2, 4, 8])
+                      TextButton(
+                        onPressed: days.isEmpty
+                            ? null
+                            : () => setState(() {
+                                checkpoint();
+                                final original = days.toList();
+                                for (final d in original) {
+                                  for (var w = 1; w < weeks; w++) {
+                                    final next = civilDay(d, 7 * w);
+                                    if (!next.isAfter(calendarLast)) {
+                                      days.add(next);
+                                    }
+                                  }
+                                }
+                              }),
+                        child: Text('Repetir ×$weeks semanas'),
+                      ),
+                  ],
+                ),
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: month.isAfter(calendarFirst)
+                        ? () => shift(-1)
+                        : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(DateFormat.yMMMM('es').format(month)),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: month.year == 2050 && month.month == 12
+                        ? null
+                        : () => shift(1),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  for (final name in 'LMXJVSD'.split(''))
+                    Expanded(child: Center(child: Text(name))),
+                ],
+              ),
+              if (widget.occupied.isNotEmpty)
+                const Text('Subrayado · ya hay un turno local visible'),
+              LayoutBuilder(
+                builder: (context, box) {
+                  void hit(Offset p, bool start) {
+                    if (p.dx < 0 ||
+                        p.dx >= box.maxWidth ||
+                        p.dy < 0 ||
+                        p.dy >= 288) {
+                      return;
+                    }
+                    mark(
+                      civilDay(
+                        first,
+                        (p.dy / 48).floor() * 7 +
+                            (p.dx * 7 / box.maxWidth).floor(),
+                      ),
+                      start,
+                    );
+                  }
+
+                  void trace(Offset p) {
+                    final previous = last;
+                    last = p;
+                    if (previous == null || widget.single) {
+                      hit(p, false);
+                      return;
+                    }
+                    final n =
+                        ((p - previous).distance /
+                                (box.maxWidth / 14).clamp(1, 24))
+                            .ceil();
+                    for (var i = 1; i <= n; i++) {
+                      hit(Offset.lerp(previous, p, i / n)!, false);
+                    }
+                  }
+
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanDown: (e) {
+                      checkpoint();
+                      last = e.localPosition;
+                      hit(e.localPosition, true);
+                    },
+                    onPanStart: (e) => trace(e.localPosition),
+                    onPanUpdate: (e) => trace(e.localPosition),
+                    child: GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 7,
+                      mainAxisExtent: 48,
+                      children: [
+                        for (var i = 0; i < 42; i++)
+                          Builder(
+                            builder: (_) {
+                              final d = civilDay(first, i);
+                              return Semantics(
+                                button: true,
+                                selected: days.contains(d),
+                                label:
+                                    DateFormat.yMd('es').format(d) +
+                                    (widget.occupied.contains(d)
+                                        ? ' con turno'
+                                        : ''),
+                                onTap: () {
+                                  checkpoint();
+                                  mark(d, true);
+                                },
+                                child: Container(
+                                  margin: const EdgeInsets.all(2),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    color: days.contains(d)
+                                        ? colors.primaryContainer
+                                        : null,
+                                    border: d == widget.day
+                                        ? Border.all(color: colors.primary)
+                                        : null,
+                                  ),
+                                  child: Text(
+                                    '${d.day}',
+                                    style: TextStyle(
+                                      decoration: widget.occupied.contains(d)
+                                          ? TextDecoration.underline
+                                          : null,
+                                      color: days.contains(d)
+                                          ? colors.onPrimaryContainer
+                                          : d.month == month.month
+                                          ? colors.onSurface
+                                          : colors.outline,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              if (days.length > 180)
+                const Text('Selecciona como máximo 180 fechas por lote.'),
+              FilledButton(
+                onPressed: days.isEmpty || days.length > 180
+                    ? null
+                    : () => Navigator.pop(context, days.toList()..sort()),
+                child: Text(
+                  widget.single
+                      ? 'Mover nota'
+                      : 'Guardar turnos · ${days.length}',
+                ),
+              ),
+              Text(
+                (days.toList()..sort())
+                    .map(DateFormat.yMd('es').format)
+                    .join(' · '),
+              ),
+            ],
+          ),
         ),
       ),
     );

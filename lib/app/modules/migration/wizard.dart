@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import 'dart:convert';
 
 import '../home/utils/edit_guard.dart';
@@ -369,8 +371,14 @@ class _Wizard extends ConsumerState<MigrationWizard> {
     ),
   );
   Widget heading(String text) => Padding(
-    padding: const EdgeInsets.only(top: 14, bottom: 6),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    padding: const EdgeInsets.only(top: 12, bottom: 9),
+    child: Text(
+      text,
+      style: CalendarSurfaces.title(
+        Theme.of(context).colorScheme.onSurface,
+        16,
+      ),
+    ),
   );
   @override
   Widget build(BuildContext context) {
@@ -403,138 +411,174 @@ class _Wizard extends ConsumerState<MigrationWizard> {
       'Edición local',
     ];
     final controls = <Widget>[
-      heading('1 · Elige el periodo y el origen'),
-      const Text(
-        'Puedes probar con un archivo sin conectar tu cuenta. Para Google en línea se pedirá acceso de lectura.',
-      ),
+      CalendarCard(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading('1 · Elige el periodo y el origen'),
+              const Text(
+                'Puedes probar con un archivo sin conectar tu cuenta. Para Google en línea se pedirá acceso de lectura.',
+              ),
 
-      button(
-        '${dayKey(first)} — ${dayKey(end.subtract(const Duration(hours: 12)))}',
-        Icons.date_range,
-        () async {
-          final range = await showDateRangePicker(
-            context: context,
-            firstDate: DateTime(1900),
-            lastDate: DateTime(2150),
-            initialDateRange: DateTimeRange(
-              start: first,
-              end: end.subtract(const Duration(hours: 12)),
-            ),
-          );
-          if (range != null) {
-            first = range.start;
-            end = DateTime(range.end.year, range.end.month, range.end.day + 1);
-            input([], []);
-            message = 'Vuelve a elegir el origen.';
-          }
-        },
-      ),
-      button('Abrir ICS o ZIP de Google', Icons.folder_open, readFile),
-      button(
-        ready ? 'Conectar con Google' : 'Preparar acceso a Google',
-        Icons.cloud_outlined,
-        loadGoogle,
-      ),
-      if (google != null)
-        button('Cerrar conexión de Google', Icons.logout, () async {
-          google?.client.close();
-          google = null;
-          calendars = [];
-          input([], []);
-          message = 'Sesión de importación cerrada.';
-        }),
-      if (calendars.isNotEmpty)
-        for (final c in calendars)
-          button('Leer ${c["summary"]}', Icons.calendar_today, () => fetch(c)),
-      if (!kIsWeb)
-        TextButton(
-          onPressed: busy ? null : () => context.push('/calendario-sistema'),
-          child: const Text('Calendarios del teléfono'),
-        ),
-      const Text(
-        'Las series se convierten en citas independientes del periodo elegido. El archivo se lee en este dispositivo.',
-      ),
-      if (events.isNotEmpty)
-        select<String>(
-          'Origen',
-          source,
-          {for (final e in events) e.source: e.source},
-          (v) {
-            source = v;
-            match = '';
-          },
-        ),
-      if (issues.isNotEmpty)
-        ExpansionTile(
-          title: Text('${issues.length} incidencias'),
-          children: [for (final s in issues.take(60)) ListTile(title: Text(s))],
-        ),
-      heading('2 · Destino e historial'),
-      if (spaces != null)
-        button(
-          'Crear calendario privado',
-          Icons.add_circle_outline,
-          () => createCalendar(spaces),
-        ),
-
-      select<String>('Guardar en', target, destinations, (v) {
-        target = v;
-        remote = v == 'notes' || v == 'shift'
-            ? null
-            : SharedImport(spaces!.uid, v);
-      }),
-      if (!valid) const Text('Vuelve a seleccionar un destino disponible.'),
-      if (remote == null)
-        TextField(
-          controller: label,
-          enabled: !busy,
-          decoration: InputDecoration(
-            labelText: shift ? 'Nombre del cuadrante' : 'Categoría de notas',
-          ),
-          onChanged: (_) => setState(() => rows = null),
-        ),
-      if (shift && events.isNotEmpty) ...[
-        select<String>(
-          'Convertir solo este título',
-          match,
-          {
-            for (final e in events)
-              if (e.source == source) e.title: e.title,
-          },
-          (v) {
-            match = v;
-            type = types
-                .where((t) => t.title?.toLowerCase() == v.toLowerCase())
-                .firstOrNull;
-          },
-        ),
-        select<TurnoType>('Usar horario y color de', type, {
-          for (final t in types) t: '${t.title} · ${t.startHour}–${t.endHour}',
-        }, (v) => type = v),
-      ] else if (target == 'notes')
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Conservar el primer aviso compatible'),
-          value: alarms,
-          onChanged: busy
-              ? null
-              : (v) => setState(() {
-                  alarms = v;
-                  rows = null;
+              button(
+                '${dayKey(first)} — ${dayKey(end.subtract(const Duration(hours: 12)))}',
+                Icons.date_range,
+                () async {
+                  final range = await showDateRangePicker(
+                    context: context,
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime(2150),
+                    initialDateRange: DateTimeRange(
+                      start: first,
+                      end: end.subtract(const Duration(hours: 12)),
+                    ),
+                  );
+                  if (range != null) {
+                    first = range.start;
+                    end = DateTime(
+                      range.end.year,
+                      range.end.month,
+                      range.end.day + 1,
+                    );
+                    input([], []);
+                    message = 'Vuelve a elegir el origen.';
+                  }
+                },
+              ),
+              button('Abrir ICS o ZIP de Google', Icons.folder_open, readFile),
+              button(
+                ready ? 'Conectar con Google' : 'Preparar acceso a Google',
+                Icons.cloud_outlined,
+                loadGoogle,
+              ),
+              if (google != null)
+                button('Cerrar conexión de Google', Icons.logout, () async {
+                  google?.client.close();
+                  google = null;
+                  calendars = [];
+                  input([], []);
+                  message = 'Sesión de importación cerrada.';
                 }),
+              if (calendars.isNotEmpty)
+                for (final c in calendars)
+                  button(
+                    'Leer ${c["summary"]}',
+                    Icons.calendar_today,
+                    () => fetch(c),
+                  ),
+              if (!kIsWeb)
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => context.push('/calendario-sistema'),
+                  child: const Text('Calendarios del teléfono'),
+                ),
+              const Text(
+                'Las series se convierten en citas independientes del periodo elegido. El archivo se lee en este dispositivo.',
+              ),
+              if (events.isNotEmpty)
+                select<String>(
+                  'Origen',
+                  source,
+                  {for (final e in events) e.source: e.source},
+                  (v) {
+                    source = v;
+                    match = '';
+                  },
+                ),
+              if (issues.isNotEmpty)
+                ExpansionTile(
+                  title: Text('${issues.length} incidencias'),
+                  children: [
+                    for (final s in issues.take(60)) ListTile(title: Text(s)),
+                  ],
+                ),
+            ],
+          ),
         ),
-      if (valid) button('Historial y deshacer', Icons.history, history),
-      button('Guardar copia local JSON', Icons.save_alt, () async {
-        final data = await AppBackupService.createBackupJson();
-        await PlatformFiles.saveJson(
-          bytes: utf8.encode(data),
-          fileName:
-              'antes-de-importar-${DateTime.now().millisecondsSinceEpoch}.json',
-          dialogTitle: 'Copia sin cifrar de notas y turnos',
-        );
-      }),
-      if (events.isNotEmpty && valid)
-        button('Analizar sin guardar', Icons.preview, analyse),
+      ),
+      CalendarCard(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading('2 · Destino e historial'),
+              if (spaces != null)
+                button(
+                  'Crear calendario privado',
+                  Icons.add_circle_outline,
+                  () => createCalendar(spaces),
+                ),
+
+              select<String>('Guardar en', target, destinations, (v) {
+                target = v;
+                remote = v == 'notes' || v == 'shift'
+                    ? null
+                    : SharedImport(spaces!.uid, v);
+              }),
+              if (!valid)
+                const Text('Vuelve a seleccionar un destino disponible.'),
+              if (remote == null)
+                TextField(
+                  controller: label,
+                  enabled: !busy,
+                  decoration: InputDecoration(
+                    labelText: shift
+                        ? 'Nombre del cuadrante'
+                        : 'Categoría de notas',
+                  ),
+                  onChanged: (_) => setState(() => rows = null),
+                ),
+              if (shift && events.isNotEmpty) ...[
+                select<String>(
+                  'Convertir solo este título',
+                  match,
+                  {
+                    for (final e in events)
+                      if (e.source == source) e.title: e.title,
+                  },
+                  (v) {
+                    match = v;
+                    type = types
+                        .where((t) => t.title?.toLowerCase() == v.toLowerCase())
+                        .firstOrNull;
+                  },
+                ),
+                select<TurnoType>('Usar horario y color de', type, {
+                  for (final t in types)
+                    t: '${t.title} · ${t.startHour}–${t.endHour}',
+                }, (v) => type = v),
+              ] else if (target == 'notes')
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Conservar el primer aviso compatible'),
+                  value: alarms,
+                  onChanged: busy
+                      ? null
+                      : (v) => setState(() {
+                          alarms = v;
+                          rows = null;
+                        }),
+                ),
+              if (valid) button('Historial y deshacer', Icons.history, history),
+              button('Guardar copia local JSON', Icons.save_alt, () async {
+                final data = await AppBackupService.createBackupJson();
+                await PlatformFiles.saveJson(
+                  bytes: utf8.encode(data),
+                  fileName:
+                      'antes-de-importar-${DateTime.now().millisecondsSinceEpoch}.json',
+                  dialogTitle: 'Copia sin cifrar de notas y turnos',
+                );
+              }),
+              if (events.isNotEmpty && valid)
+                button('Analizar sin guardar', Icons.preview, analyse),
+            ],
+          ),
+        ),
+      ),
       if (rows != null && valid) ...[
         heading('3 · Revisa antes de importar'),
         if (shift)
@@ -600,67 +644,105 @@ class _Wizard extends ConsumerState<MigrationWizard> {
     ];
     return PopScope(
       canPop: !busy,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Migrar calendario')),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (busy) const LinearProgressIndicator(),
-                if (message.isNotEmpty || busy)
-                  Text(
-                    busy ? 'Procesando… $progress' : message,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                if (selected > 0 && valid)
-                  FilledButton.icon(
-                    onPressed: busy ? null : () => run(save),
-                    icon: const Icon(Icons.check),
-                    label: Text('Importar selección ($selected)'),
-                  ),
-              ],
+      child: CalendarPage(
+        child: Scaffold(
+          appBar: AppBar(
+            title: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Migrar calendario'),
+            ),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(4),
+              child: TweenAnimationBuilder<double>(
+                duration: CalendarSurfaces.motion(context),
+                tween: Tween(
+                  begin: 0,
+                  end: valid && rows != null
+                      ? 1.0
+                      : events.isEmpty
+                      ? 1 / 3
+                      : 2 / 3,
+                ),
+                builder: (_, value, _) => LinearProgressIndicator(
+                  value: value,
+                  semanticsLabel: 'Pasos de la importación',
+                ),
+              ),
             ),
           ),
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: controls.length + (valid ? visible.length : 0),
-                itemBuilder: (_, i) {
-                  if (i < controls.length) return controls[i];
-                  final c = visible[i - controls.length], e = c.event;
-                  return CheckboxListTile(
-                    value: c.selected,
-                    onChanged:
-                        busy ||
-                            !(c.state == Decision.fresh ||
-                                c.state == Decision.update)
-                        ? null
-                        : (v) => setState(() => c.selected = v ?? false),
-                    title: Text(e.title),
-                    isThreeLine: true,
-                    subtitle: Text(
-                      '${states[c.state.index]} · ${e.start.toString().substring(0, 16)}${e.minutes == null ? "" : " · ${e.minutes} min"}\n${e.place}',
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (busy) const LinearProgressIndicator(),
+                  if (message.isNotEmpty || busy)
+                    Semantics(
+                      liveRegion: true,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(context).height * .16,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Text(
+                            busy ? 'Procesando… $progress' : message,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
                     ),
-                    secondary:
-                        c.state == Decision.local &&
-                            e.googleId != null &&
-                            !e.allDay &&
-                            !shift
-                        ? IconButton(
-                            tooltip: 'Enviar edición a Google',
-                            icon: const Icon(Icons.cloud_upload_outlined),
-                            onPressed: busy ? null : () => run(() => push(c)),
-                          )
-                        : null,
-                  );
-                },
+                  if (selected > 0 && valid)
+                    FilledButton.icon(
+                      onPressed: busy ? null : () => run(save),
+                      icon: const Icon(Icons.check),
+                      label: Text('Importar selección ($selected)'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: controls.length + (valid ? visible.length : 0),
+                  itemBuilder: (_, i) {
+                    if (i < controls.length) return controls[i];
+                    final c = visible[i - controls.length], e = c.event;
+                    return CalendarCard(
+                      child: CheckboxListTile(
+                        value: c.selected,
+                        onChanged:
+                            busy ||
+                                !(c.state == Decision.fresh ||
+                                    c.state == Decision.update)
+                            ? null
+                            : (v) => setState(() => c.selected = v ?? false),
+                        title: Text(e.title),
+                        isThreeLine: true,
+                        subtitle: Text(
+                          '${states[c.state.index]} · ${e.start.toString().substring(0, 16)}${e.minutes == null ? "" : " · ${e.minutes} min"}\n${e.place}',
+                        ),
+                        secondary:
+                            c.state == Decision.local &&
+                                e.googleId != null &&
+                                !e.allDay &&
+                                !shift
+                            ? IconButton(
+                                tooltip: 'Enviar edición a Google',
+                                icon: const Icon(Icons.cloud_upload_outlined),
+                                onPressed: busy
+                                    ? null
+                                    : () => run(() => push(c)),
+                              )
+                            : null,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

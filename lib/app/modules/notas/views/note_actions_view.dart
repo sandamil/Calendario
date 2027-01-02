@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -155,6 +157,7 @@ class _NoteActionsViewState extends State<NoteActionsView> {
         return const Center(child: Text('La papelera está vacía.'));
       }
       return ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: list.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
@@ -230,28 +233,33 @@ class _NoteActionsViewState extends State<NoteActionsView> {
             );
           }
           final item = list[index - 1];
-          return ListTile(
-            title: Text(item.title),
-            subtitle: Text(
-              MaterialLocalizations.of(context).formatMediumDate(
-                DateTime.fromMillisecondsSinceEpoch(item.removed),
+          return CalendarCard(
+            child: ListTile(
+              leading: const CalendarMark(Icons.delete_outline),
+              title: Text(item.title),
+              subtitle: Text(
+                MaterialLocalizations.of(context).formatMediumDate(
+                  DateTime.fromMillisecondsSinceEpoch(item.removed),
+                ),
               ),
-            ),
-            trailing: IconButton(
-              tooltip: 'Restaurar copia',
-              icon: const Icon(Icons.restore),
-              onPressed: busy
-                  ? null
-                  : () => run(() async {
-                      await db.restoreLocal(item.token, owner);
-                      SyncEvents.instance.notify();
-                      if (!mounted) return;
-                      setState(() => entries = db.binItems(owner));
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Copia local restaurada')),
-                      );
-                    }),
+              trailing: IconButton(
+                tooltip: 'Restaurar copia',
+                icon: const Icon(Icons.restore),
+                onPressed: busy
+                    ? null
+                    : () => run(() async {
+                        await db.restoreLocal(item.token, owner);
+                        SyncEvents.instance.notify();
+                        if (!mounted) return;
+                        setState(() => entries = db.binItems(owner));
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Copia local restaurada'),
+                          ),
+                        );
+                      }),
+              ),
             ),
           );
         },
@@ -259,66 +267,89 @@ class _NoteActionsViewState extends State<NoteActionsView> {
     },
   );
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.trash ? 'Papelera' : 'Editar varias')),
-    body: SafeArea(
-      child: widget.trash
-          ? bin()
-          : Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: DropdownButton<_Bulk>(
-                    isExpanded: true,
-                    itemHeight: null,
-                    value: action,
-                    items: [
-                      for (final v in _Bulk.values)
-                        DropdownMenuItem(value: v, child: Text(v.label)),
-                    ],
-                    onChanged: busy ? null : (v) => setState(() => action = v!),
+  Widget build(BuildContext context) => CalendarPage(
+    child: Scaffold(
+      appBar: AppBar(title: Text(widget.trash ? 'Papelera' : 'Editar varias')),
+      body: SafeArea(
+        child: widget.trash
+            ? bin()
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        '${selected.length} de ${widget.notes.length} seleccionadas',
+                        style: CalendarSurfaces.title(
+                          Theme.of(context).colorScheme.onSurface,
+                          15,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: widget.notes.length,
-                    itemBuilder: (context, i) {
-                      final n = widget.notes[i];
-                      return CheckboxListTile(
-                        value: selected.contains(n.id),
-                        title: Text(n.title ?? 'Nota'),
-                        subtitle: n.startTimeMilliseconds == null
-                            ? null
-                            : Text(
-                                MaterialLocalizations.of(context)
-                                    .formatMediumDate(
-                                      DateTime.fromMillisecondsSinceEpoch(
-                                        n.startTimeMilliseconds!,
-                                      ),
-                                    ),
-                              ),
-                        onChanged: busy || n.id == null
-                            ? null
-                            : (checked) => setState(() {
-                                if (checked == true) {
-                                  selected.add(n.id!);
-                                } else {
-                                  selected.remove(n.id);
-                                }
-                              }),
-                      );
-                    },
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: DropdownButton<_Bulk>(
+                      icon: const Icon(Icons.unfold_more),
+                      isExpanded: true,
+                      itemHeight: null,
+                      value: action,
+                      items: [
+                        for (final v in _Bulk.values)
+                          DropdownMenuItem(value: v, child: Text(v.label)),
+                      ],
+                      onChanged: busy
+                          ? null
+                          : (v) => setState(() => action = v!),
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: FilledButton(
-                    onPressed: busy || selected.isEmpty ? null : apply,
-                    child: Text('Revisar selección (${selected.length})'),
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(14),
+                      itemCount: widget.notes.length,
+                      itemBuilder: (context, i) {
+                        final n = widget.notes[i];
+                        return CalendarCard(
+                          child: CheckboxListTile(
+                            controlAffinity: ListTileControlAffinity.leading,
+                            selected: selected.contains(n.id),
+                            value: selected.contains(n.id),
+                            title: Text(n.title ?? 'Nota'),
+                            subtitle: n.startTimeMilliseconds == null
+                                ? null
+                                : Text(
+                                    MaterialLocalizations.of(context)
+                                        .formatMediumDate(
+                                          DateTime.fromMillisecondsSinceEpoch(
+                                            n.startTimeMilliseconds!,
+                                          ),
+                                        ),
+                                  ),
+                            onChanged: busy || n.id == null
+                                ? null
+                                : (checked) => setState(() {
+                                    if (checked == true) {
+                                      selected.add(n.id!);
+                                    } else {
+                                      selected.remove(n.id);
+                                    }
+                                  }),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: FilledButton(
+                      onPressed: busy || selected.isEmpty ? null : apply,
+                      child: Text('Revisar selección (${selected.length})'),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     ),
   );
 }

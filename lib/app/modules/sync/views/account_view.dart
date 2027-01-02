@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import '../services/spaces.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -58,32 +60,34 @@ class _AccountViewState extends ConsumerState<AccountView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/ajustes'),
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Volver',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/ajustes'),
+          ),
+          title: const Text('Cuenta'),
         ),
-        title: const Text('Cuenta'),
-      ),
-      body: SafeArea(
-        child: !supabaseInitialized
-            ? _unavailablePanel()
-            : ref
-                  .watch(authUserProvider)
-                  .when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (error, _) => _messagePanel(
-                      theme,
-                      'No se pudo cargar la cuenta: $error',
+        body: SafeArea(
+          child: !supabaseInitialized
+              ? _unavailablePanel()
+              : ref
+                    .watch(authUserProvider)
+                    .when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (error, _) => _messagePanel(
+                        theme,
+                        'No se pudo cargar la cuenta: $error',
+                      ),
+                      data: (user) => user == null
+                          ? _loggedOutPanel(theme)
+                          : _accountPanel(theme, user),
                     ),
-                    data: (user) => user == null
-                        ? _loggedOutPanel(theme)
-                        : _accountPanel(theme, user),
-                  ),
+        ),
       ),
     );
   }
@@ -137,21 +141,21 @@ class _AccountViewState extends ConsumerState<AccountView> {
   Widget _accountPanel(ThemeData theme, User user) => ListView(
     padding: const EdgeInsets.all(20),
     children: [
-      Card(
+      CalendarCard(
         child: Column(
           children: [
             ListTile(
-              leading: const Icon(Icons.email_outlined),
+              leading: const CalendarMark(Icons.email_outlined),
               title: const Text('Correo electrónico'),
               subtitle: SelectableText(user.email ?? '—'),
             ),
             ListTile(
-              leading: const Icon(Icons.badge_outlined),
+              leading: const CalendarMark(Icons.badge_outlined),
               title: const Text('ID de usuario'),
               subtitle: SelectableText(user.id),
             ),
             ListTile(
-              leading: const Icon(Icons.calendar_today_outlined),
+              leading: const CalendarMark(Icons.calendar_today_outlined),
               title: const Text('Miembro desde'),
               subtitle: Text(_memberSince(user.createdAt)),
             ),
@@ -163,12 +167,19 @@ class _AccountViewState extends ConsumerState<AccountView> {
         builder: (ctx, ref, _) {
           final s = ref.watch(activeSpacesProvider);
           if (s == null) return const SizedBox.shrink();
-          return Card(
+          return CalendarCard(
             child: Column(
               children: [
+                ListTile(
+                  title: const Text('Calendarios vinculados'),
+                  trailing: Text('${s.calendars.length}'),
+                ),
                 for (final c in s.calendars)
                   ListTile(
-                    leading: Icon(Icons.circle, color: tint(c)),
+                    leading: CalendarMark(
+                      Icons.calendar_month_outlined,
+                      color: tint(c),
+                    ),
                     title: Text(c['name']),
                     subtitle: Text(levels[c['level']]),
                   ),

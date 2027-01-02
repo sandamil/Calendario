@@ -147,3 +147,11 @@ La [guía de mejoras de agenda](docs/agenda-15.md) recoge los controles de edici
 ### Reconocer cuadrantes
 
 Abre el escáner de **Cuadrantes** para leer una foto o documento, elegir una fila y revisar la rotación antes de importarla. Para fotos, puedes ajustar la cuadrícula, elegir una fila y leer códigos o colores. Puedes unir periodos consecutivos, comparar rotaciones y revisar las diferencias antes de importar. Si falta o sobra una celda, toca la primera fecha afectada para ajustar el resto de la fila. Consulta la [guía del lector](docs/lector-cuadrantes.md) y prueba el [PDF de ejemplo](docs/cuadrante-ejemplo.pdf).
+
+## Comprobación visual en Android y PWA
+
+- En un calendario de prueba, mantén pulsado un día, abre el alta de turno y después la de nota. Comprueba la fecha y el destino con el teclado abierto. Cancela y verifica que se conserva el día seleccionado.
+- En el Planificador móvil, abre el selector de secciones y entra en Avisos. En Informes, cambia el periodo y comprueba las opciones de PDF y CSV.
+- En Ayuda, recorre la bienvenida con texto grande y movimiento reducido. Las demostraciones se reproducen bajo demanda. Preparar correo abre un borrador que el usuario puede revisar o cancelar.
+- En la PWA del iPhone, comprueba los márgenes superior e inferior al abrir y cerrar las ventanas. En Android, alterna el tema del sistema y revisa el contraste de los widgets de calendario y notas.
+- Para probar restauraciones, usa un perfil desechable y una copia de prueba.

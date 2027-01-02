@@ -22,4 +22,27 @@ void main() {
       );
     }
   });
+
+  test('Cada color de los widgets existe en modo claro y oscuro', () {
+    const root = 'android/app/src/main';
+    final used = <String>{};
+    for (final file in Directory(
+      root,
+    ).listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.kt') && !file.path.endsWith('.xml')) continue;
+      used.addAll(
+        RegExp(r'(?:R\.color\.|@color/)(widget_\w+)')
+            .allMatches(file.readAsStringSync())
+            .map((match) => match[1]!),
+      );
+    }
+    expect(used, isNotEmpty);
+    for (final theme in ['values', 'values-night']) {
+      final colors = File('$root/res/$theme/widget_colors.xml')
+          .readAsStringSync();
+      for (final name in used) {
+        expect(colors, contains('name="$name"'), reason: theme);
+      }
+    }
+  });
 }

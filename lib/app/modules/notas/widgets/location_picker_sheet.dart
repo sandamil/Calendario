@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -59,7 +61,7 @@ Future<void> showNavigationOptions(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.map_outlined),
+            leading: const CalendarMark(Icons.map_outlined),
             title: const Text('App de mapas predeterminada'),
             onTap: () =>
                 Navigator.of(sheetContext).pop(NavigationApp.defaultMaps),
@@ -403,165 +405,175 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
 
   Widget _locationTile(SavedLocation location, {required bool saved}) {
     final isFavorite = _favorites.contains(location);
-    return ListTile(
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        saved ? Icons.star_rounded : Icons.history_rounded,
-        color: saved ? Colors.amber.shade700 : primaryColor,
-      ),
-      title: Text(location.name),
-      subtitle: Text(
-        [
-          if (location.address != null && location.address!.isNotEmpty)
-            location.address!,
-          if (location.hasCoordinates)
-            '${location.latitude!.toStringAsFixed(5)}, ${location.longitude!.toStringAsFixed(5)}',
-        ].join(' · '),
-      ),
-      trailing: IconButton(
-        tooltip: isFavorite ? 'Quitar de favoritas' : 'Añadir a favoritas',
-        icon: Icon(
-          isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-          color: isFavorite ? Colors.amber.shade700 : null,
+    return CalendarCard(
+      child: ListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+        leading: CalendarMark(
+          saved ? Icons.star_rounded : Icons.history_rounded,
+          color: saved ? Colors.amber.shade700 : primaryColor,
         ),
-        onPressed: () => _toggleFavorite(location),
+        title: Text(location.name),
+        subtitle: Text(
+          [
+            if (location.address != null && location.address!.isNotEmpty)
+              location.address!,
+            if (location.hasCoordinates)
+              '${location.latitude!.toStringAsFixed(5)}, ${location.longitude!.toStringAsFixed(5)}',
+          ].join(' · '),
+        ),
+        trailing: IconButton(
+          tooltip: isFavorite ? 'Quitar de favoritas' : 'Añadir a favoritas',
+          icon: Icon(
+            isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+            color: isFavorite ? Colors.amber.shade700 : null,
+          ),
+          onPressed: () => _toggleFavorite(location),
+        ),
+        onTap: () => _pick(location),
       ),
-      onTap: () => _pick(location),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Ubicación',
-                style: TextStyle(
-                  fontSize: 17.sp,
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurface,
+    return CalendarPage(
+      child: SafeArea(
+        child: AnimatedPadding(
+          duration: CalendarSurfaces.motion(context),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            4,
+            16,
+            12 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ubicación',
+                  style: TextStyle(
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
-              ),
-              SizedBox(height: 10.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _manualController,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Escribe una ubicación',
-                        prefixIcon: Icon(Icons.edit_location_outlined),
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  FilledButton(
-                    onPressed: () {
-                      final text = _manualController.text.trim();
-                      if (text.isEmpty) return;
-                      _pick(SavedLocation(name: text));
-                    },
-                    child: const Text('Usar texto'),
-                  ),
-                ],
-              ),
-              SizedBox(height: 14.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Buscar dirección o establecimiento',
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => _search(),
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  FilledButton(
-                    onPressed: _searching ? null : _search,
-                    child: _searching
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Buscar'),
-                  ),
-                ],
-              ),
-              for (final result in _results)
-                _locationTile(result, saved: false),
-              SizedBox(height: 10.h),
-              OutlinedButton.icon(
-                onPressed: () => setState(() => _showMap = !_showMap),
-                icon: Icon(_showMap ? Icons.map : Icons.map_outlined),
-                label: Text(
-                  _showMap ? 'Ocultar el mapa' : 'Elegir un punto en el mapa',
-                ),
-              ),
-              if (_showMap) ...[
-                SizedBox(height: 8.h),
-                _MiniOsMap(
-                  initialLatitude: _point?.lat ?? widget.initialLatitude,
-                  initialLongitude: _point?.lng ?? widget.initialLongitude,
-                  onPointChanged: (point) => setState(() => _point = point),
-                ),
-                SizedBox(height: 6.h),
+                SizedBox(height: 10.h),
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        _point == null
-                            ? 'Toca el mapa para fijar el punto'
-                            : 'Punto: ${_point!.lat.toStringAsFixed(5)}, ${_point!.lng.toStringAsFixed(5)}',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: theme.colorScheme.onSurfaceVariant,
+                      child: TextField(
+                        controller: _manualController,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Escribe una ubicación',
+                          prefixIcon: Icon(Icons.edit_location_outlined),
+                          border: OutlineInputBorder(),
+                          isDense: true,
                         ),
                       ),
                     ),
+                    SizedBox(width: 8.w),
                     FilledButton(
-                      onPressed: _point == null ? null : _confirmPoint,
-                      child: const Text('Confirmar punto'),
+                      onPressed: () {
+                        final text = _manualController.text.trim();
+                        if (text.isEmpty) return;
+                        _pick(SavedLocation(name: text));
+                      },
+                      child: const Text('Usar texto'),
                     ),
                   ],
                 ),
-              ],
-              if (_favorites.isNotEmpty) ...[
                 SizedBox(height: 14.h),
-                const Text(
-                  'Favoritas',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Buscar dirección o establecimiento',
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        onSubmitted: (_) => _search(),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    FilledButton(
+                      onPressed: _searching ? null : _search,
+                      child: _searching
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Buscar'),
+                    ),
+                  ],
                 ),
-                for (final fav in _favorites) _locationTile(fav, saved: true),
-              ],
-              if (_recents.isNotEmpty) ...[
-                SizedBox(height: 14.h),
-                const Text(
-                  'Recientes',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                for (final result in _results)
+                  _locationTile(result, saved: false),
+                SizedBox(height: 10.h),
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _showMap = !_showMap),
+                  icon: Icon(_showMap ? Icons.map : Icons.map_outlined),
+                  label: Text(
+                    _showMap ? 'Ocultar el mapa' : 'Elegir un punto en el mapa',
+                  ),
                 ),
-                for (final recent in _recents)
-                  _locationTile(recent, saved: false),
+                if (_showMap) ...[
+                  SizedBox(height: 8.h),
+                  _MiniOsMap(
+                    initialLatitude: _point?.lat ?? widget.initialLatitude,
+                    initialLongitude: _point?.lng ?? widget.initialLongitude,
+                    onPointChanged: (point) => setState(() => _point = point),
+                  ),
+                  SizedBox(height: 6.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _point == null
+                              ? 'Toca el mapa para fijar el punto'
+                              : 'Punto: ${_point!.lat.toStringAsFixed(5)}, ${_point!.lng.toStringAsFixed(5)}',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: _point == null ? null : _confirmPoint,
+                        child: const Text('Confirmar punto'),
+                      ),
+                    ],
+                  ),
+                ],
+                if (_favorites.isNotEmpty) ...[
+                  SizedBox(height: 14.h),
+                  const Text(
+                    'Favoritas',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  for (final fav in _favorites) _locationTile(fav, saved: true),
+                ],
+                if (_recents.isNotEmpty) ...[
+                  SizedBox(height: 14.h),
+                  const Text(
+                    'Recientes',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  for (final recent in _recents)
+                    _locationTile(recent, saved: false),
+                ],
+                SizedBox(height: 8.h),
               ],
-              SizedBox(height: 8.h),
-            ],
+            ),
           ),
         ),
       ),

@@ -1,7 +1,7 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -219,7 +219,10 @@ class _CategoryChipsSelectorState extends ConsumerState<CategoryChipsSelector> {
             children: [
               for (final category in _categories)
                 ChoiceChip(
-                  label: Text(category.nombre),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  label: Text(category.nombre, overflow: TextOverflow.ellipsis),
                   avatar: Container(
                     width: 10.w,
                     height: 10.w,
@@ -233,7 +236,13 @@ class _CategoryChipsSelectorState extends ConsumerState<CategoryChipsSelector> {
                   onSelected: (_) => _toggle(category),
                 ),
               ActionChip(
-                avatar: Icon(Icons.add, size: 16.sp, color: primaryColor),
+                avatar: Icon(
+                  Icons.add,
+                  size: 17,
+                  color: CalendarSurfaces.accent(
+                    Theme.of(context).brightness == Brightness.dark,
+                  ),
+                ),
                 label: const Text('Nueva'),
                 onPressed: _createCategory,
               ),

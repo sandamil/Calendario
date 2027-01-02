@@ -1,10 +1,10 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../components/ad_banner_slot.dart';
 
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../../config/theme/my_colors.dart';
 import '../../../../data/model/cuadrante_day.dart';
 import '../../utils/shift_time_utils.dart';
 
@@ -127,139 +127,138 @@ class _CalendarShiftEditorSheetState extends State<CalendarShiftEditorSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Material(
-        color: theme.scaffoldBackgroundColor,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 20.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38.w,
-                    height: 4.h,
-                    decoration: BoxDecoration(
-                      color: textColor.withValues(alpha: .2),
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                Text(
-                  widget.draft
-                      ? 'Turno sin plantilla'
-                      : 'Editar turno del calendario',
-                  style: TextStyle(
-                    fontSize: 19.sp,
-                    fontWeight: FontWeight.w800,
-                    color: textColor,
-                  ),
-                ),
-                SizedBox(height: 14.h),
-                TextField(
-                  controller: _title,
-                  maxLength: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Abreviatura',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                TextField(
-                  controller: _description,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre del turno',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                SizedBox(height: 14.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickTime(true),
-                        icon: const Icon(Icons.login_rounded),
-                        label: Text('Inicio  $_start'),
+    return CalendarPage(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Material(
+          color: theme.scaffoldBackgroundColor,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 20.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Cerrar',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
                       ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickTime(false),
-                        icon: const Icon(Icons.logout_rounded),
-                        label: Text('Fin  $_end'),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 15.h),
-                Text(
-                  'Color del turno',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: textColor,
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                Wrap(
-                  spacing: 10.w,
-                  runSpacing: 9.h,
-                  children: [
-                    for (final color in _colors)
-                      InkWell(
-                        onTap: () => setState(() => _color = color),
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 34.w,
-                          height: 34.w,
-                          decoration: BoxDecoration(
-                            color: Color(
-                              int.parse(color.replaceFirst('#', '0xFF')),
-                            ),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _color == color
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.outlineVariant,
-                              width: _color == color ? 3 : 1,
-                            ),
-                          ),
-                          child: _color == color
-                              ? Icon(
-                                  Icons.check_rounded,
-                                  size: 17.sp,
-                                  color: color == '#ffffff'
-                                      ? Colors.black
-                                      : Colors.white,
-                                )
-                              : null,
+                      Expanded(
+                        child: Text(
+                          widget.draft ? 'Turno sin plantilla' : 'Editar turno',
+                          textAlign: TextAlign.center,
+                          style: CalendarSurfaces.title(textColor, 18),
                         ),
                       ),
-                  ],
-                ),
-                SizedBox(height: 20.h),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48.h,
-                  child: FilledButton.icon(
-                    onPressed: _save,
-                    icon: const Icon(Icons.save_rounded),
-                    label: Text(
-                      widget.draft ? 'Usar estos datos' : 'Guardar cambios',
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: primaryColor,
+                      IconButton(
+                        tooltip: widget.draft
+                            ? 'Usar estos datos'
+                            : 'Guardar cambios',
+                        icon: Icon(
+                          Icons.check_circle_rounded,
+                          size: 29,
+                          color: CalendarSurfaces.accent(
+                            theme.brightness == Brightness.dark,
+                          ),
+                        ),
+                        onPressed: _save,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _title,
+                    maxLength: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Abreviatura',
+                      border: OutlineInputBorder(),
                     ),
                   ),
-                ),
-                const AdBannerSlot(),
-              ],
+                  SizedBox(height: 8.h),
+                  TextField(
+                    controller: _description,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre del turno',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _pickTime(true),
+                          icon: const Icon(Icons.login_rounded),
+                          label: Text('Inicio  $_start'),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _pickTime(false),
+                          icon: const Icon(Icons.logout_rounded),
+                          label: Text('Fin  $_end'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 15.h),
+                  Text(
+                    'Color del turno',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  Wrap(
+                    spacing: 10.w,
+                    runSpacing: 9.h,
+                    children: [
+                      for (final color in _colors)
+                        InkWell(
+                          onTap: () => setState(() => _color = color),
+                          customBorder: const CircleBorder(),
+                          child: AnimatedContainer(
+                            duration: CalendarSurfaces.motion(context),
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Color(
+                                int.parse(color.replaceFirst('#', '0xFF')),
+                              ),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _color == color
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.outlineVariant,
+                                width: _color == color ? 3 : 1,
+                              ),
+                            ),
+                            child: _color == color
+                                ? Icon(
+                                    Icons.check_rounded,
+                                    size: 17.sp,
+                                    color: color == '#ffffff'
+                                        ? Colors.black
+                                        : Colors.white,
+                                  )
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 20.h),
+                  const AdBannerSlot(),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,10 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../../../../../../config/theme/my_colors.dart';
-import '../../../../../../../../config/util/app_image.dart';
-import '../../../../../../../../widgets/buttons/buttons.dart';
 
 class YouTubeThumbnail extends StatelessWidget {
   const YouTubeThumbnail({super.key, required this.id});
@@ -15,48 +10,32 @@ class YouTubeThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void handlePressed() => context.push('/videotutoriales/$id');
-    return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: Column(
+    return Semantics(
+      label: 'Reproducir vídeo',
+      button: true,
+      child: InkWell(
+        onTap: handlePressed,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            AppBtn.basic(
-              semanticLabel: 'Youtube thumbnail',
-              onPressed: handlePressed,
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppImage(
-                      image: NetworkImage(imageUrl),
-                      fit: BoxFit.cover,
-                      scale: 1.0,
-                    ),
-                    Positioned.fill(
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: black.withValues(alpha: 0.66),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Icon(
-                            Icons.play_arrow,
-                            color: white,
-                            size: 48.sp,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+            Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              ),
+            ),
+            const Center(
+              child: CircleAvatar(
+                radius: 25,
+                backgroundColor: Colors.black54,
+                child: Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 36,
                 ),
               ),
             ),
-            SizedBox(height: 8.h),
-            // Padding(
-            //     padding: EdgeInsets.symmetric(horizontal: 24.w),
-            //     child: Text(caption, style: TextStyle(fontSize: 14, height: 20, fontWeight: FontWeight.w500))),
           ],
         ),
       ),

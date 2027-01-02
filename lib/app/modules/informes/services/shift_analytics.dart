@@ -83,6 +83,13 @@ class ShiftAnalyticsResult {
 }
 
 class ShiftAnalytics {
+  static String labelFor(CuadranteDay row) =>
+      (row.description?.trim().isNotEmpty ?? false)
+      ? row.description!.trim()
+      : ((row.title?.trim().isNotEmpty ?? false)
+            ? row.title!.trim()
+            : 'Sin nombre');
+
   static ShiftAnalyticsResult calculate(Iterable<CuadranteDay> source) {
     var totalMinutes = 0;
     var nightMinutes = 0;
@@ -133,11 +140,7 @@ class ShiftAnalytics {
           date.weekday == DateTime.sunday) {
         weekendShifts++;
       }
-      final label = (row.description?.trim().isNotEmpty ?? false)
-          ? row.description!.trim()
-          : ((row.title?.trim().isNotEmpty ?? false)
-                ? row.title!.trim()
-                : 'Sin nombre');
+      final label = labelFor(row);
       distribution[label] = (distribution[label] ?? 0) + 1;
 
       nightMinutes += _nightOverlapMinutes(start, end);

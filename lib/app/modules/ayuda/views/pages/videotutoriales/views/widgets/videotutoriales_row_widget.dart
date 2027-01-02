@@ -1,8 +1,6 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:calendario2/app/modules/ayuda/views/pages/videotutoriales/views/widgets/youtube_thumbnail.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-
-import '../../../../../../../../config/theme/my_colors.dart';
 
 class VideotutorialesRowWidget extends StatelessWidget {
   final String title;
@@ -21,58 +19,33 @@ class VideotutorialesRowWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.only(left: 12.w, right: 12.w, top: 2.h),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Text(
               title,
-              style: TextStyle(
-                color: MyColors.textColor,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+              style: CalendarSurfaces.title(
+                Theme.of(context).colorScheme.onSurface,
+                16,
               ),
             ),
-            Row(
-              children: [
-                SizedBox(
-                  height: 150.h,
-                  width: MediaQuery.sizeOf(context).width / 2.8,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Text(
-                      //   title,
-                      //   style: TextStyle(
-                      //       color: MyColors.textColor,
-                      //       fontSize: 18,
-                      //       fontWeight: FontWeight.w600),
-                      // ),
-                      SizedBox(height: 1.h),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: MyColors.textColor.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const Spacer(),
-                    ],
+            const SizedBox(height: 5),
+            Text(subtitle),
+            const SizedBox(height: 10),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: YouTubeThumbnail(id: id),
                   ),
                 ),
-                SizedBox(
-                  height: 150.h,
-                  width: MediaQuery.sizeOf(context).width / 2,
-                  child: YouTubeThumbnail(id: id),
-                ),
-              ],
+              ),
             ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              child: const Divider(height: 0.3, thickness: 0.3),
-            ),
-            SizedBox(height: 5.h),
           ],
         ),
       ),

@@ -778,7 +778,7 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Safari → Compartir → Añadir a pantalla de inicio',
     comoAcceder: 'Abre Calendario con conexión y añade la aplicación a la pantalla de inicio. Abre el nuevo icono y deja que se complete la carga.',
     pasos: [
-      'Abre Menú → Planificador. En Hoy puedes anotar un turno o una nota. En Buscar selecciona el año y el calendario que quieras consultar.',
+      'Abre Menú → Planificador. En el móvil, pulsa Ver todas las secciones o usa Hoy, Buscar y Avisos. En Hoy puedes anotar un turno o una nota. En Buscar selecciona el año y el calendario que quieras consultar.',
       'En Jornada y permisos configura tu objetivo y los días disponibles. Comparar busca huecos entre las agendas visibles. Revisa los horarios antes de confirmar un cambio de turno.',
       'Las series, permisos, suscripciones ICS y adjuntos se guardan en este dispositivo. Para verlos en tus otros dispositivos inicia sesión y activa Sincronizar mi Planificador en Conexión y copias en cada uno. Los enlaces privados y adjuntos también se subirán a tu cuenta. No se incluyen en la copia general.',
       'Si cambiaste el Planificador en dos dispositivos sin conexión, abre Revisar y sincronizar Planificador y exporta ambas versiones antes de elegir cuál conservar.',
@@ -832,15 +832,15 @@ const wikiEntries = <WikiEntry>[
   ),
   WikiEntry(
     id: 'informes',
-    title: 'Informes y exportar PDF',
+    title: 'Informes y exportación PDF o CSV',
     section: 'Utilidades',
     subsection: 'Informes',
-    description: 'Genera informes en PDF de tus turnos y notas para imprimir o compartir.',
+    description: 'Consulta los días y horas de turno, su distribución y la estimación salarial.',
     pantalla: 'Ajustes → Exportar Pdf',
-    comoAcceder: 'Ajustes → «Exportar Pdf».',
+    comoAcceder: 'Menú → Informes o Ajustes → Exportar Pdf.',
     pasos: [
-      'Abre Informes y genera el PDF del periodo que elijas.',
-      'Compártelo o guárdalo desde el documento generado.',
+      'Elige mes, año o rango de fechas. Si hay registros del mes anterior, la vista mensual compara las horas de ambos meses.',
+      'Pulsa Exportar informe PDF o CSV y elige el formato.',
     ],
     limitaciones: [
       'Necesita la app abierta para generar el archivo en el momento.',
@@ -966,8 +966,8 @@ const wikiEntries = <WikiEntry>[
     comoAcceder: 'Desde el menú principal → Ayuda.',
     pasos: [
       '«Resumen»: repite el tutorial de primera instalación.',
-      '«Videotutoriales»: ejemplos en vídeo del uso de la app.',
-      '«Enviar Feedback» / email / Twitter para dudas y avisos de errores.',
+      '«Videotutoriales» muestra ejemplos en vídeo del uso de la app.',
+      'En Escribir un comentario, pulsa Preparar correo y confirma el envío en tu aplicación de correo. También puedes copiar el texto.',
     ],
     opciones: ['Calificar la app en Play Store.'],
     limitaciones: [

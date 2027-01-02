@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:calendario2/app/data/local/task_database.dart';
 import 'package:calendario2/app/data/model/task_model.dart';
 import 'package:calendario2/app/modules/notas/widgets/category_selector.dart';
@@ -97,83 +98,76 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Volver a ajustes',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/ajustes'),
-        ),
-        title: const Text('Categorías'),
-        actions: [
-          IconButton(
-            tooltip: 'Ayuda de esta pantalla',
-            icon: const Icon(Icons.help_outline_rounded),
-            onPressed: () => openWikiEntry(context, 'notas-categorias'),
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Volver a ajustes',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/ajustes'),
           ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _create,
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva categoría'),
-      ),
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _categorias.isEmpty
-            ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Todavía no tienes categorías. Crea la primera con el '
-                    'botón de abajo.',
-                    textAlign: TextAlign.center,
+          title: const Text('Categorías'),
+          actions: [
+            IconButton(
+              tooltip: 'Ayuda de esta pantalla',
+              icon: const Icon(Icons.help_outline_rounded),
+              onPressed: () => openWikiEntry(context, 'notas-categorias'),
+            ),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _create,
+          icon: const Icon(Icons.add),
+          label: const Text('Nueva categoría'),
+        ),
+        body: SafeArea(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _categorias.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Todavía no tienes categorías. Crea la primera con el '
+                      'botón de abajo.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
-              )
-            : ListView.separated(
-                padding: EdgeInsets.all(16.w),
-                itemCount: _categorias.length,
-                separatorBuilder: (_, _) => SizedBox(height: 8.h),
-                itemBuilder: (context, index) {
-                  final categoria = _categorias[index];
-                  return ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    tileColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest
-                        .withValues(alpha: .5),
-                    leading: Container(
-                      width: 22.w,
-                      height: 22.w,
-                      decoration: BoxDecoration(
-                        color: Color(categoria.color),
-                        shape: BoxShape.circle,
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  itemCount: _categorias.length,
+                  separatorBuilder: (_, _) => SizedBox(height: 8.h),
+                  itemBuilder: (context, index) {
+                    final categoria = _categorias[index];
+                    return CalendarCard(
+                      child: ListTile(
+                        leading: CalendarMark(
+                          Icons.label_rounded,
+                          color: Color(categoria.color),
+                        ),
+                        title: Text(categoria.nombre),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Editar',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _edit(categoria),
+                            ),
+                            IconButton(
+                              tooltip: 'Eliminar',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _delete(categoria),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    title: Text(categoria.nombre),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Editar',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _edit(categoria),
-                        ),
-                        IconButton(
-                          tooltip: 'Eliminar',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _delete(categoria),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                ),
+        ),
       ),
     );
   }

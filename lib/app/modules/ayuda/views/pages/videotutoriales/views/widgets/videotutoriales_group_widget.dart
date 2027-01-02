@@ -1,6 +1,5 @@
-import 'package:calendario2/config/theme/my_colors.dart';
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class VideotutorialesViewGroup extends StatelessWidget {
   final String title;
@@ -16,23 +15,20 @@ class VideotutorialesViewGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.center,
+        Padding(
+          padding: const EdgeInsets.all(14),
           child: Text(
             title,
-            style: TextStyle(
-              color: primaryColor.withValues(alpha: 0.4),
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
+            style: CalendarSurfaces.title(
+              Theme.of(context).colorScheme.onSurface,
+              18,
             ),
           ),
         ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 120.w),
-          child: const Divider(height: 0.5, thickness: 0.3),
-        ),
-        SizedBox(height: 5.h),
-        ...children,
+        for (final child in children) ...[
+          CalendarSurfaces.divider(Theme.of(context).colorScheme.onSurface),
+          child,
+        ],
       ],
     );
   }

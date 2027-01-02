@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:calendario2/app/modules/notas/providers/alarmas_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -40,17 +41,17 @@ class _AlarmasViewState extends ConsumerState<AlarmasView> {
 
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return CalendarPage(child:Scaffold(
       appBar: AppBar(
         title: const Text('Recordatorio'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          tooltip:'Cerrar',icon:const Icon(Icons.close),
           onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
             tooltip: 'Guardar recordatorio',
-            icon: const Icon(Icons.check),
+            icon:const Icon(Icons.check_circle_rounded),
             onPressed: () async {
               await notifier.confirm();
               if (context.mounted) context.pop();
@@ -86,8 +87,8 @@ class _AlarmasViewState extends ConsumerState<AlarmasView> {
                 children: [
                   RadioListTile<String>(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Al Principio'),
-                    value: 'Al Principio',
+                    title: const Text('Al inicio'),
+                    value: 'Al inicio',
                   ),
                   RadioListTile<String>(
                     contentPadding: EdgeInsets.zero,
@@ -187,11 +188,11 @@ class _AlarmasViewState extends ConsumerState<AlarmasView> {
               await notifier.confirm();
               if (context.mounted) context.pop();
             },
-            icon: const Icon(Icons.check),
+            icon:const Icon(Icons.check_circle_rounded),
             label: const Text('Confirmar'),
           ),
         ],
       ),
-    );
+    ));
   }
 }

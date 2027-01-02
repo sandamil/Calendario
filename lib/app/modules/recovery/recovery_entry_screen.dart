@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
@@ -89,41 +90,60 @@ class _RecoveryEntryScreenState extends State<RecoveryEntryScreen> {
     future: _session,
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Preparando herramientas de recuperación'),
-                ],
+        return CalendarPage(
+          child: Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Preparando herramientas de recuperación'),
+                  ],
+                ),
               ),
             ),
           ),
         );
       }
       if (snapshot.hasError) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Recuperación no disponible')),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                const Text(
-                  'No se pudo preparar el almacenamiento de recuperación. '
-                  'No se han sustituido las bases de datos.',
-                ),
-                const SizedBox(height: 12),
-                SelectableText(snapshot.error.toString()),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: widget.onRetry,
-                  icon: const Icon(Icons.restart_alt),
-                  label: const Text('Reintentar arranque'),
-                ),
-              ],
+        return CalendarPage(
+          child: Scaffold(
+            appBar: AppBar(
+              title: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Recuperación no disponible'),
+              ),
+            ),
+            body: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  const Text(
+                    'No se pudo preparar el almacenamiento de recuperación. '
+                    'No se han sustituido las bases de datos.',
+                  ),
+                  const SizedBox(height: 12),
+                  CalendarCard(
+                    child: ExpansionTile(
+                      title: const Text('Detalles técnicos'),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: SelectableText(snapshot.error.toString()),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: widget.onRetry,
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('Reintentar arranque'),
+                  ),
+                ],
+              ),
             ),
           ),
         );

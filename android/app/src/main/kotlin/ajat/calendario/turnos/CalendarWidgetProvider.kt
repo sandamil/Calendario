@@ -181,7 +181,7 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
             cell.setInt(
                 R.id.day_number,
                 "setTextColor",
-                if (index == 6) Color.parseColor("#D32F2F") else Color.parseColor("#757575"),
+                if (index == 6) context.getColor(R.color.widget_alert) else context.getColor(R.color.widget_muted),
             )
             row.addView(R.id.week_row, cell)
         }
@@ -212,9 +212,9 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
         val isSunday = date.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY
         val color = when {
             isToday -> Color.WHITE
-            !inMonth -> Color.parseColor("#BDBDBD")
-            isSunday -> Color.parseColor("#D32F2F")
-            else -> Color.parseColor("#212121")
+            !inMonth -> context.getColor(R.color.widget_outside)
+            isSunday -> context.getColor(R.color.widget_alert)
+            else -> context.getColor(R.color.widget_ink)
         }
         cell.setInt(R.id.day_number, "setTextColor", color)
         if (isToday) {
@@ -228,11 +228,11 @@ open class CalendarWidgetProvider : AppWidgetProvider() {
             }
             festivoNames.containsKey(iso) -> {
                 cell.setTextViewText(R.id.day_dot, "●")
-                cell.setInt(R.id.day_dot, "setTextColor", Color.parseColor("#D32F2F"))
+                cell.setInt(R.id.day_dot, "setTextColor", context.getColor(R.color.widget_alert))
             }
             noteDates.contains(iso) -> {
                 cell.setTextViewText(R.id.day_dot, "●")
-                cell.setInt(R.id.day_dot, "setTextColor", Color.parseColor("#607D8B"))
+                cell.setInt(R.id.day_dot, "setTextColor", context.getColor(R.color.widget_muted))
             }
             else -> cell.setTextViewText(R.id.day_dot, "")
         }

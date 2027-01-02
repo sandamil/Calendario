@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -147,15 +149,35 @@ class _BootstrapLoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
+      backgroundColor: CalendarSurfaces.background(
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+      ),
       body: SafeArea(
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
+              const CalendarMark(Icons.calendar_month_rounded),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: 140,
+                child: LinearProgressIndicator(
+                  color: CalendarSurfaces.accent(
+                    MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+                  ),
+                ),
+              ),
               SizedBox(height: 16),
-              Text('Iniciando Calendario'),
+              Text(
+                'Iniciando Calendario',
+                style: CalendarSurfaces.title(
+                  MediaQuery.platformBrightnessOf(context) == Brightness.dark
+                      ? Colors.white
+                      : Colors.black87,
+                  16,
+                ),
+              ),
             ],
           ),
         ),

@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import '../../providers/calendar_window.dart';
 import '../../utils/civil_day.dart';
 import '../../../../data/local/note_actions.dart';
@@ -149,8 +151,8 @@ class _TurnosNotasOnHomeDialogState
     final turnos = ref.watch(visibleShiftsProvider)[selectedDate] ?? const [];
     final selectedDayNotas =
         ref.watch(visibleNotesProvider)[selectedDate] ?? const [];
-    final surface = theme.colorScheme.surfaceContainerHighest.withValues(
-      alpha: .48,
+    final surface = CalendarSurfaces.background(
+      theme.brightness == Brightness.dark,
     );
     final textColor = theme.colorScheme.onSurface;
 
@@ -437,7 +439,7 @@ class _SectionLabel extends StatelessWidget {
           title,
           style: TextStyle(
             color: color,
-            fontSize: 11.sp,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             letterSpacing: .3,
           ),

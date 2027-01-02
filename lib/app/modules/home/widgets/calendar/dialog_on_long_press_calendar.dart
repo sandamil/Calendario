@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../sync/views/spaces_view.dart';
@@ -71,156 +72,162 @@ class CalendarDaySheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
     const pointerHeight = 10.0;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(
-            top: widgetPointerTop(pointerOnTop, pointerHeight),
-            bottom: widgetPointerTop(!pointerOnTop, pointerHeight),
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: Material(
-              color: theme.cardColor,
-              elevation: 8,
-              shadowColor: Colors.black.withValues(alpha: .25),
-              clipBehavior: Clip.antiAlias,
-              borderRadius: BorderRadius.circular(24.r),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: 390.w,
-                  maxHeight: MediaQuery.sizeOf(context).height * .68,
+    return CalendarEntrance(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+              top: widgetPointerTop(pointerOnTop, pointerHeight),
+              bottom: widgetPointerTop(!pointerOnTop, pointerHeight),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Material(
+                color: CalendarSurfaces.panel(
+                  theme.brightness == Brightness.dark,
                 ),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 14.h),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 42.w,
-                              height: 42.w,
-                              decoration: BoxDecoration(
-                                color: primaryColor.withValues(alpha: .11),
-                                borderRadius: BorderRadius.circular(13.r),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                '${selectedDate.day}',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: festivoNombres.isNotEmpty
-                                      ? const Color(0xFFD32F2F)
-                                      : primaryColor,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 11.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${selectedDate.day} de ${_month(selectedDate)}',
-                                    style: TextStyle(
-                                      fontSize: 20.sp,
-                                      fontWeight: FontWeight.w700,
-                                      color: onSurface,
-                                    ),
-                                  ),
-                                  SizedBox(height: 1.h),
-                                  Text(
-                                    '${_weekday(selectedDate)} · ${selectedDate.year}',
-                                    style: TextStyle(
-                                      fontSize: 12.sp,
-                                      color: onSurface.withValues(alpha: .58),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: () => Navigator.of(context).pop(),
-                              icon: const Icon(Icons.close_rounded),
-                              tooltip: 'Cerrar',
-                            ),
-                          ],
-                        ),
-                        if (festivoNombres.isNotEmpty) ...[
-                          SizedBox(height: 8.h),
+                elevation: 4,
+                shadowColor: Colors.black.withValues(alpha: .25),
+                clipBehavior: Clip.antiAlias,
+                borderRadius: BorderRadius.circular(18),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 390.w,
+                    maxHeight: MediaQuery.sizeOf(context).height * .68,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 14.h),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Row(
                             children: [
-                              const Icon(
-                                Icons.event_rounded,
-                                size: 16,
-                                color: Color(0xFFD32F2F),
-                              ),
-                              SizedBox(width: 6.w),
-                              Expanded(
+                              Container(
+                                width: 42.w,
+                                height: 42.w,
+                                decoration: BoxDecoration(
+                                  color: primaryColor.withValues(alpha: .11),
+                                  borderRadius: BorderRadius.circular(13.r),
+                                ),
+                                alignment: Alignment.center,
                                 child: Text(
-                                  festivoNombres.join(' · '),
+                                  '${selectedDate.day}',
                                   style: TextStyle(
-                                    fontSize: 13.sp,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFFD32F2F),
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: festivoNombres.isNotEmpty
+                                        ? const Color(0xFFD32F2F)
+                                        : primaryColor,
                                   ),
+                                ),
+                              ),
+                              SizedBox(width: 11.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${selectedDate.day} de ${_month(selectedDate)}',
+                                      style: TextStyle(
+                                        fontSize: 20.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: onSurface,
+                                      ),
+                                    ),
+                                    SizedBox(height: 1.h),
+                                    Text(
+                                      '${_weekday(selectedDate)} · ${selectedDate.year}',
+                                      style: TextStyle(
+                                        fontSize: 12.sp,
+                                        color: onSurface.withValues(alpha: .58),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () => Navigator.of(context).pop(),
+                                icon: const Icon(Icons.close_rounded),
+                                tooltip: 'Cerrar',
+                              ),
+                            ],
+                          ),
+                          if (festivoNombres.isNotEmpty) ...[
+                            SizedBox(height: 8.h),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.event_rounded,
+                                  size: 16,
+                                  color: Color(0xFFD32F2F),
+                                ),
+                                SizedBox(width: 6.w),
+                                Expanded(
+                                  child: Text(
+                                    festivoNombres.join(' · '),
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFFD32F2F),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          SizedBox(height: 9.h),
+                          SpaceDay(selectedDate),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14.r),
+                            child: const TurnosNotasOnHomeDialog(),
+                          ),
+                          SizedBox(height: 10.h),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _ActionTile(
+                                  icon: Icons.add_rounded,
+                                  title: 'Añadir turno',
+                                  onTap: () => _openAddShift(context),
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: _ActionTile(
+                                  icon: Icons.note_add_outlined,
+                                  title: 'Añadir nota',
+                                  onTap: () => _openAddNote(context),
                                 ),
                               ),
                             ],
                           ),
+                          const AdBannerSlot(),
                         ],
-                        SizedBox(height: 9.h),
-                        SpaceDay(selectedDate),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14.r),
-                          child: const TurnosNotasOnHomeDialog(),
-                        ),
-                        SizedBox(height: 10.h),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _ActionTile(
-                                icon: Icons.add_rounded,
-                                title: 'Añadir turno',
-                                onTap: () => _openAddShift(context),
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: _ActionTile(
-                                icon: Icons.note_add_outlined,
-                                title: 'Añadir nota',
-                                onTap: () => _openAddNote(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const AdBannerSlot(),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          left: arrowX - 11.w,
-          top: pointerOnTop ? 0 : null,
-          bottom: pointerOnTop ? null : 0,
-          child: CustomPaint(
-            size: Size(22.w, pointerHeight.h),
-            painter: _BubblePointerPainter(
-              color: theme.cardColor,
-              pointDown: !pointerOnTop,
+          Positioned(
+            left: arrowX - 11.w,
+            top: pointerOnTop ? 0 : null,
+            bottom: pointerOnTop ? null : 0,
+            child: CustomPaint(
+              size: Size(22.w, pointerHeight.h),
+              painter: _BubblePointerPainter(
+                color: CalendarSurfaces.panel(
+                  theme.brightness == Brightness.dark,
+                ),
+                pointDown: !pointerOnTop,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

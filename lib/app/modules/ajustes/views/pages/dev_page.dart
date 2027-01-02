@@ -1,9 +1,9 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:calendario2/app/modules/ajustes/views/pages/util/cloud_messaging_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../../config/util/list_view_animator.dart';
 import '../../../../components/toast.dart';
 
 enum OnListViewPress { cloudMessageToken, appLog }
@@ -47,35 +47,24 @@ class DevPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Developer Mode')),
-    body: ListView.separated(
-      itemCount: listViewData.length,
-      itemBuilder: (context, index) => InkWell(
-        child: WidgetAnimator(_buildAbout(listViewData[index])),
-        onTap: () => _onListViewPress(context, listViewData[index]['onPress']),
+  Widget build(BuildContext context) => CalendarPage(
+    child: Scaffold(
+      appBar: AppBar(title: const Text('Diagnóstico')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final item in listViewData)
+              CalendarCard(
+                child: ListTile(
+                  leading: CalendarMark(item['icon'], color: item['color']),
+                  title: Text(item['title']),
+                  onTap: () => _onListViewPress(context, item['onPress']),
+                ),
+              ),
+          ],
+        ),
       ),
-      separatorBuilder: (context, index) {
-        return Container(color: Colors.black12, height: 1);
-      },
-    ),
-  );
-
-  Widget _buildAbout(Map data) => Container(
-    //color: Colors.yellow,
-    padding: const EdgeInsets.only(
-      top: 20.0,
-      left: 20.0,
-      right: 20.0,
-      bottom: 20.0,
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(data['icon'], color: data['color']),
-        const SizedBox(width: 20.0),
-        Text(data['title'], style: const TextStyle(fontSize: 18)),
-      ],
     ),
   );
 }

@@ -1,11 +1,11 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import 'dart:collection';
 
 import 'package:calendario2/app/modules/ajustes/views/pages/util/ansi_parser.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
-
-
 
 final ListQueue<OutputEvent> _outputEventBuffer = ListQueue();
 int _bufferSize = 50;
@@ -24,7 +24,8 @@ class MyConsoleOutput extends LogOutput {
 class LogConsole extends StatefulWidget {
   final bool dark;
 
-  LogConsole({super.key, this.dark = false}) : assert(_initialized, "Please call LogConsole.init() first.");
+  LogConsole({super.key, this.dark = false})
+    : assert(_initialized, "Please call LogConsole.init() first.");
 
   static void init({int bufferSize = 50}) {
     if (_initialized) return;
@@ -47,9 +48,18 @@ class LogConsole extends StatefulWidget {
       }
     }
     if (error) {
-      log = log.replaceAll("┌───────────────────────────────────────────────────────────", "");
-      log = log.replaceAll("└───────────────────────────────────────────────────────────", "");
-      log = log.replaceAll("├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄", "");
+      log = log.replaceAll(
+        "┌───────────────────────────────────────────────────────────",
+        "",
+      );
+      log = log.replaceAll(
+        "└───────────────────────────────────────────────────────────",
+        "",
+      );
+      log = log.replaceAll(
+        "├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄",
+        "",
+      );
       log = log.replaceAll("├", "");
       log = log.replaceAll("│", "");
       return log.substring(0, (log.length > 2000) ? 2000 : log.length);
@@ -68,12 +78,7 @@ class RenderedEvent {
   final TextSpan span;
   final String lowerCaseText;
 
-  const RenderedEvent(
-    this.id,
-    this.level,
-    this.span,
-    this.lowerCaseText,
-  );
+  const RenderedEvent(this.id, this.level, this.span, this.lowerCaseText);
 }
 
 class _LogConsoleState extends State<LogConsole> {
@@ -95,7 +100,9 @@ class _LogConsoleState extends State<LogConsole> {
     super.initState();
     _scrollController.addListener(() {
       if (!_scrollListenerEnabled) return;
-      final scrolledToBottom = _scrollController.offset >= _scrollController.position.maxScrollExtent;
+      final scrolledToBottom =
+          _scrollController.offset >=
+          _scrollController.position.maxScrollExtent;
       setState(() {
         _followBottom = scrolledToBottom;
       });
@@ -136,150 +143,132 @@ class _LogConsoleState extends State<LogConsole> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.pop(),
+  Widget build(BuildContext context) => CalendarPage(
+    child: Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.pop(),
+        ),
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Registro')),
+        actions: [
+          IconButton(
+            tooltip: 'Limpiar registro',
+            icon: const Icon(Icons.clear),
+            onPressed: () {
+              _outputEventBuffer.clear();
+              didChangeDependencies();
+            },
           ),
-          title: const Text("Log Console"),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.clear),
-              onPressed: () {
-                _outputEventBuffer.clear();
-                didChangeDependencies();
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () {
-                setState(() {
-                  _logFontSize++;
-                });
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.remove),
-              onPressed: () {
-                setState(() {
-                  _logFontSize--;
-                });
-              },
-            )
+          IconButton(
+            tooltip: 'Aumentar texto',
+            icon: const Icon(Icons.add),
+            onPressed: () {
+              setState(() {
+                if (_logFontSize < 32) _logFontSize++;
+              });
+            },
+          ),
+          IconButton(
+            tooltip: 'Reducir texto',
+            icon: const Icon(Icons.remove),
+            onPressed: () {
+              setState(() {
+                if (_logFontSize > 10) _logFontSize--;
+              });
+            },
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _buildLogContent()),
+            _buildBottomBar(),
           ],
         ),
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _buildLogContent(),
-              ),
-              _buildBottomBar(),
-            ],
-          ),
-        ),
-        floatingActionButton: AnimatedOpacity(
-          opacity: _followBottom ? 0 : 1,
-          duration: const Duration(milliseconds: 150),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 60),
-            child: FloatingActionButton(
-              mini: true,
-              clipBehavior: Clip.antiAlias,
-              onPressed: _scrollToBottom,
-              child: Icon(
-                Icons.arrow_downward,
-                color: widget.dark ? Colors.white : Colors.lightBlue[900],
-              ),
+      ),
+      floatingActionButton: AnimatedOpacity(
+        opacity: _followBottom ? 0 : 1,
+        duration: const Duration(milliseconds: 150),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 60),
+          child: FloatingActionButton(
+            mini: true,
+            clipBehavior: Clip.antiAlias,
+            onPressed: _scrollToBottom,
+            child: Icon(
+              Icons.arrow_downward,
+              color: widget.dark ? Colors.white : Colors.lightBlue[900],
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _buildLogContent() => Container(
-        color: Colors.grey[150],
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: 1600,
-            child: ListView.builder(
-              shrinkWrap: true,
-              controller: _scrollController,
-              itemBuilder: (context, index) {
-                final logEntry = _filteredBuffer[index];
-                return Text.rich(
-                  logEntry.span,
-                  key: Key(logEntry.id.toString()),
-                  style: TextStyle(fontSize: _logFontSize),
-                );
-              },
-              itemCount: _filteredBuffer.length,
+    color: Colors.grey[150],
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: 1600,
+        child: ListView.builder(
+          shrinkWrap: true,
+          controller: _scrollController,
+          itemBuilder: (context, index) {
+            final logEntry = _filteredBuffer[index];
+            return Text.rich(
+              logEntry.span,
+              key: Key(logEntry.id.toString()),
+              style: TextStyle(fontSize: _logFontSize),
+            );
+          },
+          itemCount: _filteredBuffer.length,
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildBottomBar() => LogBar(
+    dark: widget.dark,
+    child: Row(
+      mainAxisSize: MainAxisSize.max,
+      children: [
+        Expanded(
+          child: TextField(
+            style: const TextStyle(fontSize: 20),
+            controller: _filterController,
+            onChanged: (s) => _refreshFilter(),
+            decoration: const InputDecoration(
+              labelText: "Filter log output",
+              border: OutlineInputBorder(),
             ),
           ),
         ),
-      );
-
-  Widget _buildBottomBar() => LogBar(
-        dark: widget.dark,
-        child: Row(
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            Expanded(
-              child: TextField(
-                style: const TextStyle(fontSize: 20),
-                controller: _filterController,
-                onChanged: (s) => _refreshFilter(),
-                decoration: const InputDecoration(
-                  labelText: "Filter log output",
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 20),
-            DropdownButton(
-              value: _filterLevel,
-              items: const [
-                DropdownMenuItem(
-                  value: Level.trace,
-                  child: Text("Trace"),
-                ),
-                DropdownMenuItem(
-                  value: Level.debug,
-                  child: Text("Debug"),
-                ),
-                DropdownMenuItem(
-                  value: Level.info,
-                  child: Text("Info"),
-                ),
-                DropdownMenuItem(
-                  value: Level.warning,
-                  child: Text("Warning"),
-                ),
-                DropdownMenuItem(
-                  value: Level.error,
-                  child: Text("Error"),
-                ),
-                DropdownMenuItem(
-                  value: Level.fatal,
-                  child: Text("Fatal"),
-                ),
-                DropdownMenuItem(
-                  value: Level.off,
-                  child: Text("Off"),
-                )
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  _filterLevel = value;
-                  _refreshFilter();
-                }
-              },
-            )
+        const SizedBox(width: 20),
+        DropdownButton(
+          value: _filterLevel,
+          items: const [
+            DropdownMenuItem(value: Level.trace, child: Text("Trace")),
+            DropdownMenuItem(value: Level.debug, child: Text("Debug")),
+            DropdownMenuItem(value: Level.info, child: Text("Info")),
+            DropdownMenuItem(value: Level.warning, child: Text("Warning")),
+            DropdownMenuItem(value: Level.error, child: Text("Error")),
+            DropdownMenuItem(value: Level.fatal, child: Text("Fatal")),
+            DropdownMenuItem(value: Level.off, child: Text("Off")),
           ],
+          onChanged: (value) {
+            if (value != null) {
+              _filterLevel = value;
+              _refreshFilter();
+            }
+          },
         ),
-      );
+      ],
+    ),
+  );
 
   void _scrollToBottom() async {
     _scrollListenerEnabled = false;
@@ -320,32 +309,24 @@ class LogBar extends StatelessWidget {
   final bool dark;
   final Widget child;
 
-  const LogBar({
-    super.key,
-    required this.dark,
-    required this.child,
-  });
+  const LogBar({super.key, required this.dark, required this.child});
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 60,
-        child: Container(
-          decoration: BoxDecoration(
-            boxShadow: [
-              if (!dark)
-                BoxShadow(
-                  color: Colors.grey[400]!,
-                  blurRadius: 3,
-                ),
-            ],
-          ),
-          child: Material(
-            color: dark ? Colors.blueGrey[900] : Colors.white,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(15, 8, 15, 8),
-              child: child,
-            ),
-          ),
+    height: 60,
+    child: Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          if (!dark) BoxShadow(color: Colors.grey[400]!, blurRadius: 3),
+        ],
+      ),
+      child: Material(
+        color: dark ? Colors.blueGrey[900] : Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 8, 15, 8),
+          child: child,
         ),
-      );
+      ),
+    ),
+  );
 }

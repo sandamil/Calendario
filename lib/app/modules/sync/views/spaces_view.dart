@@ -1,5 +1,5 @@
-import '../../../../config/theme/calendar_surfaces.dart';
-import '../../../components/calendar_cards.dart';
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import 'space_surfaces.dart';
 
 import 'dart:convert';
@@ -40,19 +40,21 @@ Future<T?> dialog<T>(
   String action = 'Guardar',
 }) => showDialog<T>(
   context: context,
-  builder: (ctx) => AlertDialog(
-    title: Text(title),
-    content: SingleChildScrollView(child: body),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(ctx),
-        child: const Text('Cancelar'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(ctx, value),
-        child: Text(action),
-      ),
-    ],
+  builder: (ctx) => CalendarPage(
+    child: AlertDialog(
+      title: Text(title),
+      content: SingleChildScrollView(child: body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, value),
+          child: Text(action),
+        ),
+      ],
+    ),
   ),
 );
 void message(BuildContext context, String text) {
@@ -1032,96 +1034,114 @@ class _EventFormState extends State<EventForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        edit
-            ? 'Editar evento'
-            : spaceAllows(c, 4)
-            ? 'Evento'
-            : 'Solo lectura',
-      ),
-    ),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          ListTile(
-            leading: Icon(Icons.circle, color: e.displayColor),
-            title: Text(c['name']),
-            subtitle: Text(
-              note
-                  ? 'Nota'
-                  : e.binding == null
-                  ? 'Turno'
-                  : 'Turno · Puedes personalizar el color en «Tipos de turno» en este dispositivo.',
+  Widget build(BuildContext context) => CalendarPage(
+    child: Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Cerrar',
+          icon: const Icon(Icons.close),
+          onPressed: saving ? null : () => Navigator.maybePop(context),
+        ),
+        actions: [
+          if (edit)
+            IconButton(
+              tooltip: 'Guardar',
+              icon: const Icon(Icons.check_circle_rounded),
+              onPressed: saving ? null : () => save(),
             ),
-          ),
-          TextFormField(
-            readOnly: !edit,
-            initialValue: title,
-            decoration: const InputDecoration(labelText: 'Título'),
-            onChanged: (v) => title = v,
-          ),
-          ListTile(
-            title: Text(civil(day)),
-            leading: const Icon(Icons.date_range),
-            onTap: !edit
-                ? null
-                : () async {
-                    final d = await showDatePicker(
-                      context: context,
-                      initialDate: day,
-                      firstDate: DateTime(1900),
-                      lastDate: DateTime(2200),
-                    );
-                    if (d != null && mounted) setState(() => day = d);
-                  },
-          ),
-          Wrap(
-            children: [
-              TextButton(
-                onPressed: edit ? () => clock(true) : null,
-                child: Text('Inicio $start'),
-              ),
-              TextButton(
-                onPressed: edit ? () => clock(false) : null,
-                child: Text(
-                  'Fin $end${end.compareTo(start) < 0 ? " (+1 día)" : ""}',
+        ],
+        title: Text(
+          edit
+              ? 'Editar evento'
+              : spaceAllows(c, 4)
+              ? 'Evento'
+              : 'Solo lectura',
+        ),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            CalendarCard(
+              child: ListTile(
+                leading: CalendarMark(
+                  Icons.calendar_month_outlined,
+                  color: e.displayColor,
+                ),
+                title: Text(c['name']),
+                subtitle: Text(
+                  note
+                      ? 'Nota'
+                      : e.binding == null
+                      ? 'Turno'
+                      : 'Turno · Puedes personalizar el color en «Tipos de turno» en este dispositivo.',
                 ),
               ),
-            ],
-          ),
-          TextFormField(
-            readOnly: !edit,
-            initialValue: detail,
-            minLines: 3,
-            maxLines: null,
-            decoration: const InputDecoration(labelText: 'Descripción'),
-            onChanged: (v) => detail = v,
-          ),
-          if (note)
+            ),
+            const SizedBox(height: 10),
             TextFormField(
               readOnly: !edit,
-              initialValue: site,
-              decoration: const InputDecoration(labelText: 'Ubicación'),
-              onChanged: (v) => site = v,
+              initialValue: title,
+              decoration: const InputDecoration(labelText: 'Título'),
+              onChanged: (v) => title = v,
             ),
-          const SizedBox(height: 18),
-          if (edit) ...[
-            Text('Visible para quienes tienen acceso a ${c['name']}.'),
-            FilledButton(
-              onPressed: saving ? null : () => save(),
-              child: const Text('Guardar'),
+            ListTile(
+              title: Text(civil(day)),
+              leading: const CalendarMark(Icons.date_range),
+              onTap: !edit
+                  ? null
+                  : () async {
+                      final d = await showDatePicker(
+                        context: context,
+                        initialDate: day,
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime(2200),
+                      );
+                      if (d != null && mounted) setState(() => day = d);
+                    },
             ),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: edit ? () => clock(true) : null,
+                  child: Text('Inicio $start'),
+                ),
+                TextButton(
+                  onPressed: edit ? () => clock(false) : null,
+                  child: Text(
+                    'Fin $end${end.compareTo(start) < 0 ? " (+1 día)" : ""}',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              readOnly: !edit,
+              initialValue: detail,
+              minLines: 3,
+              maxLines: null,
+              decoration: const InputDecoration(labelText: 'Descripción'),
+              onChanged: (v) => detail = v,
+            ),
+            if (note)
+              TextFormField(
+                readOnly: !edit,
+                initialValue: site,
+                decoration: const InputDecoration(labelText: 'Ubicación'),
+                onChanged: (v) => site = v,
+              ),
+            const SizedBox(height: 18),
+            if (edit) ...[
+              Text('Visible para quienes tienen acceso a ${c['name']}.'),
+            ],
+            if (spaceAllows(c, 4)) ...[
+              TextButton(
+                onPressed: saving ? null : () => save(remove: true),
+                child: const Text('Eliminar'),
+              ),
+            ],
           ],
-          if (spaceAllows(c, 4)) ...[
-            TextButton(
-              onPressed: saving ? null : () => save(remove: true),
-              child: const Text('Eliminar'),
-            ),
-          ],
-        ],
+        ),
       ),
     ),
   );

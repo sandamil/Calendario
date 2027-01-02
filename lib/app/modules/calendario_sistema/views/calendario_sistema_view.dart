@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import 'dart:async';
 
 import 'package:calendario2/app/data/local/task_database.dart';
@@ -404,77 +406,97 @@ class _CalendarioSistemaViewState extends State<CalendarioSistemaView> {
   @override
   Widget build(BuildContext context) {
     final granted = _hasPermission ?? false;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Calendario del sistema'),
-        foregroundColor: primaryColor,
-        actions: [
-          IconButton(
-            tooltip: 'Cómo importar otros calendarios',
-            icon: const Icon(Icons.help_outline_rounded),
-            onPressed: _showHelp,
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Calendario del sistema'),
           ),
-        ],
-      ),
-      body: ListView(
-        padding: EdgeInsets.all(16.w),
-        children: [
-          const Text(
-            'Tu cuenta de Google y las demás apps ya publican sus eventos en '
-            'el calendario del teléfono. Desde aquí puedes importar esos '
-            'eventos como notas de la app, y exportar tus notas próximas '
-            'a ese calendario, sin iniciar sesión con Google dentro de la app.',
-          ),
-          SizedBox(height: 16.h),
-          if (!_supported)
+          foregroundColor: primaryColor,
+          actions: [
+            IconButton(
+              tooltip: 'Cómo importar otros calendarios',
+              icon: const Icon(Icons.help_outline_rounded),
+              onPressed: _showHelp,
+            ),
+          ],
+        ),
+        body: ListView(
+          padding: EdgeInsets.all(16.w),
+          children: [
             const Text(
-              'Disponible en Android. En otros sistemas todavía no está '
-              'integrado el calendario del sistema.',
-            )
-          else ...[
-            Text(granted ? 'Permiso concedido' : 'Sin permiso de calendario'),
-            SizedBox(height: 8.h),
-            FilledButton.icon(
-              onPressed: _busy ? null : _requestPermission,
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: const Text('Dar permiso de calendario'),
+              'Tu cuenta de Google y las demás apps ya publican sus eventos en '
+              'el calendario del teléfono. Desde aquí puedes importar esos '
+              'eventos como notas de la app, y exportar tus notas próximas '
+              'a ese calendario, sin iniciar sesión con Google dentro de la app.',
             ),
-            SizedBox(height: 12.h),
-            FilledButton.icon(
-              onPressed: (_busy || !granted) ? null : _importFromSystem,
-              icon: const Icon(Icons.download_outlined),
-              label: const Text('Importar eventos del sistema como notas'),
-            ),
-            SizedBox(height: 12.h),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Importar automáticamente'),
-              subtitle: const Text(
-                'Convierte en notas los eventos nuevos del calendario del '
-                'sistema cada vez que abres la app.',
-              ),
-              value: _autoImport,
-              onChanged: (_busy || !granted) ? null : _onAutoImportChanged,
-            ),
-            SizedBox(height: 12.h),
-            FilledButton.icon(
-              onPressed: (_busy || !granted) ? null : _exportToSystem,
-              icon: const Icon(Icons.upload_outlined),
-              label: const Text('Exportar mis notas próximas (90 días)'),
-            ),
-          ],
-          if (_busy) ...[
             SizedBox(height: 16.h),
-            const Center(child: CircularProgressIndicator()),
+            if (!_supported)
+              const Text(
+                'Disponible en Android. En otros sistemas todavía no está '
+                'integrado el calendario del sistema.',
+              )
+            else ...[
+              CalendarCard(
+                child: ListTile(
+                  leading: CalendarMark(
+                    granted ? Icons.verified_user_outlined : Icons.lock_outline,
+                  ),
+                  title: Text(
+                    granted ? 'Permiso concedido' : 'Sin permiso de calendario',
+                  ),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              if (!granted)
+                FilledButton.icon(
+                  onPressed: _busy ? null : _requestPermission,
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: const Text('Dar permiso de calendario'),
+                ),
+              SizedBox(height: 12.h),
+              FilledButton.icon(
+                onPressed: (_busy || !granted) ? null : _importFromSystem,
+                icon: const Icon(Icons.download_outlined),
+                label: const Text('Importar eventos del sistema como notas'),
+              ),
+              SizedBox(height: 12.h),
+              CalendarCard(
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Importar automáticamente'),
+                  subtitle: const Text(
+                    'Convierte en notas los eventos nuevos del calendario del '
+                    'sistema cada vez que abres la app.',
+                  ),
+                  value: _autoImport,
+                  onChanged: (_busy || !granted) ? null : _onAutoImportChanged,
+                ),
+              ),
+              SizedBox(height: 12.h),
+              FilledButton.icon(
+                onPressed: (_busy || !granted) ? null : _exportToSystem,
+                icon: const Icon(Icons.upload_outlined),
+                label: const Text('Exportar mis notas próximas (90 días)'),
+              ),
+            ],
+            if (_busy) ...[
+              SizedBox(height: 16.h),
+              const Center(child: CircularProgressIndicator()),
+            ],
+            if (_message != null) ...[
+              SizedBox(height: 16.h),
+              Semantics(liveRegion: true, child: Text(_message!)),
+            ],
+            SizedBox(height: 16.h),
+            const Text(
+              'La importación evita duplicados por título y día; la '
+              'exportación, por título e instante exacto. Las notas ya '
+              'completadas no se exportan.',
+            ),
           ],
-          if (_message != null) ...[SizedBox(height: 16.h), Text(_message!)],
-          SizedBox(height: 16.h),
-          const Text(
-            'La importación evita duplicados por título y día; la '
-            'exportación, por título e instante exacto. Las notas ya '
-            'completadas no se exportan.',
-          ),
-        ],
+        ),
       ),
     );
   }

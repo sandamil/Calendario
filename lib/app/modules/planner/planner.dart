@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:crypto/crypto.dart';
 
 import '../notas/services/android_calendar.dart';
@@ -484,6 +485,43 @@ class _Planner extends ConsumerState<Planner> {
     ...records,
     {'id': eventKey(), 'created': DateTime.now().toIso8601String(), ...data},
   ]);
+  Future<void> _sections() async {
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        maxWidth: 620,
+        maxHeight: MediaQuery.sizeOf(context).height * .83,
+      ),
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            for (final group in const {
+              'Agenda': [0, 1, 3, 8],
+              'Trabajo': [4, 5, 6],
+              'Calendarios y datos': [7, 2, 9],
+            }.entries) ...[
+              heading(group.key),
+              for (final i in group.value)
+                ListTile(
+                  leading: CalendarMark(symbols[i]),
+                  title: Text(sections[i]),
+                  selected: i == section,
+                  trailing: i == section ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.pop(ctx, i),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (mounted && choice != null) go(choice);
+  }
+
   void go(int index) {
     setState(() {
       section = index;
@@ -517,9 +555,9 @@ class _Planner extends ConsumerState<Planner> {
           ?.copyWith(fontWeight: FontWeight.bold),
     ),
   );
-  Widget tile(Entry e) => Card(
+  Widget tile(Entry e) => CalendarCard(
     child: ListTile(
-      leading: Icon(
+      leading: CalendarMark(
         e.shift
             ? Icons.schedule
             : e.holiday
@@ -757,17 +795,31 @@ class _Planner extends ConsumerState<Planner> {
       padding: const EdgeInsets.all(14),
       children: [
         if (working || loading) const LinearProgressIndicator(),
-        if (!wide)
-          DropdownButton<int>(
-            value: section,
-            isExpanded: true,
-            itemHeight: null,
-            items: [
-              for (var i = 0; i < sections.length; i++)
-                DropdownMenuItem(value: i, child: Text(sections[i])),
-            ],
-            onChanged: (v) => go(v!),
+        if (!wide) ...[
+          CalendarCard(
+            child: ListTile(
+              leading: CalendarMark(symbols[section]),
+              title: Text(sections[section]),
+              subtitle: const Text('Ver todas las secciones'),
+              trailing: const Icon(Icons.unfold_more),
+              onTap: _sections,
+            ),
           ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final i in [0, 1, 3])
+                ChoiceChip(
+                  showCheckmark: false,
+                  avatar: Icon(symbols[i], size: 17),
+                  label: Text(sections[i]),
+                  selected: section == i,
+                  onSelected: (_) => go(i),
+                ),
+            ],
+          ),
+        ],
         if ([1, 4, 5, 7, 8].contains(section))
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -807,49 +859,57 @@ class _Planner extends ConsumerState<Planner> {
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Planificador'),
-            leading: IconButton(
-              tooltip: 'Calendario',
-              onPressed: () => context.go('/home'),
-              icon: const Icon(Icons.calendar_month),
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'Actualizar',
-                onPressed: () => load(),
-                icon: const Icon(Icons.refresh),
+        child: CalendarPage(
+          child: Scaffold(
+            appBar: AppBar(
+              title: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Planificador'),
               ),
-              IconButton(
-                tooltip: 'Menú',
-                onPressed: () => context.push('/menu'),
-                icon: const Icon(Icons.menu),
+              leading: IconButton(
+                tooltip: 'Calendario',
+                onPressed: () => context.go('/home'),
+                icon: const Icon(Icons.calendar_month),
               ),
-            ],
-          ),
-          body: SafeArea(
-            child: Row(
-              children: [
-                if (wide)
-                  SizedBox(
-                    width: 246,
-                    child: ListView(
-                      children: [
-                        for (var i = 0; i < sections.length; i++)
-                          ListTile(
-                            selected: section == i,
-                            leading: Icon(symbols[i]),
-                            title: Text(sections[i]),
-                            onTap: () => go(i),
-                          ),
-                      ],
-                    ),
-                  ),
-                Expanded(
-                  child: RefreshIndicator(onRefresh: load, child: list),
+              actions: [
+                IconButton(
+                  tooltip: 'Actualizar',
+                  onPressed: () => load(),
+                  icon: const Icon(Icons.refresh),
+                ),
+                IconButton(
+                  tooltip: 'Menú',
+                  onPressed: () => context.push('/menu'),
+                  icon: const Icon(Icons.menu),
                 ),
               ],
+            ),
+            body: SafeArea(
+              child: Row(
+                children: [
+                  if (wide)
+                    SizedBox(
+                      width: 246,
+                      child: ListView(
+                        children: [
+                          for (var i = 0; i < sections.length; i++)
+                            ListTile(
+                              selected: section == i,
+                              leading: CalendarMark(symbols[i]),
+                              title: Text(sections[i]),
+                              onTap: () => go(i),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: CalendarEntrance(
+                      key: ValueKey(section),
+                      child: RefreshIndicator(onRefresh: load, child: list),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

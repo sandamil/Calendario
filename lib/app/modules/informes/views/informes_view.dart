@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:calendario2/app/data/platform_files.dart';
 
 import 'dart:convert';
@@ -19,161 +20,7 @@ class InformesView extends StatelessWidget {
   const InformesView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = theme.colorScheme.onSurface;
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Volver al menú',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go('/menu'),
-        ),
-        title: const Text('Informes'),
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
-        children: [
-          Text(
-            'Informes',
-            style: TextStyle(
-              fontSize: 24.sp,
-              fontWeight: FontWeight.w800,
-              color: text,
-            ),
-          ),
-          SizedBox(height: 5.h),
-          Text(
-            'Consulta y analiza la información de tu calendario.',
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: text.withValues(alpha: .62),
-            ),
-          ),
-          SizedBox(height: 20.h),
-          _ReportOption(
-            icon: Icons.work_history_rounded,
-            title: 'Resumen de turnos',
-            subtitle: 'Días, horas y distribución de tus turnos por periodo.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ResumenTurnosView()),
-            ),
-          ),
-          SizedBox(height: 12.h),
-          _ReportOption(
-            icon: Icons.picture_as_pdf_rounded,
-            title: 'Exportar informe',
-            subtitle: 'Comparte el resumen y los turnos en PDF o CSV.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ResumenTurnosView()),
-            ),
-          ),
-          SizedBox(height: 12.h),
-          _ReportOption(
-            icon: Icons.bar_chart_rounded,
-            title: 'Estadísticas',
-            subtitle:
-                'Más estadísticas y análisis del calendario próximamente.',
-            enabled: false,
-            onTap: () {},
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReportOption extends StatelessWidget {
-  const _ReportOption({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = theme.colorScheme.onSurface;
-    final opacity = enabled ? 1.0 : .48;
-    return Opacity(
-      opacity: opacity,
-      child: Material(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20.r),
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(20.r),
-          child: Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.shadowColor.withValues(alpha: .04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 48.w,
-                  height: 48.w,
-                  decoration: BoxDecoration(
-                    color: primaryColor.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(15.r),
-                  ),
-                  child: Icon(icon, color: primaryColor, size: 25.sp),
-                ),
-                SizedBox(width: 13.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w800,
-                          color: text,
-                        ),
-                      ),
-                      SizedBox(height: 4.h),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          height: 1.3,
-                          color: text.withValues(alpha: .62),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: text.withValues(alpha: .45),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const ResumenTurnosView();
 }
 
 class ResumenTurnosView extends StatefulWidget {
@@ -312,12 +159,12 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.picture_as_pdf_rounded),
+              leading: const CalendarMark(Icons.picture_as_pdf_rounded),
               title: const Text('Compartir PDF'),
               onTap: () => Navigator.pop(sheetContext, 'pdf'),
             ),
             ListTile(
-              leading: const Icon(Icons.table_chart_rounded),
+              leading: const CalendarMark(Icons.table_chart_rounded),
               title: const Text('Compartir CSV (Excel)'),
               onTap: () => Navigator.pop(sheetContext, 'csv'),
             ),
@@ -508,221 +355,261 @@ class _ResumenTurnosViewState extends State<ResumenTurnosView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.colorScheme.onSurface;
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Volver a Informes',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => Navigator.of(context).maybePop(),
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Volver',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/menu');
+              }
+            },
+          ),
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Informes'),
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Configurar estimación salarial',
+              onPressed: _editSalarySettings,
+              icon: const Icon(Icons.euro_rounded),
+            ),
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: _reload,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
         ),
-        title: const Text('Resumen de turnos'),
-        actions: [
-          IconButton(
-            tooltip: 'Configurar estimación salarial',
-            onPressed: _editSalarySettings,
-            icon: const Icon(Icons.euro_rounded),
-          ),
-          IconButton(
-            tooltip: 'Actualizar',
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: FutureBuilder<List<CuadranteDay>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: EdgeInsets.all(24.w),
-                child: Text(
-                  'No se ha podido cargar el informe.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15.sp, color: text),
-                ),
-              ),
-            );
-          }
-          final all = snapshot.data ?? const <CuadranteDay>[];
-          final rows = all.where(_matchesPeriod).toList()
-            ..sort(
-              (a, b) => (a.dateTime ?? DateTime(1900)).compareTo(
-                b.dateTime ?? DateTime(1900),
-              ),
-            );
-          final analytics = ShiftAnalytics.calculate(rows);
-          final shiftCounts = analytics.distribution;
-          final estimatedGross = _salarySettings.estimate(analytics);
-          return RefreshIndicator(
-            onRefresh: () async => _reload(),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 28.h),
-              children: [
-                Text(
-                  'Resumen de turnos',
-                  style: TextStyle(
-                    fontSize: 23.sp,
-                    fontWeight: FontWeight.w800,
-                    color: text,
+        body: FutureBuilder<List<CuadranteDay>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24.w),
+                  child: Text(
+                    'No se ha podido cargar el informe.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15.sp, color: text),
                   ),
                 ),
-                SizedBox(height: 5.h),
-                Text(
-                  'Consulta rápidamente cuántos días y horas tienes asignados.',
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: text.withValues(alpha: .62),
+              );
+            }
+            final all = snapshot.data ?? const <CuadranteDay>[];
+            final rows = all.where(_matchesPeriod).toList()
+              ..sort(
+                (a, b) => (a.dateTime ?? DateTime(1900)).compareTo(
+                  b.dateTime ?? DateTime(1900),
+                ),
+              );
+            final analytics = ShiftAnalytics.calculate(rows);
+            final shiftCounts = analytics.distribution;
+            final tones = <String, Color>{};
+            for (final row in rows) {
+              final hex = row.color?.replaceFirst('#', '').trim() ?? '';
+              if (hex.length != 6 && hex.length != 8) continue;
+              final rgb = int.tryParse(hex, radix: 16);
+              if (rgb != null) {
+                tones.putIfAbsent(
+                  ShiftAnalytics.labelFor(row),
+                  () => Color(rgb | 0xff000000),
+                );
+              }
+            }
+            final estimatedGross = _salarySettings.estimate(analytics);
+            return RefreshIndicator(
+              onRefresh: () async => _reload(),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 28.h),
+                children: [
+                  _PeriodSelector(
+                    period: _period,
+                    year: _year,
+                    month: _month,
+                    label: _periodLabel(),
+                    onPeriodChanged: (value) => setState(() => _period = value),
+                    onYearChanged: (value) => setState(() => _year = value),
+                    onMonthChanged: (value) => setState(() => _month = value),
+                    onRangeTap: _selectRange,
                   ),
-                ),
-                SizedBox(height: 16.h),
-                _PeriodSelector(
-                  period: _period,
-                  year: _year,
-                  month: _month,
-                  label: _periodLabel(),
-                  onPeriodChanged: (value) => setState(() => _period = value),
-                  onYearChanged: (value) => setState(() => _year = value),
-                  onMonthChanged: (value) => setState(() => _month = value),
-                  onRangeTap: _selectRange,
-                ),
-                SizedBox(height: 14.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryCard(
-                        icon: Icons.event_available_rounded,
-                        value: '${rows.length}',
-                        label: 'Días',
-                        text: text,
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: _SummaryCard(
-                        icon: Icons.schedule_rounded,
-                        value: _formatHours(analytics.totalHours),
-                        label: 'Horas',
-                        text: text,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 10.h),
-                _SummaryCard(
-                  icon: Icons.work_history_rounded,
-                  value: '${analytics.workedShifts}',
-                  label: 'Turnos trabajados',
-                  text: text,
-                  wide: true,
-                ),
-                SizedBox(height: 10.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryCard(
-                        icon: Icons.nightlight_round,
-                        value: _formatHours(analytics.nightHours),
-                        label: 'Horas nocturnas',
-                        text: text,
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: _SummaryCard(
-                        icon: Icons.weekend_rounded,
-                        value: _formatHours(analytics.weekendHours),
-                        label: 'Horas fin de semana',
-                        text: text,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 10.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryCard(
-                        icon: Icons.beach_access_rounded,
-                        value: '${analytics.freeDays}',
-                        label: 'Días libres',
-                        text: text,
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: _SummaryCard(
-                        icon: Icons.euro_rounded,
-                        value: '${estimatedGross.toStringAsFixed(2)} €',
-                        label: 'Bruto estimado',
-                        text: text,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 14.h),
-                OutlinedButton.icon(
-                  onPressed: () => _exportReport(rows, analytics),
-                  icon: const Icon(Icons.ios_share_rounded),
-                  label: const Text('Exportar informe PDF o CSV'),
-                ),
-                SizedBox(height: 22.h),
-                Text(
-                  'Distribución',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w800,
-                    color: text,
+                  SizedBox(height: 14.h),
+                  FilledButton.icon(
+                    onPressed: () => _exportReport(rows, analytics),
+                    icon: const Icon(Icons.ios_share_rounded),
+                    label: const Text('Exportar informe PDF o CSV'),
                   ),
-                ),
-                SizedBox(height: 9.h),
-                if (shiftCounts.isEmpty)
-                  _EmptyCard(text: text)
-                else
-                  ...shiftCounts.entries.map(
-                    (entry) => _DistributionRow(
-                      name: entry.key,
-                      count: entry.value,
-                      total: analytics.workedShifts,
-                      text: text,
-                    ),
-                  ),
-                SizedBox(height: 22.h),
-                Container(
-                  padding: EdgeInsets.all(14.w),
-                  decoration: BoxDecoration(
-                    color: primaryColor.withValues(alpha: .08),
-                    borderRadius: BorderRadius.circular(18.r),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  SizedBox(height: 22.h),
+                  if (_period == _ReportPeriod.month)
+                    _comparison(all, analytics.totalHours),
+                  Row(
                     children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        color: primaryColor,
-                        size: 21.sp,
+                      Expanded(
+                        child: _SummaryCard(
+                          icon: Icons.event_available_rounded,
+                          value: '${rows.length}',
+                          label: 'Días',
+                          text: text,
+                        ),
                       ),
                       SizedBox(width: 10.w),
                       Expanded(
-                        child: Text(
-                          'Estimación bruta orientativa: tarifa base más los pluses configurados. No sustituye una nómina ni incluye retenciones, convenio u otros complementos. Los registros con horarios no válidos se excluyen (${analytics.invalidShifts}).',
-                          style: TextStyle(
-                            fontSize: 12.5.sp,
-                            height: 1.35,
-                            color: text.withValues(alpha: .72),
-                          ),
+                        child: _SummaryCard(
+                          icon: Icons.schedule_rounded,
+                          value: _formatHours(analytics.totalHours),
+                          label: 'Horas',
+                          text: text,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                  SizedBox(height: 10.h),
+                  _SummaryCard(
+                    icon: Icons.work_history_rounded,
+                    value: '${analytics.workedShifts}',
+                    label: 'Turnos trabajados',
+                    text: text,
+                    wide: true,
+                  ),
+                  SizedBox(height: 10.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SummaryCard(
+                          icon: Icons.nightlight_round,
+                          value: _formatHours(analytics.nightHours),
+                          label: 'Horas nocturnas',
+                          text: text,
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: _SummaryCard(
+                          icon: Icons.weekend_rounded,
+                          value: _formatHours(analytics.weekendHours),
+                          label: 'Horas fin de semana',
+                          text: text,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SummaryCard(
+                          icon: Icons.beach_access_rounded,
+                          value: '${analytics.freeDays}',
+                          label: 'Días libres',
+                          text: text,
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: _SummaryCard(
+                          icon: Icons.euro_rounded,
+                          value: '${estimatedGross.toStringAsFixed(2)} €',
+                          label: 'Bruto estimado',
+                          text: text,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 14.h),
+                  Text(
+                    'Distribución',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w800,
+                      color: text,
+                    ),
+                  ),
+                  SizedBox(height: 9.h),
+                  if (shiftCounts.isEmpty)
+                    _EmptyCard(text: text)
+                  else
+                    ...shiftCounts.entries.map(
+                      (entry) => _DistributionRow(
+                        name: entry.key,
+                        tone: tones[entry.key],
+                        count: entry.value,
+                        total: analytics.workedShifts,
+                        text: text,
+                      ),
+                    ),
+                  SizedBox(height: 22.h),
+                  Container(
+                    padding: EdgeInsets.all(14.w),
+                    decoration: BoxDecoration(
+                      color: primaryColor.withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(18.r),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: primaryColor,
+                          size: 21.sp,
+                        ),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: Text(
+                            'Estimación bruta orientativa: tarifa base más los pluses configurados. No sustituye una nómina ni incluye retenciones, convenio u otros complementos. Los registros con horarios no válidos se excluyen (${analytics.invalidShifts}).',
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              height: 1.35,
+                              color: text.withValues(alpha: .72),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _comparison(List<CuadranteDay> all, double hours) {
+    final previous = DateTime(_year, _month - 1);
+    final rows = all
+        .where(
+          (item) =>
+              item.dateTime?.month == previous.month &&
+              item.dateTime?.year == previous.year,
+        )
+        .toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final before = ShiftAnalytics.calculate(rows).totalHours;
+    final diff = hours - before;
+    return CalendarCard(
+      child: ListTile(
+        leading: CalendarMark(
+          diff > 0
+              ? Icons.trending_up
+              : diff < 0
+              ? Icons.trending_down
+              : Icons.trending_flat,
+        ),
+        title: Text(
+          '${diff > 0 ? "+" : ""}${_formatHours(diff)} respecto al mes anterior',
+        ),
+        subtitle: Text(
+          '${_monthName(previous.month)} ${previous.year} · ${_formatHours(before)}',
+        ),
       ),
     );
   }
@@ -792,22 +679,11 @@ class _PeriodSelector extends StatelessWidget {
     return Column(
       children: [
         SegmentedButton<_ReportPeriod>(
+          showSelectedIcon: false,
           segments: const [
-            ButtonSegment(
-              value: _ReportPeriod.month,
-              label: Text('Mes'),
-              icon: Icon(Icons.calendar_view_month_rounded),
-            ),
-            ButtonSegment(
-              value: _ReportPeriod.year,
-              label: Text('Año'),
-              icon: Icon(Icons.calendar_today_rounded),
-            ),
-            ButtonSegment(
-              value: _ReportPeriod.range,
-              label: Text('Rango'),
-              icon: Icon(Icons.date_range_rounded),
-            ),
+            ButtonSegment(value: _ReportPeriod.month, label: Text('Mes')),
+            ButtonSegment(value: _ReportPeriod.year, label: Text('Año')),
+            ButtonSegment(value: _ReportPeriod.range, label: Text('Rango')),
           ],
           selected: {period},
           onSelectionChanged: (value) {
@@ -958,65 +834,41 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: EdgeInsets.all(15.w),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
+    return Material(
+      color: CalendarSurfaces.panel(theme.brightness == Brightness.dark),
+      borderRadius: BorderRadius.circular(17),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CalendarMark(icon),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: CalendarSurfaces.title(text, wide ? 24 : 21),
+              ),
+            ),
+            Text(
+              label,
+              style: TextStyle(
+                color: text.withValues(alpha: .75),
+                fontSize: 13,
+              ),
+            ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowColor.withValues(alpha: .04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42.w,
-            height: 42.w,
-            decoration: BoxDecoration(
-              color: primaryColor.withValues(alpha: .12),
-              borderRadius: BorderRadius.circular(13.r),
-            ),
-            child: Icon(icon, color: primaryColor, size: 22.sp),
-          ),
-          SizedBox(width: 11.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 21.sp,
-                    fontWeight: FontWeight.w800,
-                    color: text,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    color: text.withValues(alpha: .58),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
 class _DistributionRow extends StatelessWidget {
+  final Color? tone;
   const _DistributionRow({
+    this.tone,
     required this.name,
     required this.count,
     required this.total,
@@ -1065,7 +917,15 @@ class _DistributionRow extends StatelessWidget {
             SizedBox(height: 8.h),
             ClipRRect(
               borderRadius: BorderRadius.circular(20.r),
-              child: LinearProgressIndicator(value: fraction, minHeight: 7.h),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: fraction),
+                duration: CalendarSurfaces.motion(context),
+                builder: (_, v, _) => LinearProgressIndicator(
+                  value: v,
+                  color: tone,
+                  minHeight: 8,
+                ),
+              ),
             ),
           ],
         ),

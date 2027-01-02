@@ -1,9 +1,9 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
-import '../../../../../../../../widgets/buttons/circle_buttons.dart';
 import '../../../../../../../controllers/orientation_provider.dart';
 
 class FullscreenVideoViewer extends ConsumerStatefulWidget {
@@ -46,20 +46,32 @@ class _FullscreenVideoViewerState extends ConsumerState<FullscreenVideoViewer> {
     final aspect = mediaQuery.orientation == Orientation.landscape
         ? mediaQuery.size.aspectRatio
         : 9 / 18;
-    return SafeArea(
-      // backgroundColor: Colors.black,
-      child: Stack(
-        children: [
-          Center(
-            child: YoutubePlayer(controller: _controller, aspectRatio: aspect),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: EdgeInsets.all(10.h),
-              child: const BackBtn(),
+    return CalendarEntrance(
+      child: SafeArea(
+        child: Stack(
+          children: [
+            Center(
+              child: YoutubePlayer(
+                controller: _controller,
+                aspectRatio: aspect,
+              ),
             ),
-          ),
-        ],
+            SafeArea(
+              child: Padding(
+                padding: EdgeInsets.all(10.h),
+                child: Material(
+                  color: Colors.black54,
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Cerrar',
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

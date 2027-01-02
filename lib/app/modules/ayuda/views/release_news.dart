@@ -1,3 +1,4 @@
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,49 +34,52 @@ abstract final class ReleaseNews {
     try {
       final more = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          scrollable: true,
-          icon: const Icon(Icons.auto_awesome_outlined),
-          title: const Text('Novedades de Calendario'),
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (title, body) in [
-                (
-                  'Mis calendarios',
-                  'Combina Trabajo, Personal y Familia en una agenda. Decide quién puede ver o editar cada calendario.',
-                ),
-                (
-                  'Registro abierto',
-                  'Crea tu cuenta sin códigos ni puntos. Las recompensas siguen siendo opcionales.',
-                ),
-                (
-                  'Copias de seguridad',
-                  'Revisa los cambios antes de restaurar y recupera el estado anterior desde Backup.',
-                ),
-                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+        builder: (ctx) => CalendarPage(
+          child: AlertDialog(
+            scrollable: true,
+            icon: const Icon(Icons.campaign_outlined),
+            title: const Text('Novedades de Calendario'),
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (title, body) in [
                   (
-                    'Avisos y widgets en Android',
-                    'Consulta tus recordatorios y abre fechas y notas desde los widgets. Hemos corregido el fallo que impedía cargarlos.',
+                    'Mis calendarios',
+                    'Combina Trabajo, Personal y Familia en una agenda. Decide quién puede ver o editar cada calendario.',
                   ),
-              ]) ...[
-                Text(title, style: Theme.of(ctx).textTheme.titleSmall),
-                const SizedBox(height: 3),
-                Text(body),
-                const SizedBox(height: 12),
+                  (
+                    'Registro abierto',
+                    'Crea tu cuenta sin códigos ni puntos. Las recompensas siguen siendo opcionales.',
+                  ),
+                  (
+                    'Copias de seguridad',
+                    'Revisa los cambios antes de restaurar y recupera el estado anterior desde Backup.',
+                  ),
+                  if (!kIsWeb &&
+                      defaultTargetPlatform == TargetPlatform.android)
+                    (
+                      'Avisos y widgets en Android',
+                      'Consulta tus recordatorios y abre fechas y notas desde los widgets. Hemos corregido el fallo que impedía cargarlos.',
+                    ),
+                ]) ...[
+                  Text(title, style: Theme.of(ctx).textTheme.titleSmall),
+                  const SizedBox(height: 3),
+                  Text(body),
+                  const SizedBox(height: 12),
+                ],
               ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Ver en la Wiki'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Entendido'),
+              ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ver en la Wiki'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Entendido'),
-            ),
-          ],
         ),
       );
       if (more == true && context.mounted) openWikiEntry(context, 'novedades');

@@ -1,3 +1,5 @@
+import 'package:calendario2/app/components/calendar_page.dart';
+
 import '../../utils/edit_guard.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,9 +41,13 @@ Future<void> openCalendarEntry(
     context: closeDay ? parent.overlay!.context : context,
     isScrollControlled: true,
     enableDrag: false,
+    showDragHandle: false,
+    constraints: const BoxConstraints(maxWidth: 680),
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => CalendarEntrySheet(day: date, note: note),
+    builder: (_) => CalendarPage(
+      child: CalendarEntrySheet(day: date, note: note),
+    ),
   );
 }
 
@@ -268,6 +274,7 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
               isExpanded: true,
               itemHeight: null,
               decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.calendar_month_outlined),
                 labelText: 'Guardar en',
                 border: OutlineInputBorder(),
               ),
@@ -361,7 +368,9 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           top: false,
-          child: Padding(
+          child: AnimatedPadding(
+            duration: CalendarSurfaces.motion(context),
+            curve: Curves.easeOutCubic,
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewInsetsOf(context).bottom,
             ),
@@ -380,7 +389,8 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
                       Expanded(
                         child: Text(
                           widget.note ? 'Nueva nota' : 'Nuevo turno',
-                          style: Theme.of(context).textTheme.titleMedium,
+                          textAlign: TextAlign.center,
+                          style: CalendarSurfaces.title(colors.onSurface, 18),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -416,30 +426,32 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
                     child: SingleChildScrollView(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _destinationField(context, spaces, state),
-                          if (widget.note)
-                            CalendarAddNoteSheet(
-                              selectedDate: widget.day,
-                              online: online,
-                            )
-                          else
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
+                      child: CalendarEntrance(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _destinationField(context, spaces, state),
+                            if (widget.note)
+                              CalendarAddNoteSheet(
+                                selectedDate: widget.day,
+                                online: online,
+                              )
+                            else
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                ),
+                                child: AddTurnostoCalendar(
+                                  selected: shift,
+                                  onSelected: (t) => setState(() {
+                                    shift = t;
+                                    error = null;
+                                  }),
+                                ),
                               ),
-                              child: AddTurnostoCalendar(
-                                selected: shift,
-                                onSelected: (t) => setState(() {
-                                  shift = t;
-                                  error = null;
-                                }),
-                              ),
-                            ),
-                          const AdBannerSlot(),
-                        ],
+                            const AdBannerSlot(),
+                          ],
+                        ),
                       ),
                     ),
                   ),

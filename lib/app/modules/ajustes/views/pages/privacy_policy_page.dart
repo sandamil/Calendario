@@ -1,4 +1,4 @@
-import 'package:calendario2/config/theme/my_fonts.dart';
+import 'package:calendario2/app/components/calendar_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Texto de la política de privacidad mostrada dentro de la app.
@@ -64,21 +64,35 @@ Esta política podrá actualizarse si cambian las funciones, proveedores o requi
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        iconTheme: Theme.of(context).iconTheme,
-        title: Text(
-          'Política de privacidad',
-          style: CustomTextStyle.appBarTitle(context: context),
+    return CalendarPage(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Política de privacidad'),
+          ),
         ),
-      ),
-      body: Scrollbar(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: SelectableText(
-            privacyPolicyText,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(height: 1.5),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Scrollbar(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(14),
+                  child: CalendarCard(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: SelectableText(
+                        privacyPolicyText,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(height: 1.55),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
