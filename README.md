@@ -145,4 +145,4 @@ La [guía de mejoras de agenda](docs/agenda-15.md) recoge los controles de edici
 
 ### Reconocer cuadrantes
 
-Abre el escáner de **Cuadrantes** para leer una foto o documento, elegir una fila y revisar la rotación antes de importarla. Consulta la [guía del lector](docs/lector-cuadrantes.md) y prueba el [PDF de ejemplo](docs/cuadrante-ejemplo.pdf).
+Abre el escáner de **Cuadrantes** para leer una foto o documento, elegir una fila y revisar la rotación antes de importarla. Si falta o sobra una celda, toca la primera fecha afectada para ajustar el resto de la fila. Consulta la [guía del lector](docs/lector-cuadrantes.md) y prueba el [PDF de ejemplo](docs/cuadrante-ejemplo.pdf).

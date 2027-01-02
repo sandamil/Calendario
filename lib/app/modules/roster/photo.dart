@@ -32,8 +32,19 @@ Uint8List rectifyPhoto((Uint8List, List<Offset>, int, bool) input) {
     points[i].dx * (image.width - 1),
     points[i].dy * (image.height - 1),
   );
+  double edge(int a, int b) {
+    final delta = points[a] - points[b];
+    return Offset(delta.dx * image.width, delta.dy * image.height).distance;
+  }
+
+  final width = math.max(edge(0, 1), edge(2, 3)).round();
+  final height = math.max(edge(1, 2), edge(3, 0)).round();
+  if (width < 16 || height < 16) {
+    throw const FormatException('Amplía la selección de la tabla.');
+  }
   final result = img.copyRectify(
     image,
+    toImage: img.Image(width: width, height: height),
     topLeft: point(0),
     topRight: point(1),
     bottomRight: point(2),

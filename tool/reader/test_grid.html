@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Prueba local del lector de cuadrantes</title>
+<script src="reader.js"></script>
+<canvas width="1850" height="380" style="max-width:100%"></canvas>
+<pre id="result">Leyendo…</pre>
+<script>
+async function verify() {
+  const canvas = document.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'black';
+  ctx.font = 'bold 30px Arial';
+  ctx.textAlign = 'center';
+  const cycles = ['', 'MMTTNNLLLL', 'TTNNLLLLMM'];
+  ['Nombre', 'Ana', 'Juan'].forEach((name, row) => {
+    const y = 80 + row * 105;
+    ctx.fillText(name, 120, y);
+    for (let i = 0; i < 30; i++) {
+      ctx.fillText(row ? cycles[row][i % 10] : String(i + 1), 272 + i * 52, y);
+    }
+  });
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 30; i++) ctx.strokeRect(246 + i * 52, 10, 0, 320);
+  for (let i = 0; i < 4; i++) ctx.strokeRect(10, 10 + i * 105, 1796, 0);
+  const errors = [];
+  for (const type of ['image/png', 'image/jpeg']) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, type, .87));
+    const photo = await calendarRosterPhoto(new Uint8Array(await blob.arrayBuffer()));
+    const [words] = JSON.parse(await calendarReadRoster(photo, false, true));
+    for (const row of [1, 2]) {
+      for (let i = 0; i < 30; i++) {
+        const cell = words.filter(([, x, y]) =>
+          Math.abs(x - (272 + i * 52)) < 22 && Math.abs(y - (69 + row * 105)) < 25);
+        if (cell.length !== 1 || cell[0][0] !== cycles[row][i % 10]) {
+          errors.push([type, row, i + 1, cell]);
+        }
+      }
+    }
+  }
+  return errors.length ? JSON.stringify(errors) : 'OK 120/120';
+}
+verify().then(value => document.querySelector('pre').textContent = value)
+  .catch(error => document.querySelector('pre').textContent = String(error));
+</script>

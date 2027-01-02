@@ -3,6 +3,8 @@ package ajat.calendario.turnos
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.pdf.PdfRenderer
 import android.os.Handler
 import android.os.Looper
@@ -37,11 +39,48 @@ internal object RosterReader {
         }
     }
 
+    // Count dark pixels one scanline at a time to avoid a second full bitmap.
+    private fun removeRules(bitmap: Bitmap) {
+        val w = bitmap.width
+        val h = bitmap.height
+        val line = IntArray(w)
+        val rows = IntArray(h)
+        val cols = IntArray(w)
+        for (y in 0 until h) {
+            bitmap.getPixels(line, 0, w, 0, y, w, 1)
+            for (x in line.indices) {
+                val p = line[x]
+                if (Color.red(p) + Color.green(p) + Color.blue(p) < 435) {
+                    rows[y]++
+                    cols[x]++
+                }
+            }
+        }
+        val canvas = Canvas(bitmap)
+        val white = Paint().apply { color = Color.WHITE }
+        fun erase(counts: IntArray, span: Int, vertical: Boolean) {
+            var a = 0
+            while (a < counts.size) {
+                if (counts[a] < span * .67) { a++; continue }
+                var b = a + 1
+                while (b < counts.size && counts[b] >= span * .67) b++
+                if (b-a <= maxOf(4.0, counts.size * .012)) {
+                    if (vertical) canvas.drawRect(a-1f, 0f, b+1f, h.toFloat(), white)
+                    else canvas.drawRect(0f, a-1f, w.toFloat(), b+1f, white)
+                }
+                a = b
+            }
+        }
+        erase(rows, w, false)
+        erase(cols, h, true)
+    }
+
     private fun read(bytes: ByteArray, pdf: Boolean, cache: File): String {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val pages = JSONArray()
         fun scan(bitmap: Bitmap) {
             try {
+                removeRules(bitmap)
                 val text = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
                 val words = JSONArray()
                 for (block in text.textBlocks) for (line in block.lines) for (word in line.elements) {
@@ -53,7 +92,7 @@ internal object RosterReader {
         }
         try {
             if (!pdf) {
-                scan(requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)))
+                scan(requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inMutable = true })))
             } else {
                 val tmp = File.createTempFile("roster", ".pdf", cache)
                 try {

@@ -10,6 +10,45 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 
 void main() {
+  test('Conserva las columnas si el lector pierde el número de un día', () {
+    final text = alignWords([
+      for (int i = 1; i <= 10; i++)
+        if (i != 4) ['$i', i * 50, 10, 20],
+      ['Ana', 0, 50, 20],
+      ['M', 50, 50, 20],
+      ['N', 200, 50, 20],
+      ['N', 201, 50, 20],
+      ['L', 500, 50, 20],
+    ]);
+    final row = parseRows(text).single;
+    expect(row.ambiguous, isFalse);
+    expect(row.cells.join(), 'M??N?????L');
+  });
+  test('No recorta la última columna si falta su cabecera', () {
+    expect(
+      () => alignWords([
+        for (int i = 1; i <= 7; i++) ['$i', i * 50, 10, 20],
+        ['N', 400, 50, 20],
+      ]),
+      throwsFormatException,
+    );
+  });
+  test('Una única laguna permite sugerir sin escribir una corrección', () {
+    final values = tokens('M T N L M ? N L');
+    final cycle = detectCycle(values)!;
+    expect(cycle.codes.join(), 'MTNL');
+    expect(cycle.uncertain(values), [5]);
+    expect(values[5], '?');
+    expect(detectCycle(tokens('M T N L M V N L')), isNull);
+  });
+  test('Corrección desde una fecha sin perder el extremo', () {
+    final days = tokens('M T L N');
+    final inserted = correctOffset(days, 2, insert: true);
+    expect(inserted.join(), 'MT?LN');
+    expect(correctOffset(inserted, 2, insert: false), days);
+    expect(days.length, 4);
+  });
+
   test('Distingue huecos explícitos de filas desplazadas', () {
     expect(
       parseRows('Equipo\t1\t2\t3\t4\nAna\tM\tT\tL').single.ambiguous,

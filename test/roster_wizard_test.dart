@@ -78,6 +78,16 @@ void main() {
       }
 
       await press('Analizar secuencia');
+      final firstDay = DateTime.now();
+      await press('${firstDay.day}/${firstDay.month}\nM');
+      await press('Falta un día · insertar hueco aquí');
+      expect(find.text('${firstDay.day}/${firstDay.month}\n?'), findsOneWidget);
+      await press('Deshacer corrección');
+      await tester.scrollUntilVisible(
+        find.text('Posible ciclo de 2 días'),
+        130,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Posible ciclo de 2 días'), findsOneWidget);
       final field = find.byWidgetPredicate(
         (w) =>

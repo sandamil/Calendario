@@ -57,6 +57,9 @@ class _Wizard extends ConsumerState<RosterWizard> {
   int length = 0;
   int? preferredRow;
   String? source;
+  List<String>? previous;
+  Uint8List? reference;
+  bool reading = false;
   List<CuadranteDay> added = [];
   List<int> ids = [];
   @override
@@ -161,6 +164,8 @@ class _Wizard extends ConsumerState<RosterWizard> {
     if (civilDay(first, values.length - 1).isAfter(calendarLast)) {
       throw const FormatException('El intervalo supera diciembre de 2050.');
     }
+    previous = null;
+    reference = null;
     codes = values;
     length = codes.length;
     page = first;
@@ -255,7 +260,16 @@ class _Wizard extends ConsumerState<RosterWizard> {
       return;
     }
     if (ext != 'pdf') {
-      final photo = await compute(normalisePhoto, bytes);
+      Uint8List photo;
+      if (kIsWeb) {
+        try {
+          photo = await webPhoto(bytes);
+        } catch (_) {
+          photo = await compute(normalisePhoto, bytes);
+        }
+      } else {
+        photo = await compute(normalisePhoto, bytes);
+      }
       check();
       if (!mounted) return;
       final corners =
@@ -267,7 +281,22 @@ class _Wizard extends ConsumerState<RosterWizard> {
       bytes = await compute(rectifyPhoto, corners);
     }
     check();
-    final pages = jsonDecode(await tableData(bytes, ext == 'pdf')) as List;
+    if (mounted) setState(() => reading = true);
+    late List pages;
+    try {
+      pages = jsonDecode(
+        await tableData(
+          bytes,
+          ext == 'pdf',
+        ).timeout(const Duration(seconds: 100)),
+      ) as List;
+    } catch (_) {
+      throw const FormatException(
+        'No se pudo leer la tabla. Recorta una sola fila con los días y comprueba la conexión si es la primera lectura web.',
+      );
+    } finally {
+      reading = false;
+    }
     check();
     final n = pages.length == 1
         ? 0
@@ -277,11 +306,13 @@ class _Wizard extends ConsumerState<RosterWizard> {
     if (n == null) return;
     check();
     final data = pages[n];
+    final old = codes;
     await readText(
       data is String
           ? data
           : alignWords([for (final r in data as List) List<Object?>.from(r)]),
     );
+    if (!identical(old, codes) && ext != 'pdf') reference = bytes;
   }
 
   Future<void> local() async {
@@ -372,7 +403,7 @@ class _Wizard extends ConsumerState<RosterWizard> {
         : List.generate(codes.length, detected.at);
     final prefs = await SharedPreferences.getInstance();
     check();
-    if (codes.contains('?') && detected == null) {
+    if (codes.contains('?')) {
       throw const FormatException(
         'Revisa los huecos antes de guardar una plantilla.',
       );
@@ -406,11 +437,24 @@ class _Wizard extends ConsumerState<RosterWizard> {
       '?',
       for (final t in types) (t.title ?? '?').toUpperCase(),
     }.toList();
-    final k = await choose('Corregir ${label(civilDay(first, i))}', values);
+    final k = await choose('Día ${label(civilDay(first, i))} · ${codes[i]}', [
+      'Falta un día · insertar hueco aquí',
+      'Sobra este código · quitar y adelantar el resto',
+      for (final v in values) 'Asignar $v',
+    ]);
     if (k == null) return;
-    final changed = [...codes]..[i] = values[k];
-    input.text = changed.join(' ');
+    final changed = k < 2
+        ? correctOffset(codes, i, insert: k == 0)
+        : ([...codes]..[i] = values[k - 2]);
+    revise(changed);
+  }
+
+  void revise(List<String> changed) {
+    final old = codes, photo = reference;
     update(changed, keep: true);
+    previous = old;
+    reference = photo;
+    input.text = changed.join(' ');
   }
 
   void refresh() {
@@ -578,6 +622,7 @@ class _Wizard extends ConsumerState<RosterWizard> {
             children: [
               if (busy && ModalRoute.isCurrentOf(context) == true)
                 const LinearProgressIndicator(),
+              if (reading) const Text('Leyendo turnos en el dispositivo…'),
               if (warning != null)
                 Padding(
                   padding: const EdgeInsets.all(12),
@@ -690,6 +735,85 @@ class _Wizard extends ConsumerState<RosterWizard> {
                           ],
                         ),
                         if (codes.isNotEmpty && !dirty) ...[
+                          if (reference != null)
+                            button(
+                              'Comparar con la foto',
+                              Icons.zoom_in,
+                              () async {
+                                await showDialog<void>(
+                                  context: context,
+                                  builder: (ctx) => Dialog.fullscreen(
+                                    child: Scaffold(
+                                      appBar: AppBar(
+                                        title: const Text('Foto de referencia'),
+                                      ),
+                                      body: InteractiveViewer(
+                                        maxScale: 10,
+                                        child: Center(
+                                          child: Image.memory(reference!),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          Text(
+                            '${codes.length} días · ${label(first)} – ${label(civilDay(first, codes.length - 1))}',
+                          ),
+                          const Text(
+                            'Toca un día para corregirlo o desplazar la fila desde ese punto.',
+                          ),
+                          SizedBox(
+                            height: 74,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: codes.length,
+                              itemBuilder: (_, i) {
+                                final d = civilDay(first, i);
+                                final issue =
+                                    codes[i] == '?' ||
+                                    links[codes[i]] == null ||
+                                    (cycle != null && codes[i] != cycle.at(i));
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: OutlinedButton(
+                                    onPressed: () => run(() => edit(i)),
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: issue
+                                          ? palette.errorContainer
+                                          : null,
+                                      foregroundColor: issue
+                                          ? palette.onErrorContainer
+                                          : null,
+                                    ),
+                                    child: Text(
+                                      '${d.day}/${d.month}\n${codes[i]}',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          if (previous != null)
+                            button('Deshacer corrección', Icons.undo, () async {
+                              revise(previous!);
+                              previous = null;
+                            }),
+                          if (cycle != null &&
+                              cycle.uncertain(codes).isNotEmpty)
+                            button('Revisar posibles errores', Icons.rule, () async {
+                              final differences = cycle.uncertain(codes);
+                              final k = await choose('Aplicar una sugerencia', [
+                                for (final i in differences)
+                                  '${label(civilDay(first, i))} · ${codes[i]} → ${cycle.at(i)}',
+                              ]);
+                              if (k != null) {
+                                final i = differences[k];
+                                revise([...codes]..[i] = cycle.at(i));
+                              }
+                            }),
                           if (cycle != null)
                             Card(
                               child: Padding(

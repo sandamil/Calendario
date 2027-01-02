@@ -30,3 +30,8 @@ Future<bool> scheduleAgenda(String endpoint, List<int> times) async =>
 
 Future<String> tableData(Uint8List bytes, bool pdf) async =>
     (await _read(bytes.toJS, pdf.toJS, true.toJS).toDart).toDart;
+
+@JS('calendarRosterPhoto')
+external JSPromise<JSUint8Array> _photo(JSUint8Array bytes);
+Future<Uint8List> webPhoto(Uint8List bytes) async =>
+    (await _photo(bytes.toJS).toDart).toDart;

@@ -7,11 +7,16 @@ class Rotation {
   Rotation(this.codes, this.exceptions, this.observations);
   double get agreement => 1 - exceptions.length / observations;
   String at(int index) => codes[index % codes.length];
+  List<int> uncertain(List<String> observed) => [
+    for (var i = 0; i < observed.length; i++)
+      if (observed[i] == '?' || observed[i] != at(i)) i,
+  ];
 }
 
-/// Require two observations per phase and a unique majority. Unknown cells
+/// Prefer repeated observations and a unique majority. Unknown cells
 /// retain their index. A compact cycle wins over a multiple of that cycle.
 Rotation? detectCycle(List<String> cells) {
+  if (cells.any((v) => v.contains('?') && v != '?')) return null;
   final count = cells.where((v) => v != '?').length;
   if (count < 4 || count < cells.length * .75) return null;
   Rotation? best;
@@ -31,6 +36,17 @@ Rotation? detectCycle(List<String> cells) {
       final winner = votes.entries
           .where((e) => e.value >= 2 && e.value * 2 > total)
           .firstOrNull;
+      // One legible day plus an explicit hole can suggest a phase when
+      // the rest of the two cycles match. Never treat a tie as a vote.
+      if (winner == null &&
+          total == 1 &&
+          p >= 4 &&
+          cells.length >= p * 2 &&
+          cells.length - count <= p ~/ 4 &&
+          count >= p * 2 - 1) {
+        codes.add(votes.keys.single);
+        continue;
+      }
       if (winner == null) break;
       codes.add(winner.key);
     }
@@ -40,7 +56,9 @@ Rotation? detectCycle(List<String> cells) {
         if (cells[i] != '?' && cells[i] != codes[i % p]) i,
     ];
     final cost = p + errors.length * 2.0;
-    if (errors.length <= count * .15 && cost < score) {
+    if (errors.length <= count * .15 &&
+        cost < score &&
+        (count >= 2 * p || errors.isEmpty)) {
       best = Rotation(codes, errors, count);
       score = cost;
     }
@@ -175,39 +193,30 @@ String alignWords(List<List<Object?>> words) {
   for (final row in lines) {
     row.sort((a, b) => n(a, 1).compareTo(n(b, 1)));
     final values = row.map((w) => w.first.toString().trim()).toList();
-    final numbers = values.map(int.tryParse).toList();
-    final start = numbers.indexWhere((v) => v != null && v >= 1 && v <= 31);
-    if (start >= 0 && numbers.length - start >= 3) {
-      final count = numbers.length - start;
-      final initial = numbers[start]!;
-      final positions = row.skip(start).map((w) => n(w, 1)).toList();
-      final gap = (positions.last - positions.first) / (count - 1);
-      final regular =
-          gap > 0 &&
-          positions.indexed.every(
-            (e) => (e.$2 - positions.first - gap * e.$1).abs() < gap * .35,
-          );
-      final errors = numbers
-          .skip(start)
-          .indexed
-          .where((e) => e.$2 != initial + e.$1)
-          .length;
-      if (initial + count - 1 <= 31 &&
-          (errors == 0 ||
-              (count >= 6 &&
-                  errors == 1 &&
-                  regular &&
-                  numbers.last == initial + count - 1))) {
-        centers = positions;
-        out.add(
-          'Equipo\t${List.generate(count, (i) => initial + i).join('\t')}',
-        );
-        continue;
-      }
+    final header = dayColumns(row);
+    if (header != null) {
+      centers = header.positions;
+      out.add(
+        [
+          'Equipo',
+          for (int i = 0; i < centers.length; i++) header.first + i,
+        ].join('\t'),
+      );
+      continue;
     }
     if (centers.isEmpty) {
       out.add(values.join(' '));
       continue;
+    }
+    if (row.any(
+      (word) =>
+          n(word, 1) >
+          centers.last +
+              (centers.last - centers.first) / (centers.length - 1) * .55,
+    )) {
+      throw const FormatException(
+        'Hay datos a la derecha del último día reconocido. Recorta solo las columnas de días o pega la secuencia completa.',
+      );
     }
     final cells = List.filled(centers.length, '?');
     final names = <String>[];
@@ -222,8 +231,13 @@ String alignWords(List<List<Object?>> words) {
       final i = centers.indexed
           .reduce((a, b) => (a.$2 - x).abs() < (b.$2 - x).abs() ? a : b)
           .$1;
-      if ((centers[i] - x).abs() > gap * .53) continue;
-      cells[i] = used.add(i) ? w.first.toString() : '?';
+      if ((centers[i] - x).abs() > gap * .42) continue;
+      final code = w.first.toString().trim().toUpperCase();
+      if (used.add(i)) {
+        cells[i] = code;
+      } else if (cells[i] != code) {
+        cells[i] = '?';
+      }
     }
     out.add(
       [
@@ -233,4 +247,50 @@ String alignWords(List<List<Object?>> words) {
     );
   }
   return out.join('\n');
+}
+
+/// Estimate the spacing from the two ends and verify all interior anchors.
+/// A missing number is recoverable only when geometry supports that exact gap.
+({int first, List<double> positions})? dayColumns(List<List<Object?>> row) {
+  final numbered = <(int, double)>[];
+  for (final w in row) {
+    final match = RegExp(
+      r'^(?:[LMXJVSD]\s*)?(\d{1,2})(?:\s*[LMXJVSD])?$',
+      caseSensitive: false,
+    ).firstMatch(w.first.toString().trim());
+    if (match == null) continue;
+    final day = int.parse(match[1]!);
+    if (day > 0 && day <= 31) numbered.add((day, (w[1] as num).toDouble()));
+  }
+  if (numbered.length < 3) return null;
+  final (start, left) = numbered.first;
+  final (end, right) = numbered.last;
+  final span = end - start + 1;
+  if (span < 3 || right <= left || numbered.length < span * .72) return null;
+  final step = (right - left) / (span - 1);
+  final anchors = <int, double>{};
+  for (final (day, x) in numbered) {
+    if (day < start || day > end) continue;
+    if ((left + (day - start) * step - x).abs() <= step * .33) anchors[day] = x;
+  }
+  if (anchors.length < (span < 6 ? span : span * .75)) return null;
+  return (
+    first: start,
+    positions: List.generate(
+      span,
+      (i) => anchors[start + i] ?? left + i * step,
+    ),
+  );
+}
+
+/// Correct only the suffix starting at the selected day. Never discard a
+/// nonempty last cell when inserting a missing day.
+List<String> correctOffset(List<String> codes, int i, {required bool insert}) {
+  final next = [...codes];
+  if (insert) {
+    next.insert(i, '?');
+  } else {
+    next.removeAt(i);
+  }
+  return next;
 }
