@@ -30,7 +30,7 @@ internal object RosterReader {
             } else worker.execute {
                 val main = Handler(Looper.getMainLooper())
                 try {
-                    val data = read(bytes, pdf, cache)
+                    val data = read(bytes, pdf, cache, call.argument<Int>("tiles") ?: 0)
                     main.post { result.success(data) }
                 } catch (_: Exception) {
                     main.post { result.error("reader", "No se pudo leer el documento", null) }
@@ -75,13 +75,37 @@ internal object RosterReader {
         erase(cols, h, true)
     }
 
-    private fun read(bytes: ByteArray, pdf: Boolean, cache: File): String {
+    private fun read(bytes: ByteArray, pdf: Boolean, cache: File, tiles: Int): String {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val pages = JSONArray()
         fun scan(bitmap: Bitmap) {
             try {
                 removeRules(bitmap)
                 val text = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
+                if (tiles > 0) {
+                    require(!pdf && tiles in 1..31 && bitmap.width == tiles * 96 && bitmap.height == 96)
+                    val whole = text.textBlocks.flatMap { it.lines }.flatMap { it.elements }
+                    val cells = JSONArray()
+                    for (i in 0 until tiles) {
+                        val tile = Bitmap.createBitmap(bitmap, i * 96, 0, 96, 96)
+                        try {
+                            val second = Tasks.await(recognizer.process(InputImage.fromBitmap(tile, 0)))
+                            val isolated = second.text.filterNot { it.isWhitespace() }.uppercase(java.util.Locale.ROOT)
+                            val first = whole.filter { (it.boundingBox?.centerX() ?: -96) / 96 == i }
+                                .sortedBy { it.boundingBox?.left }.joinToString("") { it.text }.uppercase(java.util.Locale.ROOT)
+                            val code = when {
+                                isolated.isEmpty() -> first.ifEmpty { "?" }
+                                first.isEmpty() || first == isolated -> isolated
+                                else -> "?"
+                            }
+                            // Agreement is a review flag, not an ML Kit probability.
+                            val agreement = if (first == isolated && code != "?") 100 else 0
+                            cells.put(JSONArray().put(code).put(i * 96 + 48).put(48).put(60).put(agreement))
+                        } finally { if (tile !== bitmap) tile.recycle() }
+                    }
+                    pages.put(cells)
+                    return
+                }
                 val words = JSONArray()
                 for (block in text.textBlocks) for (line in block.lines) for (word in line.elements) {
                     val box = word.boundingBox ?: continue

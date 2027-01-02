@@ -72,6 +72,14 @@ class _CropRosterState extends State<CropRoster> {
     Offset(0, 1),
   ];
   final points = [...corners];
+  final zoom = TransformationController();
+  int? dragging;
+  @override
+  void dispose() {
+    zoom.dispose();
+    super.dispose();
+  }
+
   int turns = 0;
   bool contrast = true;
   late final size = img.JpegDecoder().startDecode(widget.bytes)!;
@@ -88,8 +96,14 @@ class _CropRosterState extends State<CropRoster> {
         title: const Text('Ajustar foto'),
         actions: [
           IconButton(
+            tooltip: 'Restablecer zoom',
+            icon: const Icon(Icons.zoom_out_map),
+            onPressed: () => zoom.value = Matrix4.identity(),
+          ),
+          IconButton(
             tooltip: 'Girar',
             onPressed: () => setState(() {
+              zoom.value = Matrix4.identity();
               turns = (turns + 1) % 4;
               points.setAll(0, corners);
             }),
@@ -103,7 +117,7 @@ class _CropRosterState extends State<CropRoster> {
             const Padding(
               padding: EdgeInsets.all(14),
               child: Text(
-                'Arrastra las cuatro esquinas hasta la tabla. Incluye la fila de días y la columna de nombres.',
+                'Amplía con dos dedos. Arrastra las esquinas hasta la tabla. Para la lectura automática incluye fechas y nombres.',
               ),
             ),
             Expanded(
@@ -127,43 +141,103 @@ class _CropRosterState extends State<CropRoster> {
                     width: w,
                     height: h,
                   );
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Positioned.fromRect(
-                        rect: photo,
-                        child: RotatedBox(
-                          quarterTurns: turns,
-                          child: Image.memory(widget.bytes, fit: BoxFit.fill),
+                  final active = dragging == null ? null : points[dragging!];
+                  return InteractiveViewer(
+                    transformationController: zoom,
+                    maxScale: 6,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Positioned.fromRect(
+                          rect: photo,
+                          child: RotatedBox(
+                            quarterTurns: turns,
+                            child: Image.memory(widget.bytes, fit: BoxFit.fill),
+                          ),
                         ),
-                      ),
-                      Positioned.fromRect(
-                        rect: photo,
-                        child: CustomPaint(painter: _Guide([...points])),
-                      ),
-                      for (var i = 0; i < 4; i++)
-                        Positioned(
-                          left: photo.left + points[i].dx * w - radius,
-                          top: photo.top + points[i].dy * h - radius,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onPanUpdate: (e) => setState(() {
-                              points[i] = Offset(
-                                (points[i].dx + e.delta.dx / w).clamp(0, 1),
-                                (points[i].dy + e.delta.dy / h).clamp(0, 1),
-                              );
-                            }),
-                            child: const SizedBox.square(
-                              dimension: radius * 2,
-                              child: Icon(
-                                Icons.adjust,
-                                color: Colors.deepOrange,
-                                size: 30,
+                        Positioned.fromRect(
+                          rect: photo,
+                          child: CustomPaint(painter: _Guide([...points])),
+                        ),
+                        for (var i = 0; i < 4; i++)
+                          Positioned(
+                            left: photo.left + points[i].dx * w - radius,
+                            top: photo.top + points[i].dy * h - radius,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onScaleStart: (_) => setState(() => dragging = i),
+                              onScaleEnd: (_) =>
+                                  setState(() => dragging = null),
+                              onScaleUpdate: (e) => setState(() {
+                                points[i] = Offset(
+                                  (points[i].dx + e.focalPointDelta.dx / w)
+                                      .clamp(0, 1),
+                                  (points[i].dy + e.focalPointDelta.dy / h)
+                                      .clamp(0, 1),
+                                );
+                              }),
+                              child: const SizedBox.square(
+                                dimension: radius * 2,
+                                child: Icon(
+                                  Icons.adjust,
+                                  color: Colors.deepOrange,
+                                  size: 30,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                        if (active != null)
+                          Positioned(
+                            left: (photo.left + w * active.dx - 44).clamp(
+                              0,
+                              math.max(0.0, box.maxWidth - 88),
+                            ),
+                            top:
+                                (photo.top +
+                                        h * active.dy +
+                                        (photo.top + h * active.dy > 116
+                                            ? -110
+                                            : 32))
+                                    .clamp(
+                                      0,
+                                      math.max(0.0, box.maxHeight - 88),
+                                    ),
+                            child: IgnorePointer(
+                              child: ClipOval(
+                                child: SizedBox.square(
+                                  dimension: 88,
+                                  child: Stack(
+                                    children: [
+                                      const Positioned.fill(
+                                        child: ColoredBox(color: Colors.white),
+                                      ),
+                                      Positioned(
+                                        left: 44 - w * active.dx * 2.5,
+                                        top: 44 - h * active.dy * 2.5,
+                                        width: w * 2.5,
+                                        height: h * 2.5,
+                                        child: RotatedBox(
+                                          quarterTurns: turns,
+                                          child: Image.memory(
+                                            widget.bytes,
+                                            fit: BoxFit.fill,
+                                          ),
+                                        ),
+                                      ),
+                                      const Center(
+                                        child: Icon(
+                                          Icons.add,
+                                          color: Colors.deepOrange,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   );
                 },
               ),

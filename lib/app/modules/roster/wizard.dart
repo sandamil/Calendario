@@ -28,6 +28,7 @@ import '../sync/services/spaces.dart';
 import '../sync/services/sync_events.dart';
 import 'engine.dart';
 import 'photo.dart';
+import 'grid.dart' as grid;
 
 Future<void> openRoster(BuildContext context) =>
     context.push<void>('/reconocer-cuadrante');
@@ -57,7 +58,17 @@ class _Wizard extends ConsumerState<RosterWizard> {
   int length = 0;
   int? preferredRow;
   String? source;
-  List<String>? previous;
+  final history =
+      <({List<String> codes, Map<String, String> aliases, Set<int> low})>[];
+  Map<String, String> aliases = {};
+  grid.Layout? layout;
+  Set<int> lowConfidence = {};
+  int option = 0;
+  List<Rotation> candidates = [];
+  Rotation? get chosen => candidates.elementAtOrNull(option);
+  bool get canExtend =>
+      safeProjection(codes, chosen) && option == 0 && lowConfidence.isEmpty;
+
   Uint8List? reference;
   bool reading = false;
   List<CuadranteDay> added = [];
@@ -164,17 +175,28 @@ class _Wizard extends ConsumerState<RosterWizard> {
     if (civilDay(first, values.length - 1).isAfter(calendarLast)) {
       throw const FormatException('El intervalo supera diciembre de 2050.');
     }
-    previous = null;
+    history.clear();
+    lowConfidence = {};
+    candidates = rotations(values);
+    option = 0;
+
     reference = null;
     codes = values;
     length = codes.length;
     page = first;
-    if (!keep) links.clear();
+    if (!keep) {
+      links.clear();
+      aliases.clear();
+      layout = null;
+    }
     for (final code in codes.toSet()) {
       if (code == '?' || links.containsKey(code)) continue;
       final matches = types.where(
         (t) =>
             t.title?.trim().toUpperCase() == code ||
+            (t.startHour != null &&
+                t.endHour != null &&
+                '${t.startHour}-${t.endHour}' == code.replaceAll('–', '-')) ||
             t.description?.trim().toUpperCase() == code,
       );
       if (matches.length == 1) links[code] = matches.single.id!;
@@ -199,6 +221,10 @@ class _Wizard extends ConsumerState<RosterWizard> {
     check();
     final row = rows[i];
     if (row.ambiguous) {
+      candidates = [];
+      history.clear();
+      lowConfidence = {};
+      reference = null;
       input.text = row.cells.join(' ');
       codes = [];
       length = 0;
@@ -206,19 +232,54 @@ class _Wizard extends ConsumerState<RosterWizard> {
         'La fila no coincide con la cabecera. Corrige el texto con ? en cada hueco, comprueba la fecha y pulsa Analizar secuencia.',
       );
     }
-    final month = headingMonth(raw.split('\n').take(3).join(' ')) ?? first;
+    final month =
+        headingMonth(raw.split('\n').take(3).join(' ')) ??
+        (codes.isNotEmpty ? civilDay(first, codes.length) : first);
     final d = DateTime(month.year, month.month, row.firstDay);
+    if (d.month != month.month) {
+      throw const FormatException(
+        'La fecha inicial no existe en el mes detectado. Comprueba el mes.',
+      );
+    }
     final selected = await date(calendarDay(d));
     if (selected == null) return;
     check();
     if (civilDay(selected, row.cells.length - 1).isAfter(calendarLast)) {
       throw const FormatException('La fila supera diciembre de 2050.');
     }
-    first = selected;
-    preferredRow = i;
+    if (await acceptRow(selected, row.cells)) preferredRow = i;
+  }
+
+  Future<bool> acceptRow(DateTime selected, List<String> cells) async {
+    var append = false;
+    if (codes.isNotEmpty && selected == civilDay(first, codes.length)) {
+      final answer = await choose(
+        'La fila continúa el periodo anterior. Comprueba que sea la misma persona.',
+        ['Unir los dos periodos', 'Usar solo la nueva fila'],
+      );
+      if (answer == null) return false;
+      append = answer == 0;
+    }
+    final prior = lowConfidence;
+    final values = append ? [...codes, ...cells] : cells;
+    if (values.isEmpty ||
+        values.length > 366 ||
+        values.any((c) => c.length > 36) ||
+        civilDay(
+          append ? first : selected,
+          values.length - 1,
+        ).isAfter(calendarLast)) {
+      throw const FormatException(
+        'Revisa el intervalo y los códigos. Máximo 366 días.',
+      );
+    }
+    check();
+    if (!append) first = selected;
     source = null;
-    input.text = row.cells.join(' ');
-    update(row.cells, keep: company.text.isNotEmpty);
+    update(values, keep: append || company.text.trim().isNotEmpty);
+    if (append) lowConfidence = prior;
+    input.text = values.join(' ');
+    return true;
   }
 
   Future<void> file(bool camera) async {
@@ -259,6 +320,7 @@ class _Wizard extends ConsumerState<RosterWizard> {
       await readText(raw);
       return;
     }
+    Uint8List? original;
     if (ext != 'pdf') {
       Uint8List photo;
       if (kIsWeb) {
@@ -278,7 +340,77 @@ class _Wizard extends ConsumerState<RosterWizard> {
             MaterialPageRoute(builder: (_) => CropRoster(photo)),
           );
       if (corners == null) return;
-      bytes = await compute(rectifyPhoto, corners);
+      final raw = await compute(rectifyPhoto, (
+        corners.$1,
+        corners.$2,
+        corners.$3,
+        false,
+      ));
+      final prepared = await compute(grid.prepareGrid, raw);
+      check();
+      original = prepared.$1;
+      final mode = await choose('Cómo leer la foto', [
+        'Tabla automática con cabecera',
+        'Ajustar cuadrícula y elegir una fila',
+        'Leer sin enderezar',
+      ]);
+      if (mode == null) return;
+      if (mode == 2) original = raw;
+      if (mode == 1) {
+        if (!mounted) return;
+        final result = await Navigator.push<(grid.Layout, bool)>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => grid.GridReview(prepared.$1, layout ?? prepared.$2),
+          ),
+        );
+        if (result == null) return;
+        final g = result.$1;
+        final tiles = await compute(grid.extractRow, (prepared.$1, g));
+        List<String> cells = tiles.$2;
+        final review = <int>{};
+        if (!result.$2) {
+          final image = corners.$4
+              ? await compute(grid.enhance, tiles.$1)
+              : tiles.$1;
+          if (mounted) setState(() => reading = true);
+          try {
+            final data = jsonDecode(
+              await tableData(
+                image,
+                false,
+                tiles: g['days']!,
+              ).timeout(const Duration(seconds: 100)),
+            ) as List;
+            cells = grid.readTiles(data.single as List, g['days']!);
+            for (final w in (data.single as List).whereType<List>()) {
+              if (w.length > 4 && w[0] != '?' && (w[4] as num) < 75) {
+                review.add((w[1] as num) ~/ 96);
+              }
+            }
+          } finally {
+            if (mounted) setState(() => reading = false);
+          }
+        }
+        check();
+        final month = codes.isEmpty ? first : civilDay(first, codes.length);
+        final suggested = DateTime(month.year, month.month, g['first']!);
+        final start = await date(
+          calendarDay(suggested.month == month.month ? suggested : month),
+        );
+        if (start == null) return;
+        if (await acceptRow(start, cells)) {
+          layout = g;
+          reference = prepared.$1;
+          lowConfidence = {
+            ...lowConfidence,
+            for (final i in review) codes.length - cells.length + i,
+          };
+          preferredRow = g['row'];
+        }
+        return;
+      }
+      bytes = corners.$4 ? await compute(grid.enhance, original) : original;
     }
     check();
     if (mounted) setState(() => reading = true);
@@ -312,7 +444,7 @@ class _Wizard extends ConsumerState<RosterWizard> {
           ? data
           : alignWords([for (final r in data as List) List<Object?>.from(r)]),
     );
-    if (!identical(old, codes) && ext != 'pdf') reference = bytes;
+    if (!identical(old, codes) && ext != 'pdf') reference = original;
   }
 
   Future<void> local() async {
@@ -374,6 +506,8 @@ class _Wizard extends ConsumerState<RosterWizard> {
       final v = saved[keys[i]];
       company.text = keys[i];
       preferredRow = v['row'];
+      layout = v['grid'] == null ? null : Map<String, int>.from(v['grid']);
+      aliases = Map<String, String>.from(v['aliases'] ?? {});
       links = Map<String, int>.from(v['links'])
         ..removeWhere((_, id) => id != -1 && !types.any((t) => t.id == id));
       final pattern = List<String>.from(v['codes']);
@@ -397,13 +531,13 @@ class _Wizard extends ConsumerState<RosterWizard> {
       return;
     }
     check();
-    final detected = detectCycle(codes);
+    final detected = canExtend ? chosen : null;
     final pattern = detected == null
         ? codes
         : List.generate(codes.length, detected.at);
     final prefs = await SharedPreferences.getInstance();
     check();
-    if (codes.contains('?')) {
+    if (codes.any((c) => c.contains('?')) || lowConfidence.isNotEmpty) {
       throw const FormatException(
         'Revisa los huecos antes de guardar una plantilla.',
       );
@@ -417,6 +551,10 @@ class _Wizard extends ConsumerState<RosterWizard> {
             if (links[c] != null) c: links[c],
         },
         'row': preferredRow,
+        if (layout != null) 'grid': layout,
+        'aliases': aliases,
+        'observed': codes,
+        'start': iso(first),
       },
     };
     if (!await prefs.setString(storage, jsonEncode(next))) {
@@ -441,20 +579,89 @@ class _Wizard extends ConsumerState<RosterWizard> {
       'Falta un día · insertar hueco aquí',
       'Sobra este código · quitar y adelantar el resto',
       for (final v in values) 'Asignar $v',
+      'Cambiar varios días desde aquí',
+      if (codes[i] != '?')
+        'Sustituir todas las apariciones de ${codes[i]} y recordar',
     ]);
     if (k == null) return;
+    if (k >= values.length + 2) {
+      final all = k == values.length + 3;
+      final end = all
+          ? null
+          : await date(
+              civilDay(first, i),
+              min: civilDay(first, i),
+              max: civilDay(first, codes.length - 1),
+            );
+      if (!all && end == null) return;
+      final target = await choose('Selecciona el código', values);
+      if (target == null) return;
+      final code = values[target];
+      final from = codes[i];
+      revise([
+        for (int j = 0; j < codes.length; j++)
+          (all ? codes[j] == from : j >= i && !civilDay(first, j).isAfter(end!))
+              ? code
+              : codes[j],
+      ]);
+      if (all && code != '?' && code != from) aliases[from] = code;
+      return;
+    }
     final changed = k < 2
         ? correctOffset(codes, i, insert: k == 0)
         : ([...codes]..[i] = values[k - 2]);
+    final prior = lowConfidence;
     revise(changed);
+    if (k < 2) {
+      lowConfidence = {
+        for (final j in prior)
+          if (k == 0 || j != i) j < i ? j : j + (k == 0 ? 1 : -1),
+      };
+    } else {
+      lowConfidence.remove(i);
+    }
   }
 
   void revise(List<String> changed) {
-    final old = codes, photo = reference;
+    final old = (codes: codes, aliases: {...aliases}, low: lowConfidence),
+        photo = reference;
+    final past = [...history];
     update(changed, keep: true);
-    previous = old;
+    lowConfidence = {
+      for (final i in old.low)
+        if (i < changed.length &&
+            old.codes.length == changed.length &&
+            old.codes[i] == changed[i])
+          i,
+    };
+    history.addAll([...past, old]);
+    if (history.length > 40) history.removeAt(0);
     reference = photo;
     input.text = changed.join(' ');
+  }
+
+  Future<void> compareTemplate() async {
+    final names = saved.keys
+        .where((key) => saved[key]['observed'] is List)
+        .toList();
+    final index = await choose(
+      'Comparar por posición desde el primer día',
+      names,
+    );
+    if (index == null) return;
+    final snapshot = saved[names[index]];
+    final old = List<String>.from(snapshot['observed']);
+    final changes = <String>[];
+    for (int i = 0; i < old.length || i < codes.length; i++) {
+      final a = old.elementAtOrNull(i), b = codes.elementAtOrNull(i);
+      if (a != b) {
+        changes.add('Día ${i + 1} · ${a ?? "Sin dato"} → ${b ?? "Sin dato"}');
+      }
+    }
+    await choose(
+      'Desde ${snapshot["start"]} frente a ${iso(first)}',
+      changes.isEmpty ? ['Sin diferencias'] : changes,
+    );
   }
 
   void refresh() {
@@ -476,7 +683,15 @@ class _Wizard extends ConsumerState<RosterWizard> {
         codes.join(' ') != input.text) {
       throw const FormatException('Vuelve a analizar la secuencia.');
     }
-    final cycle = detectCycle(codes);
+    final cycle = chosen;
+    if (length > codes.length && !canExtend) {
+      throw const FormatException('Revisa la rotación antes de ampliar.');
+    }
+    if (lowConfidence.isNotEmpty) {
+      throw const FormatException(
+        'Confirma los días marcados antes de importar.',
+      );
+    }
     final batch = <CuadranteDay>[];
     final actual = await ref.read(rosterDatabase).getCuadranteList();
     check();
@@ -570,7 +785,7 @@ class _Wizard extends ConsumerState<RosterWizard> {
 
   @override
   Widget build(BuildContext context) {
-    final cycle = detectCycle(codes);
+    final cycle = chosen;
     final last = civilDay(first, length == 0 ? 0 : length - 1);
     final group = name.text.trim();
     final hiddenDestination =
@@ -587,6 +802,7 @@ class _Wizard extends ConsumerState<RosterWizard> {
     final palette = theme.colorScheme;
     final allCodes = codes.toSet().toList();
     final blocked =
+        lowConfidence.isNotEmpty ||
         hiddenDestination ||
         group.isEmpty ||
         codes.indexed.any(
@@ -724,7 +940,18 @@ class _Wizard extends ConsumerState<RosterWizard> {
                               Icons.analytics_outlined,
                               () async {
                                 source = null;
-                                update(tokens(input.text), keep: true);
+                                final entered = tokens(input.text);
+                                if (codes.isEmpty) {
+                                  update(entered, keep: true);
+                                } else if (!listEquals(codes, entered)) {
+                                  if (lowConfidence.isNotEmpty &&
+                                      entered.length != codes.length) {
+                                    throw const FormatException(
+                                      'Corrige primero las celdas marcadas o desplaza desde una fecha.',
+                                    );
+                                  }
+                                  revise(entered);
+                                }
                               },
                             ),
                             button(
@@ -735,7 +962,17 @@ class _Wizard extends ConsumerState<RosterWizard> {
                           ],
                         ),
                         if (codes.isNotEmpty && !dirty) ...[
-                          if (reference != null)
+                          if (reference != null) ...[
+                            SizedBox(
+                              height: 104,
+                              child: InteractiveViewer(
+                                maxScale: 12,
+                                child: Image.memory(
+                                  reference!,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
                             button(
                               'Comparar con la foto',
                               Icons.zoom_in,
@@ -758,6 +995,7 @@ class _Wizard extends ConsumerState<RosterWizard> {
                                 );
                               },
                             ),
+                          ],
                           Text(
                             '${codes.length} días · ${label(first)} – ${label(civilDay(first, codes.length - 1))}',
                           ),
@@ -772,6 +1010,8 @@ class _Wizard extends ConsumerState<RosterWizard> {
                               itemBuilder: (_, i) {
                                 final d = civilDay(first, i);
                                 final issue =
+                                    lowConfidence.contains(i) ||
+                                    specialDay(codes[i]) ||
                                     codes[i] == '?' ||
                                     links[codes[i]] == null ||
                                     (cycle != null && codes[i] != cycle.at(i));
@@ -780,15 +1020,19 @@ class _Wizard extends ConsumerState<RosterWizard> {
                                   child: OutlinedButton(
                                     onPressed: () => run(() => edit(i)),
                                     style: OutlinedButton.styleFrom(
-                                      backgroundColor: issue
+                                      backgroundColor: codes[i].contains('?')
                                           ? palette.errorContainer
-                                          : null,
-                                      foregroundColor: issue
+                                          : issue
+                                          ? palette.tertiaryContainer
+                                          : palette.primaryContainer,
+                                      foregroundColor: codes[i].contains('?')
                                           ? palette.onErrorContainer
-                                          : null,
+                                          : issue
+                                          ? palette.onTertiaryContainer
+                                          : palette.onPrimaryContainer,
                                     ),
                                     child: Text(
-                                      '${d.day}/${d.month}\n${codes[i]}',
+                                      '${d.day}/${d.month}\n${codes[i]}${lowConfidence.contains(i) ? " ⚠" : ""}',
                                       textAlign: TextAlign.center,
                                     ),
                                   ),
@@ -796,11 +1040,58 @@ class _Wizard extends ConsumerState<RosterWizard> {
                               },
                             ),
                           ),
-                          if (previous != null)
+                          if (lowConfidence.isNotEmpty)
+                            const Text(
+                              '⚠ Lectura de baja confianza. Toca el día y confirma su código o corrígelo.',
+                            ),
+                          if (history.isNotEmpty)
                             button('Deshacer corrección', Icons.undo, () async {
-                              revise(previous!);
-                              previous = null;
+                              final last = history.removeLast();
+                              revise(last.codes);
+                              history.removeLast();
+                              aliases = last.aliases;
+                              lowConfidence = last.low;
                             }),
+                          if (codes.any(aliases.containsKey))
+                            button(
+                              'Revisar correcciones aprendidas',
+                              Icons.auto_fix_high,
+                              () async {
+                                final keys = codes
+                                    .toSet()
+                                    .where(aliases.containsKey)
+                                    .toList();
+                                final i = await choose(
+                                  'Aplicar a toda la fila',
+                                  [for (final k in keys) '$k → ${aliases[k]}'],
+                                );
+                                if (i != null) {
+                                  revise([
+                                    for (final c in codes)
+                                      c == keys[i] ? aliases[c]! : c,
+                                  ]);
+                                }
+                              },
+                            ),
+                          if (candidates.length > 1)
+                            button('Comparar rotaciones', Icons.compare_arrows, () async {
+                              final i = await choose(
+                                'La primera explica mejor la fila',
+                                [
+                                  for (final r in candidates)
+                                    '${r.codes.length} días · ${(r.agreement * 100).toStringAsFixed(1)} % · ${r.exceptions.length} excepciones\n${r.codes.join(" ")}',
+                                ],
+                                suggested: option,
+                              );
+                              if (i != null) {
+                                option = i;
+                                length = codes.length;
+                              }
+                            }),
+                          if (cycle != null && !canExtend)
+                            const Text(
+                              'Proyección bloqueada. Revisa huecos, excepciones y la rotación principal antes de ampliar.',
+                            ),
                           if (cycle != null &&
                               cycle.uncertain(codes).isNotEmpty)
                             button('Revisar posibles errores', Icons.rule, () async {
@@ -845,6 +1136,10 @@ class _Wizard extends ConsumerState<RosterWizard> {
                             const Text(
                               'No hay evidencia suficiente para repetir un ciclo. Puedes importar solo lo revisado.',
                             ),
+                          if (codes.any(specialDay))
+                            const Text(
+                              'Posible ausencia, festivo o cambio puntual. Comprueba su equivalencia antes de importar.',
+                            ),
                           title('3 · Asociar turnos'),
                           button(
                             'Crear tipo de turno',
@@ -877,11 +1172,21 @@ class _Wizard extends ConsumerState<RosterWizard> {
                           for (final c in allCodes)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: Icon(
-                                links[c] == null
-                                    ? Icons.warning_amber
-                                    : Icons.check_circle_outline,
-                              ),
+                              leading: RegExp(r'^#[A-F0-9]{6}$').hasMatch(c)
+                                  ? CircleAvatar(
+                                      backgroundColor: Color(
+                                        0xff000000 |
+                                            int.parse(
+                                              c.substring(1),
+                                              radix: 16,
+                                            ),
+                                      ),
+                                    )
+                                  : Icon(
+                                      links[c] == null
+                                          ? Icons.warning_amber
+                                          : Icons.check_circle_outline,
+                                    ),
                               title: Text(c),
                               subtitle: Text(
                                 links[c] == -1
@@ -922,11 +1227,60 @@ class _Wizard extends ConsumerState<RosterWizard> {
                               border: OutlineInputBorder(),
                             ),
                           ),
+                          if (saved.values.any((v) => v['observed'] is List))
+                            button(
+                              'Comparar con una fila guardada',
+                              Icons.compare,
+                              compareTemplate,
+                            ),
+                          button(
+                            'Ver solo cambios frente al destino',
+                            Icons.difference_outlined,
+                            () async {
+                              final changes = <String>[];
+                              final snapshot = {
+                                for (final item in existing)
+                                  if (!hiddenDestination &&
+                                      item.cuadranteName == group &&
+                                      item.dateTime != null)
+                                    civilDay(item.dateTime!): item,
+                              };
+                              for (int i = 0; i < length; i++) {
+                                final day = civilDay(first, i);
+                                final code = i < codes.length
+                                    ? codes[i]
+                                    : cycle!.at(i);
+                                final old = snapshot[day], next = type(code);
+                                if (links[code] == -1 && old == null) continue;
+                                if (old == null ||
+                                    next == null ||
+                                    old.title != next.title ||
+                                    old.startHour != next.startHour ||
+                                    old.endHour != next.endHour) {
+                                  final before = old == null
+                                      ? 'Libre'
+                                      : '${old.title} ${old.startHour}–${old.endHour}';
+                                  final after = links[code] == -1
+                                      ? 'Omitido'
+                                      : next == null
+                                      ? 'Revisar $code'
+                                      : '${next.title} ${next.startHour}–${next.endHour}';
+                                  changes.add(
+                                    '${label(day)} · $before → $after${old == null ? "" : " (se conserva el actual)"}',
+                                  );
+                                }
+                              }
+                              await choose(
+                                'Diferencias · solo consulta',
+                                changes.isEmpty ? ['Sin diferencias'] : changes,
+                              );
+                            },
+                          ),
                           if (source != null)
                             const Text(
                               'Para continuar el cuadrante, amplía el periodo. Se respetan los turnos existentes.',
                             ),
-                          if (cycle != null)
+                          if (canExtend)
                             Wrap(
                               spacing: 8,
                               children: [

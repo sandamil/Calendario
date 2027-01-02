@@ -9,6 +9,7 @@ external JSPromise<JSString> _read(
   JSUint8Array bytes,
   JSBoolean pdf, [
   JSBoolean table,
+  JSNumber tiles,
 ]);
 Future<String> readRoster(Uint8List bytes, bool pdf) async =>
     (await _read(bytes.toJS, pdf.toJS).toDart).toDart;
@@ -28,8 +29,8 @@ Future<bool> scheduleAgenda(String endpoint, List<int> times) async =>
       SupabaseConfig.publishableKey.toJS,
     ).toDart).toDart;
 
-Future<String> tableData(Uint8List bytes, bool pdf) async =>
-    (await _read(bytes.toJS, pdf.toJS, true.toJS).toDart).toDart;
+Future<String> tableData(Uint8List bytes, bool pdf, {int tiles = 0}) async =>
+    (await _read(bytes.toJS, pdf.toJS, true.toJS, tiles.toJS).toDart).toDart;
 
 @JS('calendarRosterPhoto')
 external JSPromise<JSUint8Array> _photo(JSUint8Array bytes);

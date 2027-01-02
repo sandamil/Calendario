@@ -39,7 +39,22 @@ async function verify() {
       }
     }
   }
-  return errors.length ? JSON.stringify(errors) : 'OK 120/120';
+  const expected = ['M','M','T','T','N','N','L','L','MT','VAC'];
+  canvas.width = 96 * expected.length;
+  canvas.height = 96;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'black';
+  ctx.font = 'bold 30px Arial';
+  ctx.textAlign = 'center';
+  expected.forEach((code, i) => ctx.fillText(code, 48 + i * 96, 58));
+  const blob = await new Promise(resolve => canvas.toBlob(resolve));
+  const tiles = await calendarRosterPhoto(new Uint8Array(await blob.arrayBuffer()));
+  const [cells] = JSON.parse(await calendarReadRoster(tiles, false, true, expected.length));
+  expected.forEach((code, i) => {
+    if (cells[i]?.[0] !== code) errors.push(['fila', i + 1, code, cells[i]]);
+  });
+  return errors.length ? JSON.stringify(errors) : 'OK 130/130';
 }
 verify().then(value => document.querySelector('pre').textContent = value)
   .catch(error => document.querySelector('pre').textContent = String(error));

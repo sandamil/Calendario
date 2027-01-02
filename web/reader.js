@@ -44,7 +44,7 @@ async function cleanRoster(image){
  return canvas;
 }
 // Se carga solo al elegir una foto o PDF. El documento nunca se envía al servidor.
-window.calendarReadRoster=async(bytes,pdf,table=false)=>{
+window.calendarReadRoster=async(bytes,pdf,table=false,tiles=0)=>{
  const path=new URL('reader/',document.baseURI);
  let worker,doc,task;
  async function recognize(image){
@@ -58,6 +58,57 @@ window.calendarReadRoster=async(bytes,pdf,table=false)=>{
    }
    if(!table)return (await worker.recognize(image)).data.text;
    image=await cleanRoster(image);
+   if(tiles){
+     if(pdf||!Number.isInteger(tiles)||tiles<1||tiles>31||image.width!==96*tiles||image.height!==96)throw Error('Cuadrícula no válida');
+     const cells=[],uncertain=[];
+     await worker.setParameters({tessedit_pageseg_mode:'7'});
+     for(let i=0;i<tiles;i++){
+       const {data}=await worker.recognize(image,{rectangle:{left:i*96,top:0,width:96,height:96}});
+       const code=data.text.replace(/\s/g,'').toUpperCase();
+       cells.push([data.confidence>=50&&code?code:'?',i*96+48,48,60,data.confidence]);
+       if(cells[i][0]==='?')uncertain.push(i);
+     }
+     await worker.setParameters({tessedit_pageseg_mode:'10'});
+     for(const i of uncertain){
+       const tile=document.createElement('canvas');
+       tile.width=tile.height=96;
+       const ctx=tile.getContext('2d');
+       ctx.fillStyle='white';ctx.fillRect(0,0,96,96);
+       ctx.drawImage(image,96*i,0,96,96,16,16,64,64);
+       const {data}=await worker.recognize(tile);
+       if(data.confidence>=65 && /^[A-Z0-9]$/i.test(data.text.trim())){
+         cells[i][0]=data.text.trim().toUpperCase();
+         cells[i][4]=data.confidence;
+       }
+     }
+     // A repeated glyph is a suggestion only. The wizard requires confirmation.
+     const pixels=image.getContext('2d').getImageData(0,0,image.width,96).data;
+     const masks=cells.map((_,i)=>{
+       const mask=new Uint8Array(96*96);
+       for(let y=0;y<96;y++)for(let x=0;x<96;x++){
+         mask[y*96+x]=pixels[4*(y*image.width+i*96+x)]<140?1:0;
+       }
+       return mask;
+     });
+     for(const i of uncertain){
+       if(cells[i][0]!=='?')continue;
+       const similar=[];
+       for(let j=0;j<tiles;j++){
+         if(cells[j][4]<80||cells[j][0]==='?')continue;
+         let union=0,common=0;
+         for(let p=0;p<masks[i].length;p++){
+           union+=masks[i][p]|masks[j][p];
+           common+=masks[i][p]&masks[j][p];
+         }
+         if(union>100&&common/union>.9)similar.push(cells[j][0]);
+       }
+       if(similar.length>=2&&new Set(similar).size===1){
+         cells[i][0]=similar[0];cells[i][4]=0;
+       }
+     }
+     image.width=image.height=0;
+     return cells;
+   }
    await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
    const {data}=await worker.recognize(image,{}, {blocks:true,text:true});
    const words=[];
@@ -80,21 +131,27 @@ window.calendarReadRoster=async(bytes,pdf,table=false)=>{
      if(!glyphs.length)words.push([word.confidence<30?'?':word.text,(x0+x1)/2,(y0+y1)/2,y1-y0]);
    }
    // Recheck isolated, single-character cells against white margins.
-   const header=words.find(w=>w[0]==='1'&&words.some(q=>q[0]==='2'&&Math.abs(q[2]-w[2])<w[3]*.5&&q[1]>w[1]));
+   // Fit the day axis from consecutive labels, including partial months.
+   const days=words.filter(w=>/^\d{1,2}$/.test(w[0])&&+w[0]>=1&&+w[0]<=31);
+   let header, pitch, last=0;
+   for(const a of days){
+     const peers=days.filter(q=>Math.abs(q[2]-a[2])<a[3]*.55 && q[1]>a[1] && +q[0]>+a[0]);
+     if(peers.length<2)continue;
+     const steps=peers.map(q=>(q[1]-a[1])/(+q[0]-+a[0])).sort((a,b)=>a-b);
+     const step=steps[Math.floor(steps.length/2)];
+     const anchors=peers.filter(q=>Math.abs(q[1]-a[1]-(+q[0]-+a[0])*step)<step*.28);
+     const span=Math.max(...anchors.map(q=>+q[0]))-Number(a[0])+1;
+     if(span>last && anchors.length+1>=span*.75 && step>=10){
+       header=a;pitch=step;last=span;
+     }
+   }
    if(header){
      const tile=document.createElement('canvas'),ctx=tile.getContext('2d');
-     const next=words.find(q=>q[0]==='2'&&Math.abs(q[2]-header[2])<header[3]*.5&&q[1]>header[1]);
-     const steps=words.filter(q=>/^\d+$/.test(q[0])&&+q[0]>1&&+q[0]<=31&&Math.abs(q[2]-header[2])<header[3]*.5&&q[1]>header[1]).map(q=>(q[1]-header[1])/(+q[0]-1)).sort((a,b)=>a-b);
-     const pitch=steps[Math.floor(steps.length/2)]||next[1]-header[1];
      const pixels=image.getContext('2d').getImageData(0,0,image.width,image.height).data;
      await worker.setParameters({tessedit_pageseg_mode:'10'});
      const memo=new Map();
      let budget=180;
-     const anchors=words.filter(w=>/^\d+$/.test(w[0])&&+w[0]>=1&&+w[0]<=31&&
-       Math.abs(w[2]-header[2])<header[3]*.5&&Math.abs(w[1]-header[1]-(+w[0]-1)*pitch)<pitch*.28);
-     const last=Math.max(...anchors.map(w=>+w[0]));
-     // Recover merged or dropped letters independently of the OCR word count.
-     if(last>=4 && anchors.length>=last*.75 && pitch>=10){
+     if(last>=3){
        const rows=[];
        for(const w of words){
          if(w[1]<header[1]-pitch*.45||w[2]<header[2]+header[3]*.7||w[3]<6)continue;

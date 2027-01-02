@@ -9,19 +9,33 @@ class Rotation {
   String at(int index) => codes[index % codes.length];
   List<int> uncertain(List<String> observed) => [
     for (var i = 0; i < observed.length; i++)
-      if (observed[i] == '?' || observed[i] != at(i)) i,
+      if (!specialDay(observed[i]) &&
+          (observed[i] == '?' || observed[i] != at(i)))
+        i,
   ];
 }
 
 /// Prefer repeated observations and a unique majority. Unknown cells
 /// retain their index. A compact cycle wins over a multiple of that cycle.
-Rotation? detectCycle(List<String> cells) {
-  if (cells.any((v) => v.contains('?') && v != '?')) return null;
+Rotation? detectCycle(List<String> cells) => rotations(cells).firstOrNull;
+
+bool specialDay(String c) => const {
+  'V',
+  'VAC',
+  'VACACIONES',
+  'BAJA',
+  'IT',
+  'FEST',
+  'FESTIVO',
+  'CAMBIO',
+}.contains(c);
+
+List<Rotation> rotations(List<String> cells) {
+  if (cells.any((v) => v.contains('?') && v != '?')) return [];
   final count = cells.where((v) => v != '?').length;
-  if (count < 4 || count < cells.length * .75) return null;
-  Rotation? best;
-  double score = double.infinity;
-  for (int p = 1; p <= math.min(62, cells.length ~/ 2); p++) {
+  if (count < 4 || count < cells.length * .75) return [];
+  final options = <Rotation>[];
+  for (int p = 1; p <= math.min(183, cells.length ~/ 2); p++) {
     final codes = <String>[];
     for (var i = 0; i < p; i++) {
       final votes = <String, int>{};
@@ -55,16 +69,32 @@ Rotation? detectCycle(List<String> cells) {
       for (var i = 0; i < cells.length; i++)
         if (cells[i] != '?' && cells[i] != codes[i % p]) i,
     ];
-    final cost = p + errors.length * 2.0;
-    if (errors.length <= count * .15 &&
-        cost < score &&
-        (count >= 2 * p || errors.isEmpty)) {
-      best = Rotation(codes, errors, count);
-      score = cost;
+    if (errors.length > count * .15 || (count < 2 * p && errors.isNotEmpty)) {
+      continue;
     }
+    if (options.any(
+      (short) =>
+          p % short.codes.length == 0 &&
+          List.generate(p, short.at).join('\u0000') == codes.join('\u0000'),
+    )) {
+      continue;
+    }
+    options.add(Rotation(codes, errors, count));
+    // A longer period cannot improve a perfect fit with full coverage.
+    if (errors.isEmpty && count == cells.length) break;
   }
-  return best;
+  options.sort((a, b) {
+    final diff = a.exceptions.length.compareTo(b.exceptions.length);
+    return diff != 0 ? diff : a.codes.length.compareTo(b.codes.length);
+  });
+  return options;
 }
+
+bool safeProjection(List<String> cells, Rotation? cycle) =>
+    cycle != null &&
+    !cells.contains('?') &&
+    !cycle.codes.any(specialDay) &&
+    cycle.exceptions.every((i) => specialDay(cells[i]));
 
 class RosterRow {
   final String name;
@@ -109,10 +139,18 @@ List<RosterRow> parseRows(String text) {
   int width = 0, first = 1, prefix = 0;
   for (final line in text.split('\n')) {
     if (line.trim().isEmpty) continue;
-    final parts = line.contains('\t')
+    final tabular =
+        line.contains('\t') || line.contains(';') || line.contains(',');
+    final parts = tabular
         ? line
               .replaceAll('\r', '')
-              .split('\t')
+              .split(
+                line.contains('\t')
+                    ? '\t'
+                    : line.contains(';')
+                    ? ';'
+                    : ',',
+              )
               .map((x) => x.trim().isEmpty ? '?' : x.trim().toUpperCase())
               .toList()
         : tokens(line);
@@ -133,7 +171,8 @@ List<RosterRow> parseRows(String text) {
       }
       i += k - 1;
     }
-    if (run >= 3) {
+    if (run >= 3 &&
+        !(width > 0 && parts.length == width + prefix && start != first)) {
       prefix = parts.indexWhere((v) => int.tryParse(v) == start);
       final trailing = parts.skip(prefix + run);
       if (trailing.any((v) => int.tryParse(v) != null) ||
@@ -147,17 +186,26 @@ List<RosterRow> parseRows(String text) {
       continue;
     }
     if (headingMonth(line) != null && parts.length < 5) continue;
-    if (width > 0 && parts.length >= 2 && parts.length <= width + 10) {
+    if (width > 0 && parts.length >= 2) {
       if (parts.length == 2 &&
           parts.last.length == width &&
           RegExp(r'^[MTNLVBD]+$').hasMatch(parts.last)) {
         parts.replaceRange(1, 2, parts.last.split(''));
       }
       final split = parts.length - width;
-      final structured = line.contains('\t');
+      final structured = tabular;
       final uncertain =
           split < 0 ||
-          (structured ? split != prefix : split < prefix || split > prefix + 1);
+          (structured
+              ? split != prefix
+              : split < prefix ||
+                    split > prefix + 1 ||
+                    (split > prefix &&
+                        (prefix == 0 ||
+                            parts[split - 1].length <= 2 ||
+                            specialDay(parts[split - 1]) ||
+                            parts[split - 1].contains(':') ||
+                            int.tryParse(parts.last) != null)));
       final leading = uncertain ? math.min(prefix, parts.length) : split;
       final cells = parts.skip(leading).toList();
       final name = leading == 0
@@ -190,12 +238,14 @@ String alignWords(List<List<Object?>> words) {
   }
   final out = <String>[];
   List<double> centers = [];
+  int headerStart = 1;
   for (final row in lines) {
     row.sort((a, b) => n(a, 1).compareTo(n(b, 1)));
     final values = row.map((w) => w.first.toString().trim()).toList();
     final header = dayColumns(row);
     if (header != null) {
       centers = header.positions;
+      headerStart = header.first;
       out.add(
         [
           'Equipo',
@@ -205,7 +255,7 @@ String alignWords(List<List<Object?>> words) {
       continue;
     }
     if (centers.isEmpty) {
-      out.add(values.join(' '));
+      if (headingMonth(values.join(' ')) != null) out.add(values.join(' '));
       continue;
     }
     if (row.any(
@@ -221,6 +271,16 @@ String alignWords(List<List<Object?>> words) {
     final cells = List.filled(centers.length, '?');
     final names = <String>[];
     final gap = (centers.last - centers.first) / (centers.length - 1);
+    if (headerStart > 1 &&
+        row.any(
+          (w) =>
+              (n(w, 1) - centers.first + gap).abs() < gap * .34 &&
+              w.first.toString().length <= 2,
+        )) {
+      throw const FormatException(
+        'Puede faltar la primera fecha. Comprueba el inicio o usa la cuadrícula manual.',
+      );
+    }
     final used = <int>{};
     for (final w in row) {
       final x = n(w, 1);
@@ -244,6 +304,11 @@ String alignWords(List<List<Object?>> words) {
         names.isEmpty ? 'Fila ${out.length}' : names.join(' '),
         ...cells,
       ].join('\t'),
+    );
+  }
+  if (centers.isEmpty) {
+    throw const FormatException(
+      'No se pudo verificar la cabecera. Usa la cuadrícula manual o indica los días en el texto.',
     );
   }
   return out.join('\n');

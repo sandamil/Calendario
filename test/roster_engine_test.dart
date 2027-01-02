@@ -4,12 +4,129 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:calendario2/app/modules/roster/engine.dart';
 import 'package:calendario2/app/modules/roster/photo.dart';
+import 'package:calendario2/app/modules/roster/grid.dart';
 import 'package:calendario2/app/modules/planner/planner.dart' show sheetText;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 
 void main() {
+  test('Conserva descansos periódicos frente al patrón de un día', () {
+    for (final n in [2, 3, 4]) {
+      final days = ('MMMMMML' * n).split('');
+      final options = rotations(days);
+      expect(options.first.codes.join(), 'MMMMMML');
+      expect(options.first.at(days.length + 6), 'L');
+      expect(safeProjection(days, options.first), isTrue);
+      if (n == 2) expect(options.last.codes, ['M']);
+    }
+  });
+  test('Proyección segura con vacaciones y sin huecos ni cambios ambiguos', () {
+    for (final mark in ['VAC', 'BAJA', 'FEST', 'CAMBIO', '?', 'X']) {
+      final days = ('MTNL' * 4).split('')..[5] = mark;
+      final r = detectCycle(days);
+      expect(r?.at(5), 'T');
+      expect(safeProjection(days, r), specialDay(mark));
+      expect(days[5], mark);
+    }
+    final shifts = List.generate(180, (i) => 'T${i % 90}');
+    expect(detectCycle(shifts)!.codes.length, 90);
+  });
+  test('Cabecera parcial, fechas perdidas y columnas adicionales', () {
+    final header = [
+      for (int i = 8; i <= 15; i++)
+        if (i != 10) ['$i', i * 50, 10, 20],
+    ];
+    final row = parseRows(
+      alignWords([
+        ...header,
+        ['ANA', 20, 60, 20],
+        ['MT', 400, 60, 20],
+        ['08:00-14:00', 500, 60, 20],
+      ]),
+    ).single;
+    expect(row.firstDay, 8);
+    expect(row.cells.take(3), ['MT', '?', '08:00-14:00']);
+    expect(
+      () => alignWords([
+        ...header,
+        ['N', 350, 60, 20],
+      ]),
+      throwsFormatException,
+    );
+    expect(
+      () => alignWords([
+        ['M', 10, 20, 10],
+        ['N', 50, 20, 10],
+      ]),
+      throwsFormatException,
+    );
+    expect(parseRows('Equipo 1 2 3 4\nAna M T N L M').single.ambiguous, isTrue);
+    expect(parseRows('Equipo,1,2,3,4\nAna,M,,T,L').single.cells, [
+      'M',
+      '?',
+      'T',
+      'L',
+    ]);
+  });
+  test('Endereza líneas, separa colores y conserva celdas vacías', () {
+    final a = img.Image(width: 600, height: 180);
+    img.fill(a, color: img.ColorRgb8(255, 255, 255));
+    for (final y in [10, 80, 150]) {
+      img.drawLine(
+        a,
+        x1: 0,
+        y1: y,
+        x2: 599,
+        y2: y + 12,
+        color: img.ColorRgb8(0, 0, 0),
+        thickness: 2,
+      );
+    }
+    expect(slopeOf(a), closeTo(.02, .004));
+    final b = img.Image(width: 300, height: 100);
+    img.fill(b, color: img.ColorRgb8(255, 255, 255));
+    img.fillRect(
+      b,
+      x1: 0,
+      x2: 99,
+      y1: 0,
+      y2: 99,
+      color: img.ColorRgb8(240, 10, 10),
+    );
+    img.fillRect(
+      b,
+      x1: 200,
+      x2: 299,
+      y1: 0,
+      y2: 99,
+      color: img.ColorRgb8(20, 40, 230),
+    );
+    final data = extractRow((
+      img.encodeJpg(b),
+      {
+        'left': 0,
+        'right': 1000,
+        'top': 0,
+        'bottom': 1000,
+        'days': 3,
+        'rows': 1,
+        'row': 0,
+      },
+    ));
+    expect(data.$2[0], startsWith('#'));
+    expect(data.$2[1], '?');
+    expect(data.$2[2], isNot(data.$2[0]));
+    expect(img.decodeJpg(enhance(data.$1))!.width, 288);
+    expect(
+      readTiles([
+        ['MT', 48, 48, 20],
+        ['VAC', 240, 48, 20],
+      ], 3),
+      ['MT', '?', 'VAC'],
+    );
+  });
+
   test('Conserva las columnas si el lector pierde el número de un día', () {
     final text = alignWords([
       for (int i = 1; i <= 10; i++)

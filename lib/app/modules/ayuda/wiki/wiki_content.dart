@@ -217,9 +217,12 @@ const wikiEntries = <WikiEntry>[
     pasos: [
       'Crea un tipo de turno (nombre, horas y color).',
       'En Cuadrantes o Crear cuadrante, toca el escáner de la barra superior. Elige cámara, foto, PDF, Excel o una rotación guardada. También puedes pegar una tabla.',
+      'Amplía la foto con dos dedos y usa la lupa al arrastrar. Si la tabla automática falla, elige Ajustar cuadrícula, delimita las columnas de días sin los nombres y toca tu fila. Para turnos por color, asocia cada muestra a su turno.',
       'Ajusta las cuatro esquinas, selecciona tu fila y confirma el primer día. Revisa cada código y toca los días dudosos para corregirlos. Un signo de interrogación representa un hueco.',
-      'Si los turnos se desplazan, toca el primer día incorrecto. Inserta un hueco si falta una celda o elimina el código sobrante. Comprueba el último día. Puedes deshacer la última corrección.',
+      'Si los turnos se desplazan, toca el primer día incorrecto. Inserta un hueco si falta una celda o elimina el código sobrante. Comprueba el último día. Puedes cambiar varios días y deshacer hasta 40 correcciones. Confirma los avisos de baja confianza.',
       'Comprueba las equivalencias o crea un tipo de turno. Si hay un patrón, Generar hasta permite ampliar la secuencia. El porcentaje mide coincidencias en la fila, no la precisión de la cámara.',
+      'Si lees otro documento con fechas consecutivas puedes unir ambos periodos. Compara los ciclos sugeridos. Solo se puede ampliar el principal cuando sea seguro. Revisa ausencias y festivos.',
+      'Para recordar una sustitución, toca el día, sustituye todas las apariciones y guarda la plantilla. Al reutilizarla se propone la cuadrícula anterior. Comprueba los límites y la persona antes de aceptar. Puedes comparar los cambios con una fila guardada o con el destino.',
       'Las plantillas son locales. Elige un nombre de cuadrante, revisa los solapamientos y confirma. Los días ya ocupados en el destino se conservan. Puedes deshacer antes de cerrar si el lote no ha cambiado.',
       'Opcionalmente, crea un cuadrante: secuencia de turnos que se repite.',
       'Aplica el cuadrante desde el día de inicio que elijas.',

@@ -1,4 +1,5 @@
 import 'package:calendario2/app/modules/roster/photo.dart';
+import 'package:calendario2/app/modules/roster/grid.dart';
 import 'package:image/image.dart' as img;
 import 'package:calendario2/app/modules/roster/wizard.dart';
 import 'package:calendario2/app/data/local/calendar_database.dart';
@@ -48,6 +49,36 @@ class Store implements CalendarioDB {
 
 void main() {
   setUpAll(() => initializeDateFormatting('es'));
+  testWidgets(
+    'Ajusta cuadrícula sin mutar la plantilla y selecciona por toque',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final bytes = img.encodeJpg(img.Image(width: 480, height: 240));
+      final initial = {
+        'left': 0,
+        'top': 0,
+        'right': 1000,
+        'bottom': 1000,
+        'rows': 3,
+        'days': 30,
+        'row': 0,
+        'first': 1,
+      };
+      await tester.pumpWidget(MaterialApp(home: GridReview(bytes, initial)));
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(find.byType(Image));
+      await tester.tapAt(rect.bottomCenter - const Offset(0, 12));
+      await tester.pumpAndSettle();
+      expect(find.text('Fila elegida · 3'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.remove).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Columnas de días · 29'), findsOneWidget);
+      expect(initial['days'], 30);
+      expect(initial['row'], 0);
+    },
+  );
   testWidgets('Arrastra las cuatro esquinas desde fuera de la foto en móvil', (
     tester,
   ) async {
