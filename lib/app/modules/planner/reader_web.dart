@@ -5,7 +5,11 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 
 @JS('calendarReadRoster')
-external JSPromise<JSString> _read(JSUint8Array bytes, JSBoolean pdf);
+external JSPromise<JSString> _read(
+  JSUint8Array bytes,
+  JSBoolean pdf, [
+  JSBoolean table,
+]);
 Future<String> readRoster(Uint8List bytes, bool pdf) async =>
     (await _read(bytes.toJS, pdf.toJS).toDart).toDart;
 
@@ -23,3 +27,6 @@ Future<bool> scheduleAgenda(String endpoint, List<int> times) async =>
       (Supabase.instance.client.auth.currentSession?.accessToken ?? '').toJS,
       SupabaseConfig.publishableKey.toJS,
     ).toDart).toDart;
+
+Future<String> tableData(Uint8List bytes, bool pdf) async =>
+    (await _read(bytes.toJS, pdf.toJS, true.toJS).toDart).toDart;

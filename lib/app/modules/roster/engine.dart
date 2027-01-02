@@ -1,0 +1,236 @@
+import 'dart:math' as math;
+
+class Rotation {
+  final List<String> codes;
+  final List<int> exceptions;
+  final int observations;
+  Rotation(this.codes, this.exceptions, this.observations);
+  double get agreement => 1 - exceptions.length / observations;
+  String at(int index) => codes[index % codes.length];
+}
+
+/// Require two observations per phase and a unique majority. Unknown cells
+/// retain their index. A compact cycle wins over a multiple of that cycle.
+Rotation? detectCycle(List<String> cells) {
+  final count = cells.where((v) => v != '?').length;
+  if (count < 4 || count < cells.length * .75) return null;
+  Rotation? best;
+  double score = double.infinity;
+  for (int p = 1; p <= math.min(62, cells.length ~/ 2); p++) {
+    final codes = <String>[];
+    for (var i = 0; i < p; i++) {
+      final votes = <String, int>{};
+      int total = 0;
+      for (var j = i; j < cells.length; j += p) {
+        final v = cells[j];
+        if (v != '?') {
+          votes[v] = (votes[v] ?? 0) + 1;
+          total++;
+        }
+      }
+      final winner = votes.entries
+          .where((e) => e.value >= 2 && e.value * 2 > total)
+          .firstOrNull;
+      if (winner == null) break;
+      codes.add(winner.key);
+    }
+    if (codes.length != p) continue;
+    final errors = [
+      for (var i = 0; i < cells.length; i++)
+        if (cells[i] != '?' && cells[i] != codes[i % p]) i,
+    ];
+    final cost = p + errors.length * 2.0;
+    if (errors.length <= count * .15 && cost < score) {
+      best = Rotation(codes, errors, count);
+      score = cost;
+    }
+  }
+  return best;
+}
+
+class RosterRow {
+  final String name;
+  final List<String> cells;
+  final int firstDay;
+  final bool ambiguous;
+  RosterRow(this.name, this.cells, this.firstDay, {this.ambiguous = false});
+}
+
+List<String> tokens(String text) => text
+    .trim()
+    .split(RegExp(r'[\s,;|]+'))
+    .where((s) => s.isNotEmpty)
+    .map((s) => s.toUpperCase())
+    .toList();
+
+DateTime? headingMonth(String input) {
+  const names = [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ];
+  final match = RegExp(r'\b([a-z]+|\d{1,2})[ /.-]+(?:de +)?(20\d\d)\b')
+      .firstMatch(input.toLowerCase());
+  if (match == null) return null;
+  final m = int.tryParse(match[1]!) ?? names.indexOf(match[1]!) + 1;
+  final y = int.parse(match[2]!);
+  return m > 0 && m <= 12 && y <= 2050 ? DateTime(y, m) : null;
+}
+
+List<RosterRow> parseRows(String text) {
+  final result = <RosterRow>[];
+  int width = 0, first = 1, prefix = 0;
+  for (final line in text.split('\n')) {
+    if (line.trim().isEmpty) continue;
+    final parts = line.contains('\t')
+        ? line
+              .replaceAll('\r', '')
+              .split('\t')
+              .map((x) => x.trim().isEmpty ? '?' : x.trim().toUpperCase())
+              .toList()
+        : tokens(line);
+    if (parts.isEmpty) continue;
+    int run = 0, start = 0;
+    for (int i = 0; i < parts.length; i++) {
+      final n = int.tryParse(parts[i]);
+      if (n == null || n < 1 || n > 31) continue;
+      int k = 1;
+      while (i + k < parts.length &&
+          int.tryParse(parts[i + k]) == n + k &&
+          n + k <= 31) {
+        k++;
+      }
+      if (k > run) {
+        run = k;
+        start = n;
+      }
+      i += k - 1;
+    }
+    if (run >= 3) {
+      prefix = parts.indexWhere((v) => int.tryParse(v) == start);
+      final trailing = parts.skip(prefix + run);
+      if (trailing.any((v) => int.tryParse(v) != null) ||
+          parts.take(prefix).any((v) => int.tryParse(v) != null)) {
+        throw const FormatException(
+          'Hay un salto en la cabecera de días. Revisa las columnas o pega la secuencia con ? en los huecos.',
+        );
+      }
+      width = run;
+      first = start;
+      continue;
+    }
+    if (headingMonth(line) != null && parts.length < 5) continue;
+    if (width > 0 && parts.length >= 2 && parts.length <= width + 10) {
+      if (parts.length == 2 &&
+          parts.last.length == width &&
+          RegExp(r'^[MTNLVBD]+$').hasMatch(parts.last)) {
+        parts.replaceRange(1, 2, parts.last.split(''));
+      }
+      final split = parts.length - width;
+      final structured = line.contains('\t');
+      final uncertain =
+          split < 0 ||
+          (structured ? split != prefix : split < prefix || split > prefix + 1);
+      final leading = uncertain ? math.min(prefix, parts.length) : split;
+      final cells = parts.skip(leading).toList();
+      final name = leading == 0
+          ? 'Fila ${result.length + 1}'
+          : parts.take(leading).join(' ');
+      result.add(RosterRow(name, cells, first, ambiguous: uncertain));
+    } else if (parts.length >= 2 && parts.length <= 366) {
+      result.add(RosterRow('Fila ${result.length + 1}', parts, 1));
+    }
+    if (result.length >= 250) break;
+  }
+  return result;
+}
+
+/// Position words relative to day headers before converting OCR to tabular text.
+String alignWords(List<List<Object?>> words) {
+  if (words.isEmpty) return '';
+  final items = words
+      .where((w) => w.length >= 4 && w[0].toString().trim().isNotEmpty)
+      .toList();
+  double n(List<Object?> a, int i) => (a[i] as num).toDouble();
+  items.sort((a, b) => n(a, 2).compareTo(n(b, 2)));
+  final lines = <List<List<Object?>>>[];
+  for (final w in items) {
+    if (lines.isEmpty ||
+        (n(lines.last.first, 2) - n(w, 2)).abs() > math.max(2, n(w, 3) * .65)) {
+      lines.add([]);
+    }
+    lines.last.add(w);
+  }
+  final out = <String>[];
+  List<double> centers = [];
+  for (final row in lines) {
+    row.sort((a, b) => n(a, 1).compareTo(n(b, 1)));
+    final values = row.map((w) => w.first.toString().trim()).toList();
+    final numbers = values.map(int.tryParse).toList();
+    final start = numbers.indexWhere((v) => v != null && v >= 1 && v <= 31);
+    if (start >= 0 && numbers.length - start >= 3) {
+      final count = numbers.length - start;
+      final initial = numbers[start]!;
+      final positions = row.skip(start).map((w) => n(w, 1)).toList();
+      final gap = (positions.last - positions.first) / (count - 1);
+      final regular =
+          gap > 0 &&
+          positions.indexed.every(
+            (e) => (e.$2 - positions.first - gap * e.$1).abs() < gap * .35,
+          );
+      final errors = numbers
+          .skip(start)
+          .indexed
+          .where((e) => e.$2 != initial + e.$1)
+          .length;
+      if (initial + count - 1 <= 31 &&
+          (errors == 0 ||
+              (count >= 6 &&
+                  errors == 1 &&
+                  regular &&
+                  numbers.last == initial + count - 1))) {
+        centers = positions;
+        out.add(
+          'Equipo\t${List.generate(count, (i) => initial + i).join('\t')}',
+        );
+        continue;
+      }
+    }
+    if (centers.isEmpty) {
+      out.add(values.join(' '));
+      continue;
+    }
+    final cells = List.filled(centers.length, '?');
+    final names = <String>[];
+    final gap = (centers.last - centers.first) / (centers.length - 1);
+    final used = <int>{};
+    for (final w in row) {
+      final x = n(w, 1);
+      if (x < centers.first - gap * .55) {
+        names.add(w.first.toString());
+        continue;
+      }
+      final i = centers.indexed
+          .reduce((a, b) => (a.$2 - x).abs() < (b.$2 - x).abs() ? a : b)
+          .$1;
+      if ((centers[i] - x).abs() > gap * .53) continue;
+      cells[i] = used.add(i) ? w.first.toString() : '?';
+    }
+    out.add(
+      [
+        names.isEmpty ? 'Fila ${out.length}' : names.join(' '),
+        ...cells,
+      ].join('\t'),
+    );
+  }
+  return out.join('\n');
+}

@@ -74,6 +74,17 @@ void main() {
           ),
       ];
       final ids = await db.addCuadranteItems(items);
+      final fresh = CuadranteDay.fromMap(items.first.toMap())
+        ..syncKey = null
+        ..dateTime = DateTime(2027, 6, 1);
+      await expectLater(
+        db.addCuadranteItems([
+          fresh,
+          CuadranteDay.fromMap(items.last.toMap())..syncKey = null,
+        ], requireEmptyDays: true),
+        throwsStateError,
+      );
+      expect(await db.getCuadranteList(), hasLength(2));
       await db.undoAddedItems(items, ids);
       expect(await db.getCuadranteList(), isEmpty);
       final next = await db.addCuadranteItems(items);

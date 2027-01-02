@@ -489,8 +489,9 @@ class CalendarioDB {
 
   /// Inserts a batch of independent calendar occurrences atomically.
   Future<List<int>> addCuadranteItems(
-    List<CuadranteDay> items,
-  ) => PersistenceCoordinator.run(() async {
+    List<CuadranteDay> items, {
+    bool requireEmptyDays = false,
+  }) => PersistenceCoordinator.run(() async {
     if (items.isEmpty) return <int>[];
     if (items.any((item) => item.dateTime == null)) {
       throw ArgumentError('Todos los turnos deben tener una fecha.');
@@ -501,6 +502,36 @@ class CalendarioDB {
     }
     final ids = await dbClient.transaction((txn) async {
       final inserted = <int>[];
+      if (requireEmptyDays) {
+        // Recheck the whole preview inside the write transaction, one read per group.
+        final targets = <String, Set<String>>{};
+        for (final item in items) {
+          final group = item.cuadranteName;
+          if (group == null || group.trim().isEmpty) {
+            throw ArgumentError('Falta el destino');
+          }
+          final day = item.dateTime!.toIso8601String().substring(0, 10);
+          if (!(targets[group] ??= <String>{}).add(day)) {
+            throw StateError('Hay días duplicados');
+          }
+        }
+        for (final entry in targets.entries) {
+          final days = entry.value.toList()..sort();
+          final found = await txn.query(
+            _cuadrantesTable,
+            columns: ['datetime'],
+            where: 'cuadranteName=? AND datetime>=? AND datetime<?',
+            whereArgs: [entry.key, days.first, '${days.last}Z'],
+          );
+          if (found.any(
+            (row) => entry.value.contains(
+              row['datetime'].toString().split(RegExp('[ T]')).first,
+            ),
+          )) {
+            throw StateError('El cuadrante ha cambiado');
+          }
+        }
+      }
       for (final item in items) {
         inserted.add(
           // Sin OR ABORT explícito (ver updateItem): interferiría con el

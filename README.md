@@ -142,3 +142,7 @@ En Android y la PWA, mantén pulsado un día para añadir una nota o un turno, p
 ### Edición y planificación
 
 La [guía de mejoras de agenda](docs/agenda-15.md) recoge los controles de edición, la protección de la PWA y las comprobaciones pendientes en dispositivos. Los cambios no requieren migrar el almacenamiento.
+
+### Reconocer cuadrantes
+
+Abre el escáner de **Cuadrantes** para leer una foto o documento, elegir una fila y revisar la rotación antes de importarla. Consulta la [guía del lector](docs/lector-cuadrantes.md) y prueba el [PDF de ejemplo](docs/cuadrante-ejemplo.pdf).

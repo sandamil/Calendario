@@ -1,3 +1,5 @@
+import '../../roster/wizard.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:calendario2/app/components/custom_dialog.dart';
@@ -50,31 +52,13 @@ class CrearCuadranteView extends ConsumerWidget {
             'Cuadrantes',
             style: CustomTextStyle.appBarTitle(context: context),
           ),
-          // actions: <Widget>[
-          //   IconButton(
-          //     onPressed: controller.submit()
-          //         ? () async {
-          //             //Todo carcgar primera pagina de calendario
-          //
-          //             showAlertLoadingDialog(context);
-          //             await controller.cuadranteLoad();
-          //           }
-          //         : () => alertDialog(context),
-          //     icon: controller.submit()
-          //         ? Icon(
-          //             Icons.done,
-          //             color: Colors.green,
-          //             size: 24.sp,
-          //           )
-          //         : Icon(
-          //             Icons.done_outline,
-          //             color: primaryColor.withValues(alpha: 0.4),
-          //             size: 24.sp,
-          //           ),
-          //     key: controller.firstTime.value
-          //         : key,
-          //   )
-          // ],
+          actions: [
+            IconButton(
+              tooltip: 'Reconocer cuadrante',
+              icon: const Icon(Icons.document_scanner_outlined),
+              onPressed: () => openRoster(context),
+            ),
+          ],
         ),
         floatingActionButton: FloatingActionButton.extended(
           heroTag: 'crearCuadrante',

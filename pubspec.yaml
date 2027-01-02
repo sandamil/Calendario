@@ -73,6 +73,8 @@ dependencies:
   rrule: ^0.2.18
   google_sign_in_android: ^7.2.20
   google_sign_in_platform_interface: ^3.1.0
+  image_picker: ^1.2.4
+  image: ^4.15.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

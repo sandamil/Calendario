@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        RosterReader.install(flutterEngine.dartExecutor.binaryMessenger,cacheDir)
         bridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calendario/widgets")
         bridge?.setMethodCallHandler { call, result ->
             when (call.method) {

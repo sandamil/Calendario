@@ -1,0 +1,108 @@
+import 'package:calendario2/app/modules/roster/wizard.dart';
+import 'package:calendario2/app/data/local/calendar_database.dart';
+import 'package:calendario2/app/data/model/cuadrante_day.dart';
+import 'package:calendario2/app/data/model/turno_type.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class Store implements CalendarioDB {
+  final data = <CuadranteDay>[];
+  @override
+  Future<List<TurnoType>> getTypeModels() async => [
+    for (final (i, code) in ['M', 'T'].indexed)
+      TurnoType(
+        id: i + 1,
+        title: code,
+        description: code,
+        startHour: '08:00',
+        endHour: '16:00',
+        color: 'abcdef',
+      ),
+  ];
+  @override
+  Future<List<CuadranteDay>> getCuadranteList() async => [...data];
+  @override
+  Future<List<int>> addCuadranteItems(
+    List<CuadranteDay> items, {
+    bool requireEmptyDays = false,
+  }) async {
+    expect(requireEmptyDays, isTrue);
+    data.addAll(items);
+    return List.generate(items.length, (i) => 100 + i);
+  }
+
+  @override
+  Future<void> undoAddedItems(List<CuadranteDay> items, List<int> ids) async {
+    expect(ids.length, data.length);
+    data.clear();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+  testWidgets(
+    'Vista previa, cancelar, importar y deshacer en pantalla estrecha',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final db = Store();
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [rosterDatabase.overrideWithValue(db)],
+          child: const MaterialApp(home: RosterWizard()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'M T M T M T');
+      Future<void> press(String text) async {
+        final btn = find.text(text);
+        if (btn.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            btn,
+            220,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+        await tester.ensureVisible(btn);
+        await tester.pumpAndSettle();
+        await tester.tap(btn);
+        await tester.pumpAndSettle();
+      }
+
+      await press('Analizar secuencia');
+      expect(find.text('Posible ciclo de 2 días'), findsOneWidget);
+      final field = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.labelText == 'Empresa o plantilla local (opcional)',
+      );
+      await tester.scrollUntilVisible(
+        field,
+        130,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field, 'Fábrica');
+      await press('Guardar plantilla');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('roster.templates.v1.local'), contains('Fábrica'));
+      expect(db.data, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+      await press('Comparar y revisar importación');
+      await press('Cancelar');
+      expect(db.data, isEmpty);
+      await press('Comparar y revisar importación');
+      await press('Importar');
+      expect(db.data.length, 6);
+      await press('Deshacer importación');
+      expect(db.data, isEmpty);
+    },
+  );
+}

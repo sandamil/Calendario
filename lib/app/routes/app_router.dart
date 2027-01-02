@@ -1,3 +1,4 @@
+import '../modules/roster/wizard.dart';
 import '../modules/planner/planner.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -123,6 +124,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/edit-turno',
       builder: (context, state) => EditTurnoView(state.extra as TurnoType),
+    ),
+    GoRoute(
+      path: '/reconocer-cuadrante',
+      builder: (_, _) => const RosterWizard(),
     ),
     GoRoute(
       path: '/crear-cuadrante',

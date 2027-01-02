@@ -698,6 +698,11 @@ extension _Tools on _Planner {
 
   List<Widget> files() => [
     heading('Importar cuadrante'),
+    action(
+      'Reconocer tabla y patrón',
+      Icons.document_scanner_outlined,
+      () => context.push('/reconocer-cuadrante'),
+    ),
     const Text(
       'Una fila por turno con fecha, nombre, inicio y fin. Revisa el resultado antes de añadirlo.',
     ),
@@ -822,7 +827,7 @@ extension _Tools on _Planner {
   ];
 }
 
-String sheetText(Uint8List bytes) {
+String sheetText(Uint8List bytes, {bool table = false}) {
   final files = ZipDecoder().decodeBytes(bytes);
   if (files.files.fold<int>(0, (n, f) => n + f.size) > 12000000) {
     throw const FormatException('Hoja demasiado grande.');
@@ -847,6 +852,33 @@ String sheetText(Uint8List bytes) {
       .findAllElements('row')
       .map((row) {
         final cells = row.findElements('c').toList();
+        if (table) {
+          final fields = <String>[];
+          for (final c in cells) {
+            final address = c.getAttribute('r') ?? '';
+            var col = 0;
+            for (final letter
+                in RegExp(r'^[A-Z]+').firstMatch(address)?[0]?.codeUnits ??
+                    <int>[]) {
+              col = col * 26 + letter - 64;
+            }
+            if (col > 512) {
+              throw const FormatException('Demasiadas columnas');
+            }
+            while (fields.length < col - 1) {
+              fields.add('?');
+            }
+            final val = c.getElement('v')?.innerText ?? c.innerText;
+            fields.add(
+              c.getAttribute('t') == 's'
+                  ? strings[int.parse(val)]
+                  : val.isEmpty
+                  ? '?'
+                  : val,
+            );
+          }
+          return fields.join('\t');
+        }
         return cells.indexed
             .map((pair) {
               final (i, cell) = pair;

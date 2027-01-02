@@ -216,6 +216,10 @@ const wikiEntries = <WikiEntry>[
     comoAcceder: 'Desde el menú principal: crear turno o crear cuadrante.',
     pasos: [
       'Crea un tipo de turno (nombre, horas y color).',
+      'En Cuadrantes o Crear cuadrante, toca el escáner de la barra superior. Elige cámara, foto, PDF, Excel o una rotación guardada. También puedes pegar una tabla.',
+      'Ajusta las cuatro esquinas, selecciona tu fila y confirma el primer día. Revisa cada código y toca los días dudosos para corregirlos. Un signo de interrogación representa un hueco.',
+      'Comprueba las equivalencias o crea un tipo de turno. Si hay un patrón, Generar hasta permite ampliar la secuencia. El porcentaje mide coincidencias en la fila, no la precisión de la cámara.',
+      'Las plantillas son locales. Elige un nombre de cuadrante, revisa los solapamientos y confirma. Los días ya ocupados en el destino se conservan. Puedes deshacer antes de cerrar si el lote no ha cambiado.',
       'Opcionalmente, crea un cuadrante: secuencia de turnos que se repite.',
       'Aplica el cuadrante desde el día de inicio que elijas.',
     ],

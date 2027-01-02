@@ -1,3 +1,5 @@
+import '../../roster/wizard.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:calendario2/app/components/custom_dialog.dart';
@@ -137,6 +139,11 @@ class _AddCuadranteViewState extends ConsumerState<AddCuadranteView> {
                   style: CustomTextStyle.appBarTitle(context: context),
                 ),
                 actions: <Widget>[
+                  IconButton(
+                    tooltip: 'Reconocer cuadrante',
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    onPressed: () => openRoster(context),
+                  ),
                   IconButton(
                     onPressed: state.canSubmit
                         ? () async {
