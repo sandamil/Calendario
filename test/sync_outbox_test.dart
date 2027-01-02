@@ -42,6 +42,68 @@ void main() {
     }
   });
 
+  test('Resolver una versión concreta aplica la nube y confirma en la misma transacción', () async {
+    final id = await calendar.addCuadranteItem(
+      CuadranteDay(
+        cuadranteName: 'Casa',
+        title: 'M',
+        dateTime: DateTime(2027, 1, 1),
+      ),
+    );
+    final change = (await calendar.pendingSyncChanges()).single;
+    final key = change['sync_key'];
+    final row = {
+      'sync_key': key,
+      'revision': 8,
+      'title': 'T',
+      'shift_date': '2027-01-01',
+      'color': 'ff112233',
+    };
+    expect(await calendar.applyRemoteShift(row, calendarName: 'Casa'), isFalse);
+    expect(
+      await calendar.applyRemoteShift(
+        row,
+        calendarName: 'Casa',
+        resolving: change,
+      ),
+      isTrue,
+    );
+    expect((await calendar.getCuadranteList()).single.title, 'T');
+    expect(await calendar.pendingSyncChanges(), isEmpty);
+    await calendar.deleteItemID(id);
+    final deletion = (await calendar.pendingSyncChanges()).single;
+    expect(deletion['scope'], 'Casa');
+    expect(deletion['base_revision'], 8);
+    expect(
+      await calendar.applyRemoteShift(
+        row,
+        calendarName: 'Casa',
+        resolving: change,
+      ),
+      isFalse,
+    );
+    expect(await calendar.pendingSyncChanges(), hasLength(1));
+  });
+  test('Una edición posterior protege la nota hasta decidir sobre la versión nueva', () async {
+    final id = await notes.insertNotas(Task(title: 'Local', notes: 'Original'));
+    final old = (await notes.pendingSyncChanges()).single;
+    final local = await notes.select(id);
+    local.title = 'Nueva';
+    await notes.update(local);
+    final remote = {
+      'sync_key': old['sync_key'],
+      'title': 'Remota',
+      'content': 'Contenido',
+      'revision': 7,
+      'note_date': '2027-01-01',
+    };
+    expect(await notes.applyRemoteNote(remote, resolving: old), isFalse);
+    await notes.acknowledgeSyncChanges([old]);
+    final next = (await notes.pendingSyncChanges()).single;
+    expect(await notes.applyRemoteNote(remote, resolving: next), isTrue);
+    expect((await notes.select(id)).title, 'Remota');
+    expect(await notes.pendingSyncChanges(), isEmpty);
+  });
   test('turnos registran altas y borrados en la cola local', () async {
     final id = await calendar.addCuadranteItem(
       CuadranteDay(

@@ -1,5 +1,14 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../data/model/shared_shift_type.dart';
+import '../../../data/model/turno_type.dart';
+import '../../roster/engine.dart';
+import '../../notas/providers/notas_list_provider.dart' show noteBinOwner;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,6 +17,8 @@ import '../../home/providers/calendar_window.dart';
 import '../../home/utils/civil_day.dart';
 import '../../../data/local/calendar_database.dart';
 import '../../../data/local/task_database.dart';
+
+part 'space_panel.dart';
 
 const colors = [
   '#9672EF',
@@ -327,7 +338,13 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
             value: !s.hidden.contains(c['id']),
             onChanged: (v) => run(() => s.visible(c['id'], v)),
           ),
-          if (c['level'] >= 2 && c['legacy'] != true)
+          if (c['legacy'] != true)
+            ListTile(
+              leading: const Icon(Icons.tune),
+              title: const Text('Ajustes, historial y papelera'),
+              onTap: () => run(() => openPanel(context, s, c)),
+            ),
+          if (spaceAllows(c, 1) && c['legacy'] != true)
             ListTile(
               leading: const Icon(Icons.library_add_outlined),
               title: const Text('Copiar un cuadrante o notas'),
@@ -364,6 +381,11 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
                         a['account'] != null &&
                         effective(c, a, s.audiences) > 0)
                       Text(accessSources(c, a, s.audiences)),
+                    if (rights[a['id']] == 2)
+                      TextButton(
+                        onPressed: () => run(() => limitsDialog(context, c, a)),
+                        child: const Text('Permisos por operación'),
+                      ),
                     DropdownButton<int>(
                       isExpanded: true,
                       value: rights[a['id']] ?? 0,
@@ -527,6 +549,27 @@ class _SpacesViewState extends ConsumerState<SpacesView> {
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
+                    if (!people && as == null)
+                      ListTile(
+                        leading: Icon(
+                          s.offline
+                              ? Icons.cloud_off
+                              : s.cacheError
+                              ? Icons.warning_amber
+                              : Icons.sync,
+                        ),
+                        title: Text(
+                          s.offline
+                              ? 'Sin conexión · copia local'
+                              : s.cacheError
+                              ? 'Revisar sincronización'
+                              : 'Sincronización y diagnóstico',
+                        ),
+                        subtitle: Text(
+                          'Pendientes en este dispositivo · ${Spaces.visibilityStore == null ? 0 : SpaceStore(s.uid, Spaces.visibilityStore!).pending.length}',
+                        ),
+                        onTap: () => run(() => openPanel(context, s, null)),
+                      ),
                     if (people) ...[
                       const Text(
                         'Invitar vincula una cuenta. Para compartir, abre un calendario y elige sus permisos.',
@@ -748,6 +791,7 @@ class SpaceDay extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (spaces.offline) const Text('Sin conexión · copia local'),
         if (ref.watch(cloudMonthProvider).hasError)
           TextButton(
             onPressed: () => ref.invalidate(cloudMonthProvider),
@@ -809,7 +853,7 @@ class _EventFormState extends State<EventForm> {
           ? e.row['end_hour']
           : '16:00';
   bool saving = false;
-  bool get edit => c['level'] >= 2;
+  bool get edit => spaceAllows(c, 2);
   Future<void> clock(bool first) async {
     final p = (first ? start : end).split(':');
     final v = await showTimePicker(
@@ -832,7 +876,7 @@ class _EventFormState extends State<EventForm> {
   }
 
   Future<void> save({bool remove = false}) async {
-    if (!edit || saving) return;
+    if (!(remove ? spaceAllows(c, 4) : edit) || saving) return;
     if (remove &&
         await dialog(
               context,
@@ -869,33 +913,34 @@ class _EventFormState extends State<EventForm> {
             }
           }
         }
-        await Spaces.client.rpc(
-          'save_shared_calendar_${note ? 'note' : 'shift'}',
-          params: {
-            'p_calendar_id': c['id'],
-            'p_sync_key': e.row['sync_key'],
-            'p_expected_revision': e.row['revision'] ?? 0,
-            'p_title': title.trim(),
-            if (note) ...{
-              'p_note_date': date,
-              'p_content': detail,
-              'p_site': site,
-              'p_start_time_ms': from.millisecondsSinceEpoch,
-              'p_end_time_ms': to.millisecondsSinceEpoch,
-              'p_is_important': e.row['is_important'] ?? false,
-              'p_notification_mode':
-                  e.row['notification_mode'] ?? 'notificacion',
-            } else ...{
-              'p_shift_date': date,
-              'p_start_hour': start,
-              'p_end_hour': end,
-              'p_description': detail,
-              'p_color': e.row['color'] ?? c['color'],
-            },
+        await writeShared('save_shared_calendar_${note ? 'note' : 'shift'}', {
+          'p_calendar_id': c['id'],
+          'p_sync_key': e.row['sync_key'],
+          'p_expected_revision': e.row['revision'] ?? 0,
+          'p_title': title.trim(),
+          if (note) ...{
+            'p_note_date': date,
+            'p_content': detail,
+            'p_site': site,
+            'p_start_time_ms': from.millisecondsSinceEpoch,
+            'p_end_time_ms': to.millisecondsSinceEpoch,
+            'p_is_important': e.row['is_important'] ?? false,
+            'p_notification_mode': e.row['notification_mode'] ?? 'notificacion',
+          } else ...{
+            'p_shift_date': date,
+            'p_start_hour': start,
+            'p_end_hour': end,
+            'p_description': detail,
+            'p_color': e.row['color'] ?? c['color'],
           },
-        );
+        }, uid: c['_uid'] ?? Spaces.client.auth.currentUser!.id);
       }
       if (mounted) Navigator.pop(context, true);
+    } on QueuedChange {
+      if (mounted) {
+        message(context, 'Pendiente de enviar · Mis calendarios');
+        Navigator.pop(context, true);
+      }
     } catch (error) {
       if (mounted) {
         setState(() => saving = false);
@@ -906,7 +951,15 @@ class _EventFormState extends State<EventForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(edit ? 'Editar evento' : 'Solo lectura')),
+    appBar: AppBar(
+      title: Text(
+        edit
+            ? 'Editar evento'
+            : spaceAllows(c, 4)
+            ? 'Evento'
+            : 'Solo lectura',
+      ),
+    ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(18),
@@ -979,6 +1032,8 @@ class _EventFormState extends State<EventForm> {
               onPressed: saving ? null : () => save(),
               child: const Text('Guardar'),
             ),
+          ],
+          if (spaceAllows(c, 4)) ...[
             TextButton(
               onPressed: saving ? null : () => save(remove: true),
               child: const Text('Eliminar'),

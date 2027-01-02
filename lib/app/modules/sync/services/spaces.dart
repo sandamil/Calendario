@@ -1,4 +1,12 @@
+import 'package:crypto/crypto.dart';
+
 import 'dart:async';
+
+import 'package:http/http.dart' as http;
+
+import 'sync_events.dart';
+import '../../../data/model/cuadrante_day.dart';
+
 import 'dart:convert';
 
 import '../../notas/services/android_calendar.dart';
@@ -17,8 +25,13 @@ import '../providers/auth_provider.dart';
 import '../../../../config/supabase_config.dart';
 import '../../home/providers/calendar_providers.dart';
 
+part 'space_sync.dart';
+part 'space_links.dart';
+
 typedef RowData = Map<String, dynamic>;
 List<RowData> rows(dynamic list) => (list as List? ?? []).cast<RowData>();
+bool spaceAllows(RowData c, int bit) =>
+    c['level'] >= 2 && ((c['mask'] as int? ?? 7) & bit) != 0;
 const levels = ['Sin acceso', 'Puede ver', 'Puede editar', 'Propietario'];
 String civil(DateTime d) => d.toIso8601String().substring(0, 10);
 String eventKey() => List.generate(
@@ -66,6 +79,7 @@ Iterable<List<String>> calendarBatches(Iterable<String> ids) sync* {
 
 class Spaces {
   final String uid;
+  bool offline = false, cacheError = false;
   final List<RowData> calendars, audiences;
   final Set<String> hidden;
   Set<String> linkedNotes = {};
@@ -107,13 +121,54 @@ class Spaces {
 
   static Future<Spaces> load(String uid) async {
     final prefs = await SharedPreferences.getInstance();
-    final data = await call('list');
+    final store = SpaceStore(uid, prefs);
+    RowData data;
+    bool offline = false;
+    try {
+      data = await call('list').timeout(const Duration(seconds: 12));
+    } catch (e) {
+      if (!networkFailure(e)) rethrow;
+      final cached = store.offlineList();
+      if (cached == null) rethrow;
+      data = cached;
+      offline = true;
+    }
     if (client.auth.currentUser?.id != uid) throw StateError('Sesión cambiada');
     final s = Spaces(
       uid,
       data,
       (prefs.getStringList('hidden_spaces_$uid') ?? []).toSet(),
     );
+    s.offline = offline;
+    if (!offline) {
+      try {
+        await Future.wait(
+          s.calendars.where((c) => c['level'] == 2 && c['legacy'] != true).map((
+            c,
+          ) async {
+            c['mask'] = 0;
+            c['mask'] = await spaceTool(
+              c['id'],
+              'mask',
+            ).timeout(const Duration(seconds: 10)) as int;
+          }),
+        );
+        if (!store.active) throw StateError('Sesión cambiada');
+        await store.remember(s.calendars);
+      } catch (_) {
+        s.cacheError = true;
+      }
+    }
+    for (final c in s.calendars) {
+      c.addAll(store.decorate(c));
+    }
+    if (!offline && (store.pending.isNotEmpty || store.links.isNotEmpty)) {
+      try {
+        await store.flush(s);
+      } catch (_) {
+        s.cacheError = true;
+      }
+    }
     final legacy = s.calendars.where((c) => c['legacy'] == true).firstOrNull;
     if (legacy != null) {
       final mask = [legacy['id'] as String, legacy['name'] as String];
@@ -141,7 +196,7 @@ class Spaces {
   }
 
   Iterable<RowData> get writable =>
-      calendars.where((c) => c['level'] >= 2 && c['legacy'] != true);
+      calendars.where((c) => spaceAllows(c, 1) && c['legacy'] != true);
   String? get hiddenLegacy => calendars
       .where((c) => c['legacy'] == true && hidden.contains(c['id']))
       .firstOrNull?['name'];
@@ -283,14 +338,11 @@ class CloudEvent {
       : (row['start_hour'] ?? '');
   String get title => row['title'] ?? (note ? 'Nota' : 'Turno');
   Future<void> remove() async {
-    await Spaces.client.rpc(
-      'tombstone_shared_calendar_${note ? 'note' : 'shift'}',
-      params: {
-        'p_calendar_id': calendar['id'],
-        'p_sync_key': row['sync_key'],
-        'p_expected_revision': row['revision'],
-      },
-    );
+    await writeShared('tombstone_shared_calendar_${note ? 'note' : 'shift'}', {
+      'p_calendar_id': calendar['id'],
+      'p_sync_key': row['sync_key'],
+      'p_expected_revision': row['revision'],
+    }, uid: calendar['_uid'] ?? Spaces.client.auth.currentUser!.id);
   }
 }
 
@@ -403,10 +455,6 @@ class CloudWindow {
   }
 }
 
-final _cloudWindowProvider = Provider.autoDispose((ref) {
-  ref.watch(activeSpacesProvider);
-  return CloudWindow();
-});
 // Keep backfill independent of month navigation and the one-minute refresh.
 final _invitedCatalog = FutureProvider.autoDispose
     .family<void, (String, String)>((ref, account) async {
@@ -428,15 +476,15 @@ final cloudMonthProvider = FutureProvider.autoDispose<List<CloudEvent>>((
     focusedMonthProvider.select((d) => DateTime(d.year, d.month)),
   );
   if (s == null) return [];
-  for (final calendar in s.calendars) {
-    final id = calendar['id'] as String;
-    if (calendar['level'] != 3 && !s.hidden.contains(id)) {
-      ref.listen(_invitedCatalog((s.uid, id)), (_, _) {});
+  if (!s.offline) {
+    for (final calendar in s.calendars) {
+      final id = calendar['id'] as String;
+      if (calendar['level'] != 3 && !s.hidden.contains(id)) {
+        ref.listen(_invitedCatalog((s.uid, id)), (_, _) {});
+      }
     }
   }
-  final events = await ref
-      .watch(_cloudWindowProvider)
-      .read(date, (from, until) => s.month(date, from: from, until: until));
+  final events = await s.syncedMonth(date);
   bool active() => ref.mounted && Spaces.client.auth.currentUser?.id == s.uid;
   if (!ref.mounted) return [];
   final catalog = <String, TurnoType>{};
@@ -473,6 +521,8 @@ final cloudMonthProvider = FutureProvider.autoDispose<List<CloudEvent>>((
   }
 });
 final cloudEventsProvider = Provider.autoDispose<List<CloudEvent>>((ref) {
+  final uid = ref.watch(authUserProvider).asData?.value?.id;
+  if (uid != null) ref.watch(liveSpacesProvider(uid));
   final s = ref.watch(activeSpacesProvider);
   final state = ref.watch(cloudMonthProvider);
   if (s == null || state.hasError) return [];

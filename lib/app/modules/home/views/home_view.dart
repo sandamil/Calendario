@@ -1,3 +1,4 @@
+import '../../sync/services/spaces.dart' show spaceAlerts;
 import '../../ajustes/views/storage_stub.dart'
     if (dart.library.js_interop) '../../ajustes/views/storage_web.dart';
 
@@ -844,9 +845,18 @@ class _HomeViewState extends State<HomeView> {
     }
   }
 
+  void _showSharedAlert() {
+    final notice = spaceAlerts.value;
+    if (!mounted || notice == null || ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(notice)));
+  }
+
   @override
   void initState() {
     super.initState();
+    spaceAlerts.addListener(_showSharedAlert);
     if (kIsWeb) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!await storageWarning() || !mounted) return;
@@ -946,6 +956,7 @@ class _HomeViewState extends State<HomeView> {
   late final AppLifecycleListener _adLifecycle;
   @override
   void dispose() {
+    spaceAlerts.removeListener(_showSharedAlert);
     _adLifecycle.dispose();
     _monthSheetController.dispose();
     isDialOpen.dispose();

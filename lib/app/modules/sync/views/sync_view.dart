@@ -333,42 +333,38 @@ class _SyncViewState extends State<SyncView> {
     await _run(() async {
       var result = await _service!.sync(forcePull: true);
       if (result.conflicts.isNotEmpty && mounted) {
-        final resolution = await showDialog<SyncConflictResolution>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Cambios simultáneos'),
-            scrollable: true,
-            content: Text(
-              'Hay ${result.conflicts.length} elementos modificados en este móvil y también en el calendario compartido. No se ha sobrescrito ninguno. La opción se aplica a todos los conflictos. Si tienes dudas, aplaza la decisión y guarda una copia.',
+        final choices = <String, SyncConflictResolution>{};
+        for (final key in result.conflicts) {
+          if (!mounted) return;
+          final value = await showDialog<SyncConflictResolution>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Cambios simultáneos'),
+              scrollable: true,
+              content: Text(result.details[key] ?? 'Revisar este cambio'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Decidir más tarde'),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      Navigator.pop(ctx, SyncConflictResolution.keepThisDevice),
+                  child: const Text('Conservar este móvil'),
+                ),
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.pop(ctx, SyncConflictResolution.useSharedCopy),
+                  child: const Text('Usar el compartido'),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Decidir más tarde'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(
-                  dialogContext,
-                  SyncConflictResolution.keepThisDevice,
-                ),
-                child: const Text('Conservar este móvil'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(
-                  dialogContext,
-                  SyncConflictResolution.useSharedCopy,
-                ),
-                child: const Text('Usar el compartido'),
-              ),
-            ],
-          ),
-        );
-        if (resolution == null) {
-          _message =
-              'Sincronización parcial. Los conflictos siguen pendientes.';
-          return;
+          );
+          if (value != null) choices[key] = value;
         }
-        result = await _service!.sync(forcePull: true, resolution: resolution);
+        if (choices.isNotEmpty) {
+          result = await _service!.sync(forcePull: true, choices: choices);
+        }
       }
       _message = result.conflicts.isEmpty
           ? 'Sincronización terminada. Cambios locales: ${result.updatedOnDevice}; operaciones en nube: ${result.updatedInCloud}.'

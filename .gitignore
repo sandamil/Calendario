@@ -67,3 +67,5 @@ android/key.properties
 .backup_integracion_*/
 
 /supabase/.temp/
+
+/tool/calendar_spaces/node_modules/

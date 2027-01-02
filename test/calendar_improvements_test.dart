@@ -14,6 +14,93 @@ import 'package:http/http.dart' as http;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('Permisos independientes y compatibilidad con editores previos', () {
+    for (final bit in [1, 2, 4]) {
+      expect(spaceAllows({'level': 1, 'mask': 7}, bit), isFalse);
+      expect(spaceAllows({'level': 2}, bit), isTrue);
+      for (final mask in [1, 2, 4]) {
+        expect(spaceAllows({'level': 2, 'mask': mask}, bit), bit == mask);
+      }
+    }
+  });
+  test('Cambios parciales respetan calendario, revisión, traslado y baja', () {
+    final row = {
+      'calendar_id': 'a',
+      'sync_key': 'k',
+      'shift_date': '2027-01-03',
+      'revision': 2,
+    };
+    final other = {...row, 'calendar_id': 'b'};
+    for (final delta in [
+      {'is_deleted': true},
+      {'shift_date': '2027-02-01'},
+    ]) {
+      expect(
+        mergeChanges(
+          [row, other],
+          [
+            {...row, ...delta, 'revision': 3},
+            {...other, 'revision': 1, 'is_deleted': true},
+          ],
+          '2027-01-01',
+          '2027-02-01',
+        ),
+        [other],
+      );
+    }
+  });
+  test(
+    'El vínculo respeta cambios de terceros aunque el original siga igual',
+    () {
+      final d = CuadranteDay(
+        dateTime: DateTime(2027),
+        syncKey: 'k',
+        title: 'M',
+      );
+      final r = {...linkFields(d), 'sync_key': 'copy/u/k', 'revision': 1};
+      final base = planLink('u', 'a', [d], [r], {});
+      final prior = {'revisions': base.revisions, 'hashes': base.hashes};
+      expect(base.writes, isEmpty);
+      final conflict = planLink(
+        'u',
+        'a',
+        [d],
+        [
+          {...r, 'revision': 2, 'title': 'N'},
+        ],
+        prior,
+      );
+      expect(conflict.writes, isEmpty);
+      expect(conflict.differences.single, contains('Revisar'));
+      d.title = 'T';
+      expect(
+        planLink(
+          'u',
+          'a',
+          [d],
+          [r],
+          prior,
+        ).writes.single['p_expected_revision'],
+        1,
+      );
+    },
+  );
+  test('Caché opcional aislada y pendientes independientes', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final a = SpaceStore('a', prefs), b = SpaceStore('b', prefs);
+    expect(a.offlineList(), isNull);
+    await prefs.setBool('${a.prefix}offline', true);
+    await a.remember([
+      {'id': 'c', 'level': 2},
+    ]);
+    expect(a.offlineList(), isNotNull);
+    await a.enqueue('save', {'p_calendar_id': 'c'});
+    expect(b.pending, isEmpty);
+    await a.clearCache();
+    expect(a.offlineList(), isNull);
+    expect(a.pending, hasLength(1));
+  });
   test(
     'Los turnos compartidos conservan cada color, descripción y horario',
     () {

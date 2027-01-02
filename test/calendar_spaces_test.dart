@@ -14,6 +14,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Diagnóstico y acceso sin conexión en una pantalla estrecha', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final store = SpaceStore('u', await SharedPreferences.getInstance());
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(home: SpacePanel(Spaces('u', {}, {}), store, null)),
+    );
+    expect(find.text('Acceso sin conexión'), findsOneWidget);
+    expect(find.text('Reconstruir caché'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   test('consulta civil con fechas locales, UTC y registros antiguos', () {
     final items = [CuadranteDay(title: 'Día')];
     final day = DateTime(2028, 2, 29);

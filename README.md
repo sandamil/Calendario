@@ -10,7 +10,7 @@ Aplicación de calendario y gestión de turnos/cuadrantes para uso personal y co
 - Gestión de **turnos** y **cuadrantes** (creación/edición y asignación).
 - Notas asociadas al calendario y utilidades de productividad (p. ej. apertura de ubicaciones en Google Maps cuando aplica).
 - **Recuperación y copias de seguridad** locales (manifest/almacenamiento de recuperación y pruebas de integración asociadas).
-- [Calendarios compartidos en Android y PWA](docs/calendarios-compartidos.md) con Supabase, grupos, invitaciones personales y permisos de lectura o edición.
+- [Calendarios compartidos en Android y PWA](docs/calendarios-compartidos.md) con Supabase, grupos, permisos por acción, vínculos de cuadrantes, papelera y acceso opcional sin conexión.
 - PWA/web con soporte de inicialización específica (p. ej. `sqflite_common_ffi_web`).
 - Notificaciones locales y servicios auxiliares (anuncios, temas/ajustes, onboarding/ayuda).
 

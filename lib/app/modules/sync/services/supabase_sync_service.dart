@@ -13,6 +13,7 @@ import '../../../data/model/turno_type.dart';
 import '../../../data/local/task_database.dart';
 import '../../notas/services/notificaciones_service.dart';
 import 'sync_events.dart';
+import 'spaces.dart' show SpaceStore, restoringSpaces, pauseSpaceLinks;
 import 'sync_merge_engine.dart';
 
 class SharedCalendarInfo {
@@ -39,12 +40,14 @@ class SharedCalendarSyncResult {
     required this.updatedInCloud,
     required this.conflicts,
     required this.pendingChanges,
+    this.details = const {},
   });
 
   final int updatedOnDevice;
   final int updatedInCloud;
   final List<String> conflicts;
   final int pendingChanges;
+  final Map<String, String> details;
 }
 
 class SupabaseSyncService {
@@ -94,12 +97,15 @@ class SupabaseSyncService {
       throw StateError('Espera a que termine la sincronización.');
     }
     _restoring = true;
+    restoringSpaces = true;
     final linked = _activeCalendarId != null;
     try {
       await _stopLocalChangeListener();
       await _stopRealtime();
+      await pauseSpaceLinks();
       await restore();
     } finally {
+      restoringSpaces = false;
       _restoring = false;
       if (linked) unawaited(startIfLinked().catchError((Object e) {}));
     }
@@ -124,6 +130,11 @@ class SupabaseSyncService {
       throw StateError('Espera a que termine la sincronización.');
     }
     final prefs = await SharedPreferences.getInstance();
+    if (currentUser != null) {
+      final store = SpaceStore(currentUser!.id, prefs);
+      if (store.sending) throw StateError('Hay cambios en curso.');
+      await store.clearCache();
+    }
     for (final key in [
       _account,
       _savedCalendarIdKey,
@@ -328,15 +339,21 @@ class SupabaseSyncService {
 
   Future<SharedCalendarSyncResult> sync({
     bool forcePull = false,
-    SyncConflictResolution resolution = SyncConflictResolution.none,
+    Map<String, SyncConflictResolution> choices = const {},
   }) async {
     if (_restoring) throw StateError('Restauración en curso.');
-    final active = _activeSync;
-    if (active != null) return active;
-    final operation = _performSync(
-      forcePull: forcePull,
-      resolution: resolution,
-    );
+    final requestedBy = _requireUser().id;
+    while (_activeSync != null) {
+      try {
+        await _activeSync;
+      } catch (_) {
+        /* retry this request independently */
+      }
+    }
+    if (_restoring || _requireUser().id != requestedBy) {
+      throw StateError('Sesión cambiada');
+    }
+    final operation = _performSync(forcePull: forcePull, choices: choices);
     _activeSync = operation;
     try {
       return await operation;
@@ -347,7 +364,7 @@ class SupabaseSyncService {
 
   Future<SharedCalendarSyncResult> _performSync({
     bool forcePull = false,
-    SyncConflictResolution resolution = SyncConflictResolution.none,
+    Map<String, SyncConflictResolution> choices = const {},
   }) async {
     _requireUser();
     final group = await _cachedGroup();
@@ -359,6 +376,45 @@ class SupabaseSyncService {
     var cloudWrites = 0;
     var deviceUpdates = 0;
     final conflicts = <String>[];
+    final details = <String, String>{};
+    final account = _requireUser().id;
+    void check() {
+      if (currentUser?.id != account || _activeCalendarId != group.id) {
+        throw StateError('Sesión cambiada');
+      }
+    }
+
+    String describe(
+      String label,
+      Map<String, Object?>? local,
+      Map<String, dynamic>? remote,
+      Map<String, Object?> change,
+    ) {
+      final id = jsonEncode([
+        group.id,
+        label,
+        change['sync_key'],
+        change['token'],
+        change['id'],
+        remote?['revision'],
+      ]);
+      String summary(Map<String, Object?>? r) {
+        if (r == null || r['is_deleted'] == true) return 'Eliminado';
+        return [
+          r['title'],
+          r['datetime'] ?? r['shift_date'] ?? r['note_date'],
+          r['description'] ?? r['content'] ?? r['notes'],
+          r['startHour'] ?? r['start_hour'],
+          r['endHour'] ?? r['end_hour'],
+          r['site'],
+        ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+      }
+
+      details[id] =
+          '$label · ${group.calendarName}\nEn este dispositivo · ${summary(local)}\nCompartido · ${summary(remote)}';
+      return id;
+    }
+
     final shiftChanges = await CalendarioDB.db.pendingSyncChanges();
     final selected = await selectedNotes(group.id);
     bool included(Map<String, Object?> c) => selected.contains(c['sync_key']);
@@ -369,8 +425,12 @@ class SupabaseSyncService {
     final acknowledgedNotes = <Map<String, Object?>>[];
 
     for (final change in shiftChanges) {
+      check();
       final key = change['sync_key']?.toString();
       if (key == null) continue;
+      if (change['scope'] != null && change['scope'] != group.calendarName) {
+        continue;
+      }
       final local = await CalendarioDB.db.shiftBySyncKey(key);
       if (local != null &&
           local['cuadranteName']?.toString() != group.calendarName) {
@@ -378,7 +438,10 @@ class SupabaseSyncService {
       }
       if (local == null && change['operation'] != 'delete') continue;
       final isDelete = change['operation'] == 'delete';
-      final expectedRevision = (local?['syncRevision'] as num?)?.toInt() ?? 0;
+      final expectedRevision =
+          ((local?['syncRevision'] ?? change['base_revision']) as num?)
+              ?.toInt() ??
+          0;
       final params = <String, dynamic>{
         'p_calendar_id': group.id,
         'p_sync_key': key,
@@ -403,6 +466,10 @@ class SupabaseSyncService {
           params: params,
         );
         final revision = (rawRevision as num?)?.toInt();
+        check();
+        if (!isDelete && revision == null) {
+          throw StateError('Falta confirmación del servidor');
+        }
         if (!isDelete && revision != null) {
           await CalendarioDB.db.setSyncRevision(key, revision);
         }
@@ -420,32 +487,27 @@ class SupabaseSyncService {
           acknowledgedShifts.add(change);
           continue;
         }
+        check();
+        final id = describe('Turno', local, remote, change);
+        final resolution = choices[id] ?? SyncConflictResolution.none;
         if (remote != null &&
-            local != null &&
-            _sameShiftFields(local, remote)) {
-          await CalendarioDB.db.applyRemoteShift(
+            ((local != null && _sameShiftFields(local, remote)) ||
+                resolution == SyncConflictResolution.useSharedCopy)) {
+          final applied = await CalendarioDB.db.applyRemoteShift(
             remote,
             calendarName: group.calendarName,
+            resolving: change,
           );
-          acknowledgedShifts.add(change);
-          deviceUpdates++;
-          continue;
-        }
-        if (resolution == SyncConflictResolution.none) {
-          conflicts.add('Turno: $key');
-          continue;
-        }
-        if (resolution == SyncConflictResolution.useSharedCopy) {
-          if (remote == null) {
-            conflicts.add('Turno: $key');
-            continue;
+          if (applied) {
+            deviceUpdates++;
+            SyncEvents.instance.notify();
+          } else {
+            conflicts.add(id);
           }
-          await CalendarioDB.db.applyRemoteShift(
-            remote,
-            calendarName: group.calendarName,
-          );
-          acknowledgedShifts.add(change);
-          deviceUpdates++;
+          continue;
+        }
+        if (resolution != SyncConflictResolution.keepThisDevice) {
+          conflicts.add(id);
           continue;
         }
         final remoteRevision = (remote?['revision'] as num?)?.toInt() ?? 0;
@@ -457,6 +519,10 @@ class SupabaseSyncService {
           params: params,
         );
         final revision = (rawRevision as num?)?.toInt();
+        check();
+        if (!isDelete && revision == null) {
+          throw StateError('Falta confirmación del servidor');
+        }
         if (!isDelete && revision != null) {
           await CalendarioDB.db.setSyncRevision(key, revision);
         }
@@ -466,12 +532,16 @@ class SupabaseSyncService {
     }
 
     for (final change in noteChanges) {
+      check();
       final key = change['sync_key']?.toString();
       if (key == null) continue;
       final local = await NotasDB.instance.noteBySyncKey(key);
       if (local == null && change['operation'] != 'delete') continue;
       final isDelete = change['operation'] == 'delete';
-      final expectedRevision = (local?['syncRevision'] as num?)?.toInt() ?? 0;
+      final expectedRevision =
+          ((local?['syncRevision'] ?? change['base_revision']) as num?)
+              ?.toInt() ??
+          0;
       final params = <String, dynamic>{
         'p_calendar_id': group.id,
         'p_sync_key': key,
@@ -506,6 +576,10 @@ class SupabaseSyncService {
           params: params,
         );
         final revision = (rawRevision as num?)?.toInt();
+        check();
+        if (!isDelete && revision == null) {
+          throw StateError('Falta confirmación del servidor');
+        }
         if (!isDelete && revision != null) {
           await NotasDB.instance.setSyncRevision(key, revision);
         }
@@ -523,24 +597,26 @@ class SupabaseSyncService {
           acknowledgedNotes.add(change);
           continue;
         }
-        if (remote != null && local != null && _sameNoteFields(local, remote)) {
-          await NotasDB.instance.applyRemoteNote(remote);
-          acknowledgedNotes.add(change);
-          deviceUpdates++;
-          continue;
-        }
-        if (resolution == SyncConflictResolution.none) {
-          conflicts.add('Nota: $key');
-          continue;
-        }
-        if (resolution == SyncConflictResolution.useSharedCopy) {
-          if (remote == null) {
-            conflicts.add('Nota: $key');
-            continue;
+        check();
+        final id = describe('Nota', local, remote, change);
+        final resolution = choices[id] ?? SyncConflictResolution.none;
+        if (remote != null &&
+            ((local != null && _sameNoteFields(local, remote)) ||
+                resolution == SyncConflictResolution.useSharedCopy)) {
+          final applied = await _applyRemoteNoteLocally(
+            remote,
+            resolving: change,
+          );
+          if (applied) {
+            deviceUpdates++;
+            SyncEvents.instance.notify();
+          } else {
+            conflicts.add(id);
           }
-          await NotasDB.instance.applyRemoteNote(remote);
-          acknowledgedNotes.add(change);
-          deviceUpdates++;
+          continue;
+        }
+        if (resolution != SyncConflictResolution.keepThisDevice) {
+          conflicts.add(id);
           continue;
         }
         final remoteRevision = (remote?['revision'] as num?)?.toInt() ?? 0;
@@ -552,6 +628,10 @@ class SupabaseSyncService {
           params: params,
         );
         final revision = (rawRevision as num?)?.toInt();
+        check();
+        if (!isDelete && revision == null) {
+          throw StateError('Falta confirmación del servidor');
+        }
         if (!isDelete && revision != null) {
           await NotasDB.instance.setSyncRevision(key, revision);
         }
@@ -560,6 +640,7 @@ class SupabaseSyncService {
       }
     }
 
+    check();
     await CalendarioDB.db.acknowledgeSyncChanges(acknowledgedShifts);
     await NotasDB.instance.acknowledgeSyncChanges(acknowledgedNotes);
 
@@ -585,8 +666,14 @@ class SupabaseSyncService {
       updatedOnDevice: deviceUpdates,
       updatedInCloud: cloudWrites,
       conflicts: List.unmodifiable(conflicts),
+      details: details,
       pendingChanges:
-          remainingShifts.length + remainingNotes.where(included).length,
+          remainingShifts
+              .where(
+                (r) => r["scope"] == null || r["scope"] == group.calendarName,
+              )
+              .length +
+          remainingNotes.where(included).length,
     );
   }
 
@@ -597,7 +684,20 @@ class SupabaseSyncService {
     String? cursor,
     String? invitedUid,
   ) async {
-    if (_pulling || _restoring) return 0;
+    final account = _requireUser().id;
+    while (_pulling) {
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    }
+    void check() {
+      if (_restoring ||
+          account != currentUser?.id ||
+          _activeCalendarId != calendarId) {
+        throw StateError('Sesión cambiada');
+      }
+    }
+
+    check();
+    bool deferred = false;
     _pulling = true;
     try {
       final serverTime = await _client.rpc('get_sync_server_time');
@@ -629,14 +729,17 @@ class SupabaseSyncService {
       var updated = 0;
       final types = <String, TurnoType>{};
       for (final row in shifts) {
+        check();
         final key = row['sync_key']?.toString();
         if (key != null && await CalendarioDB.db.hasPendingSyncChange(key)) {
+          deferred = true;
           continue;
         }
         final applied = await CalendarioDB.db.applyRemoteShift(
           row,
           calendarName: calendarName,
         );
+        if (!applied) deferred = true;
         if (applied) {
           updated++;
           if (invitedUid != null) {
@@ -657,22 +760,31 @@ class SupabaseSyncService {
         );
       }
       for (final row in notes) {
+        check();
         final key = row['sync_key']?.toString();
         if (key != null && await NotasDB.instance.hasPendingSyncChange(key)) {
+          deferred = true;
           continue;
         }
         final applied = await _applyRemoteNoteLocally(row);
-        if (applied) updated++;
+        if (applied) {
+          updated++;
+        } else {
+          deferred = true;
+        }
       }
 
+      check();
       final safeCursor = DateTime.parse(upperBound)
           .subtract(const Duration(seconds: 2))
           .toUtc()
           .toIso8601String();
-      await (await SharedPreferences.getInstance()).setString(
-        cursorKey,
-        safeCursor,
-      );
+      if (!deferred) {
+        await (await SharedPreferences.getInstance()).setString(
+          cursorKey,
+          safeCursor,
+        );
+      }
       if (updated > 0) SyncEvents.instance.notify();
       return updated;
     } finally {
@@ -852,12 +964,18 @@ class SupabaseSyncService {
     SyncEvents.instance.notify();
   }
 
-  Future<bool> _applyRemoteNoteLocally(Map<String, dynamic> row) async {
+  Future<bool> _applyRemoteNoteLocally(
+    Map<String, dynamic> row, {
+    Map<String, Object?>? resolving,
+  }) async {
     final key = row['sync_key']?.toString();
     if (key == null || key.isEmpty) return false;
 
     final previous = await NotasDB.instance.noteBySyncKey(key);
-    final applied = await NotasDB.instance.applyRemoteNote(row);
+    final applied = await NotasDB.instance.applyRemoteNote(
+      row,
+      resolving: resolving,
+    );
     if (!applied || previous == null) return applied;
 
     final alarmId =

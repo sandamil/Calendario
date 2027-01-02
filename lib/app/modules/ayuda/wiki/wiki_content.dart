@@ -670,11 +670,14 @@ const wikiEntries = <WikiEntry>[
       'Desliza la lista hacia abajo o pulsa Actualizar para consultar los últimos cambios.',
       'Los turnos compartidos muestran el color enviado para cada día. Al abrir un calendario invitado visible se crean los tipos que faltan en este dispositivo. Las plantillas se conservan aunque ocultes el calendario.',
       'En los calendarios nuevos, cambia el color desde Tipos de turno para personalizar tu vista. Si modificas una plantilla que también usas en tus cuadrantes locales, esos turnos se actualizarán como de costumbre.',
+      'Copiar crea eventos independientes. Vincular envía altas y modificaciones del cuadrante desde este dispositivo mientras la app está abierta y el calendario visible. Revisa las diferencias antes de confirmar. Los borrados locales no eliminan turnos compartidos.',
+      'En cada calendario puedes personalizar nombre y color, activar avisos en la agenda, consultar el historial y guardar plantillas. Con permiso de edición puedes restaurar eventos en la papelera.',
+      'En Gestionar acceso, el propietario puede limitar quién crea, edita o elimina eventos. En Sincronización puedes revisar conflictos y reintentar envíos. Reconstruir la caché conserva los pendientes.',
       'Para el cuadrante local ya vinculado y los códigos antiguos de 12 caracteres, abre Sincronización anterior. Allí también puedes elegir qué notas enviar y resolver conflictos.',
     ],
     limitaciones: [
       'Ocultar un calendario solo cambia tu vista. Para retirar permisos abre Gestionar acceso.',
-      'Los calendarios nuevos necesitan conexión. Puedes seguir usando la agenda local sin red.',
+      'Para activar el acceso sin conexión, abre Sincronización en Mis calendarios y visita los meses que necesitas. La copia se puede consultar durante 24 horas desde la última comprobación. Los pendientes permanecen en el dispositivo hasta enviarlos o descartarlos.',
     ],
     relacionadas: [
       'permisos',

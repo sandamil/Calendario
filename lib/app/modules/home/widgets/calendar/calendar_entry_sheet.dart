@@ -21,7 +21,9 @@ typedef CalendarWriter = Future<void> Function(
 });
 final calendarWriterProvider = Provider<CalendarWriter>(
   (ref) => (operation, {required params}) async {
-    await Spaces.client.rpc(operation, params: params);
+    final uid = ref.read(activeSpacesProvider)?.uid;
+    if (uid == null) throw StateError('Sesión cambiada');
+    await writeShared(operation, params, uid: uid);
   },
 );
 
@@ -73,6 +75,7 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
     if (busy || (!widget.note && shift == null)) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final online = destination != null;
+    var queued = false;
     final spaces = ref.read(activeSpacesProvider);
     final target = spaces?.writable
         .where((v) => v['id'] == destination)
@@ -179,6 +182,8 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
           if (id <= 0) throw StateError('Turno sin guardar');
         }
       }
+    } on QueuedChange {
+      queued = true;
     } catch (e) {
       if (mounted) {
         setState(
@@ -205,7 +210,9 @@ class _EntryState extends ConsumerState<CalendarEntrySheet> {
       messenger?.showSnackBar(
         SnackBar(
           content: Text(
-            "Guardado en ${target!['name']}${spaces!.hidden.contains(destination) ? ' · Calendario oculto' : ''}",
+            queued
+                ? 'Pendiente de enviar · Mis calendarios'
+                : "Guardado en ${target!['name']}${spaces!.hidden.contains(destination) ? ' · Calendario oculto' : ''}",
           ),
         ),
       );

@@ -202,6 +202,16 @@ class CalendarioDB {
         created_at INTEGER NOT NULL
       )
     ''');
+    final outbox = await db.rawQuery('PRAGMA table_info(sync_outbox)');
+    for (final column in [
+      'base_revision INTEGER',
+      'scope TEXT',
+      'token TEXT',
+    ]) {
+      if (!outbox.any((r) => r['name'] == column.split(' ').first)) {
+        await db.execute('ALTER TABLE sync_outbox ADD COLUMN $column');
+      }
+    }
     await db.execute('''
       CREATE TABLE IF NOT EXISTS sync_meta (
         key TEXT PRIMARY KEY,
@@ -221,7 +231,7 @@ class CalendarioDB {
       BEGIN
         INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (NEW.syncKey, 'upsert', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
-        UPDATE sync_outbox SET operation = 'upsert', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
+        UPDATE sync_outbox SET operation = 'upsert', token=hex(randomblob(16)), scope=NEW.cuadranteName, base_revision=NEW.syncRevision, created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
       END
     ''');
     await db.execute('''
@@ -231,10 +241,10 @@ class CalendarioDB {
       BEGIN
         INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (OLD.syncKey, 'delete', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
-        UPDATE sync_outbox SET operation = 'delete', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
+        UPDATE sync_outbox SET operation = 'delete', token=hex(randomblob(16)), scope=OLD.cuadranteName, base_revision=OLD.syncRevision, created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
         INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (NEW.syncKey, 'upsert', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
-        UPDATE sync_outbox SET operation = 'upsert', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
+        UPDATE sync_outbox SET operation = 'upsert', token=hex(randomblob(16)), scope=NEW.cuadranteName, base_revision=NEW.syncRevision, created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = NEW.syncKey;
       END
     ''');
     await db.execute('''
@@ -244,7 +254,7 @@ class CalendarioDB {
       BEGIN
         INSERT OR IGNORE INTO sync_outbox(sync_key, operation, created_at)
         VALUES (OLD.syncKey, 'delete', CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
-        UPDATE sync_outbox SET operation = 'delete', created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
+        UPDATE sync_outbox SET operation = 'delete', token=hex(randomblob(16)), scope=OLD.cuadranteName, base_revision=OLD.syncRevision, created_at = CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER) WHERE sync_key = OLD.syncKey;
       END
     ''');
   }
@@ -1182,8 +1192,13 @@ class CalendarioDB {
     for (final change in changes) {
       await client.delete(
         'sync_outbox',
-        where: 'id = ? AND created_at = ? AND operation = ?',
-        whereArgs: [change['id'], change['created_at'], change['operation']],
+        where: 'id = ? AND created_at = ? AND operation = ? AND token IS ?',
+        whereArgs: [
+          change['id'],
+          change['created_at'],
+          change['operation'],
+          change['token'],
+        ],
       );
     }
   }
@@ -1212,6 +1227,7 @@ class CalendarioDB {
   Future<bool> applyRemoteShift(
     Map<String, dynamic> row, {
     required String calendarName,
+    Map<String, Object?>? resolving,
   }) async {
     final client = (await database)!;
     final key = row['sync_key']?.toString();
@@ -1219,12 +1235,22 @@ class CalendarioDB {
     return client.transaction((txn) async {
       final pending = await txn.query(
         'sync_outbox',
-        columns: ['id'],
         where: 'sync_key = ?',
         whereArgs: [key],
         limit: 1,
       );
-      if (pending.isNotEmpty) return false;
+      if (resolving == null) {
+        if (pending.isNotEmpty) return false;
+      } else if (pending.isEmpty ||
+          [
+            'id',
+            'sync_key',
+            'operation',
+            'created_at',
+            'token',
+          ].any((k) => pending.single[k] != resolving[k])) {
+        return false;
+      }
       await txn.insert('sync_meta', {
         'key': 'applying_remote',
         'value': '1',
@@ -1240,7 +1266,16 @@ class CalendarioDB {
         final currentRevision = existing.isEmpty
             ? 0
             : (existing.first['syncRevision'] as num?)?.toInt() ?? 0;
-        if (existing.isNotEmpty && incomingRevision <= currentRevision) {
+        if (existing.isNotEmpty && incomingRevision < currentRevision) {
+          return resolving == null;
+        }
+        if (resolving != null) {
+          await txn.delete(
+            'sync_outbox',
+            where: 'sync_key = ?',
+            whereArgs: [key],
+          );
+        } else if (existing.isNotEmpty && incomingRevision == currentRevision) {
           return true;
         }
         if (row['is_deleted'] == true) {
