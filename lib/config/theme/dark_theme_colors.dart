@@ -2,6 +2,7 @@
 
 import 'package:calendario2/config/util/hex_color.dart';
 import 'package:material_ui/material_ui.dart';
+import 'calendar_surfaces.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 
 // TODO add your dark theme colors palette
@@ -12,13 +13,13 @@ class DarkThemeColors {
   static const Color accentColor = Color(0xFFFF9800);
 
   //APPBAR
-  static const Color appBarColor = const Color(0x00ffa500);
+  static const Color appBarColor = CalendarSurfaces.darkBackground;
 
   //SCAFFOLD
-  static const Color scaffoldBackgroundColor = Color(0xff303030);
+  static const Color scaffoldBackgroundColor = CalendarSurfaces.darkBackground;
   static const Color backgroundColor = Color(0xff333333);
   static const Color dividerColor = Color(0xff898276);
-  static const Color cardColor = Color(0xff353535);
+  static const Color cardColor = CalendarSurfaces.darkPanel;
 
   //ICONS
   static const Color appBarIconsColor = Colors.white;

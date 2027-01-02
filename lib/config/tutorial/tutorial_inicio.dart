@@ -9,7 +9,7 @@ const _info2 =
 const _info5 = "Calendario";
 const _info6 =
     "En el calendario aparecen los turnos de tu cuadrante creado y las notas guardadas."
-    "\nPuedes cambiar entre las vistas Mes, Semana y Agenda con el selector superior."
+    "\nPuedes cambiar entre las vistas Mes, Semana y Agenda desde los tres puntos de arriba a la derecha."
     "\nAl pulsar cada día verás debajo su agenda con los turnos y las notas de ese día"
     "\nSi mantienes pulsado encima de algún día podrás añadir de forma rápida un turno o una nota";
 const _info7 = "Agenda del día";

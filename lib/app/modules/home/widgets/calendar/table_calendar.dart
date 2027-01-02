@@ -15,6 +15,7 @@ import '../../../../data/model/task_model.dart';
 import '../../providers/calendar_window.dart';
 import '../../utils/civil_day.dart';
 import 'calendar_brush.dart';
+import 'calendar_view_mode_selector.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -106,6 +107,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final style = ref.watch(gridStyleProvider);
     final todayDate = DateTime.now();
     final selectedDay =
         ref.watch(selectedDayProvider) ?? ref.watch(focusedMonthProvider);
@@ -205,6 +207,18 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                       (v) {
                         if (mounted) {
                           setState(() => highContrast = v);
+                          if (style.opacity >= 0) {
+                            ref.read(gridStyleProvider.notifier).save((
+                              shift: style.shift,
+                              event: style.event,
+                              tone: style.tone,
+                              opacity: -1,
+                              today: style.today,
+                              holiday: style.holiday,
+                              weekend: style.weekend,
+                              reverse: style.reverse,
+                            ));
+                          }
                         }
                       },
                     ),
@@ -239,6 +253,15 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                             turnosPorDia[d] ?? const <CuadranteDay>[];
                         final notes = notasPorDia[d] ?? const <Task>[];
                         final holiday = festivosPorDia[d]?.isNotEmpty ?? false;
+                        final fill = selected
+                            ? primaryColor.withValues(alpha: .20)
+                            : today && style.today
+                            ? primaryColor.withValues(alpha: .35)
+                            : holiday && style.holiday
+                            ? const Color(0xffeb6376).withValues(alpha: .22)
+                            : d.weekday >= 6 && style.weekend
+                            ? const Color(0xff6799d8).withValues(alpha: .15)
+                            : MyColors.cellColor;
                         final cell = Stack(
                           fit: StackFit.expand,
                           children: [
@@ -246,9 +269,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                               alignment: Alignment.topCenter,
                               padding: EdgeInsets.symmetric(vertical: 1.h),
                               decoration: BoxDecoration(
-                                color: selected
-                                    ? primaryColor.withValues(alpha: .20)
-                                    : MyColors.cellColor,
+                                color: fill,
                                 border: Border.all(
                                   width: selected || today ? 2.w : .7.w,
                                   color: selected || today
@@ -269,12 +290,16 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                               ),
                             ),
                             if (shifts.isNotEmpty || notes.isNotEmpty)
-                              _markers(context, shifts, notes),
+                              _markers(context, shifts, notes, style),
                           ],
                         );
                         return outside
                             ? Opacity(
-                                opacity: highContrast ? 0.68 : 0.38,
+                                opacity: style.opacity >= 0
+                                    ? style.opacity / 100
+                                    : highContrast
+                                    ? 0.68
+                                    : 0.38,
                                 child: cell,
                               )
                             : cell;
@@ -321,6 +346,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
     BuildContext context,
     List<CuadranteDay> events,
     List<Task> notasDelDia,
+    GridStyle style,
   ) {
     final theme = Theme.of(context);
     final total = events.length + notasDelDia.length;
@@ -328,20 +354,55 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context);
         final header = scale.scale(16.sp) * 1.3 + 5;
-        final row = scale.scale(10.sp) * 1.2 + 3;
+        final doubleLine =
+            style.shift == ShiftLabel.nameTime ||
+            style.shift == ShiftLabel.hours;
+        final row = scale.scale(10.sp) * (doubleLine ? 2.3 : 1.2) + 3;
         final capacity = ((box.maxHeight - header - 1) / row).floor().clamp(
           1,
           4,
         );
         final chips = <Widget>[];
-        Widget chip(String label, Color bg, {bool note = false}) {
-          final fg = bg.computeLuminance() > .179 ? Colors.black : Colors.white;
+        Widget chip(
+          String label,
+          Color bg, {
+          bool note = false,
+          IconData? symbol,
+        }) {
+          if (symbol != null) {
+            return Expanded(
+              child: Center(
+                child: Icon(symbol, size: 14, color: bg, semanticLabel: label),
+              ),
+            );
+          }
+          if (note && style.event == EventLabel.dot) {
+            return Expanded(
+              child: Center(
+                child: Icon(
+                  Icons.circle,
+                  size: 8,
+                  color: theme.colorScheme.onSurface,
+                  semanticLabel: label,
+                ),
+              ),
+            );
+          }
+          final outline = note && style.event == EventLabel.outline;
+          final fg = outline
+              ? theme.colorScheme.onSurface
+              : bg.computeLuminance() > .179
+              ? Colors.black
+              : Colors.white;
           return Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: .5),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: bg,
+                  color: outline ? Colors.transparent : bg,
+                  border: outline
+                      ? Border.all(color: fg.withValues(alpha: .65))
+                      : null,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Center(
@@ -353,6 +414,7 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
                         if (note) Icon(Icons.notes, size: 10, color: fg),
                         Text(
                           label,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             height: 1.1,
                             fontSize: 10.sp,
@@ -375,15 +437,51 @@ class _TableCalendarWidgetState extends ConsumerState<TableCalendarWidget> {
             (slots - (notasDelDia.isNotEmpty && slots > 1 ? 1 : 0)).clamp(0, 2);
         String short(String s) =>
             s.characters.length > 5 ? '${s.characters.take(4)}…' : s;
-        for (final e in events.take(shiftSlots)) {
+        final ordered = style.reverse
+            ? (events.toList()..sort(
+                (a, b) => (b.startHour ?? '').compareTo(a.startHour ?? ''),
+              ))
+            : events;
+        for (final e in ordered.take(shiftSlots)) {
           final tone = HexColor(e.color ?? '607D8B');
           chips.add(
             chip(
-              short((e.title ?? 'Turno').toUpperCase()),
+              switch (style.shift) {
+                ShiftLabel.symbol => e.description ?? e.title ?? 'Turno',
+                ShiftLabel.nameTime =>
+                  '${short(e.description?.isNotEmpty == true ? e.description! : e.title ?? "Turno")}\n${e.startHour ?? ""}',
+                ShiftLabel.hours when e.startHour?.isNotEmpty == true =>
+                  '${e.startHour}\n${e.endHour ?? ""}',
+                ShiftLabel.name when e.description?.trim().isNotEmpty == true =>
+                  short(e.description!),
+                ShiftLabel.time when e.startHour?.isNotEmpty == true =>
+                  e.startHour!,
+                _ => short((e.title ?? 'Turno').toUpperCase()),
+              },
               Color.alphaBlend(
-                tone.withValues(alpha: .5),
-                theme.colorScheme.surface,
+                tone.withValues(
+                  alpha: switch (style.tone) {
+                    ShiftTone.normal => .5,
+                    ShiftTone.vivid => 1,
+                    ShiftTone.pastel => .34,
+                    ShiftTone.subtle => .19,
+                  },
+                ),
+                theme.brightness == Brightness.dark
+                    ? const Color(0xff353535)
+                    : const Color(0xffe5e5e5),
               ),
+              symbol: style.shift != ShiftLabel.symbol
+                  ? null
+                  : switch (int.tryParse(
+                          (e.startHour ?? '').split(':').first,
+                        ) ??
+                        -1) {
+                      -1 => Icons.coffee_rounded,
+                      < 6 || >= 21 => Icons.nightlight_round,
+                      < 13 => Icons.wb_sunny_rounded,
+                      _ => Icons.wb_twilight_rounded,
+                    },
             ),
           );
         }

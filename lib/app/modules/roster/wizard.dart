@@ -1,3 +1,6 @@
+import 'reader_panel.dart';
+import '../../../config/theme/calendar_surfaces.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -814,15 +817,39 @@ class _Wizard extends ConsumerState<RosterWizard> {
             (cycle == null || cycle.codes.any((c) => links[c] == null)));
     final dirty =
         input.text != codes.join(' ') && !listEquals(tokens(input.text), codes);
+    final dark = theme.brightness == Brightness.dark;
+    final accent = CalendarSurfaces.accent(dark);
     Widget button(String text, IconData icon, Future<void> Function() action) =>
-        OutlinedButton.icon(
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(
+            backgroundColor: accent.withValues(alpha: .11),
+            foregroundColor: accent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(13),
+            ),
+          ),
           onPressed: busy ? null : () => run(action),
           icon: Icon(icon),
           label: Text(text),
         );
-    Widget title(String text) => Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Text(text, style: theme.textTheme.titleMedium),
+    Widget sourceRow(
+      String text,
+      IconData icon,
+      Future<void> Function() action,
+    ) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      visualDensity: VisualDensity.compact,
+      leading: Container(
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Icon(icon, color: accent, size: 21),
+      ),
+      title: Text(text, style: CalendarSurfaces.title(palette.onSurface, 15)),
+      trailing: const Icon(Icons.chevron_right, size: 19),
+      onTap: busy ? null : () => run(action),
     );
     int index(DateTime d) => DateTime.utc(
       d.year,
@@ -832,7 +859,8 @@ class _Wizard extends ConsumerState<RosterWizard> {
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Reconocer cuadrante')),
+        backgroundColor: CalendarSurfaces.background(dark),
+        appBar: readerBar(context, 'Reconocer cuadrante', busy: busy),
         body: SafeArea(
           child: Column(
             children: [
@@ -857,600 +885,650 @@ class _Wizard extends ConsumerState<RosterWizard> {
                       else if (!ready)
                         button('Cargar datos', Icons.refresh, load)
                       else if (added.isNotEmpty) ...[
-                        title('Se añadieron ${ids.length} turnos'),
-                        const Text(
-                          'Puedes retirar el lote mientras esta pantalla siga abierta y los turnos no hayan cambiado.',
-                        ),
-                        button('Deshacer importación', Icons.undo, undo),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Terminar'),
-                        ),
-                      ] else ...[
-                        title('1 · Origen'),
-                        const Text(
-                          'Procesamiento local. Incluye la cabecera con los días y elige una sola fila. En la web la primera lectura necesita conexión para descargar el lector.',
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            button(
-                              'Cámara',
-                              Icons.photo_camera_outlined,
-                              () => file(true),
-                            ),
-                            button(
-                              'Foto, PDF o Excel',
-                              Icons.attach_file,
-                              () => file(false),
-                            ),
-                            button(
-                              'Cuadrante existente',
-                              Icons.calendar_month,
-                              local,
-                            ),
-                            if (saved.isNotEmpty)
-                              button(
-                                'Usar plantilla',
-                                Icons.bookmarks_outlined,
-                                () => template(false),
-                              ),
-                          ],
-                        ),
-                        title('2 · Comprobar la secuencia'),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Primer día de la fila'),
-                          subtitle: Text(label(first)),
-                          trailing: const Icon(Icons.edit_calendar),
-                          onTap: () => run(() async {
-                            final d = await date(first);
-                            if (d != null) {
-                              if (civilDay(
-                                d,
-                                codes.isEmpty ? 0 : codes.length - 1,
-                              ).isAfter(calendarLast)) {
-                                throw const FormatException(
-                                  'Fecha fuera de rango.',
-                                );
-                              }
-                              first = d;
-                              page = d;
-                              length = codes.length;
-                            }
-                          }),
-                        ),
-                        TextField(
-                          controller: input,
-                          minLines: 2,
-                          maxLines: 5,
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            labelText: 'Un código por día',
-                            hintText: 'M M T T N N L L L L',
-                            helperText: 'Separa con espacios. Usa ? para cada día dudoso.',
-                          ),
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            button(
-                              'Analizar secuencia',
-                              Icons.analytics_outlined,
-                              () async {
-                                source = null;
-                                final entered = tokens(input.text);
-                                if (codes.isEmpty) {
-                                  update(entered, keep: true);
-                                } else if (!listEquals(codes, entered)) {
-                                  if (lowConfidence.isNotEmpty &&
-                                      entered.length != codes.length) {
-                                    throw const FormatException(
-                                      'Corrige primero las celdas marcadas o desplaza desde una fecha.',
-                                    );
-                                  }
-                                  revise(entered);
-                                }
-                              },
-                            ),
-                            button(
-                              'Leer tabla pegada',
-                              Icons.table_chart_outlined,
-                              () => readText(input.text),
-                            ),
-                          ],
-                        ),
-                        if (codes.isNotEmpty && !dirty) ...[
-                          if (reference != null) ...[
-                            SizedBox(
-                              height: 104,
-                              child: InteractiveViewer(
-                                maxScale: 12,
-                                child: Image.memory(
-                                  reference!,
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                            button(
-                              'Comparar con la foto',
-                              Icons.zoom_in,
-                              () async {
-                                await showDialog<void>(
-                                  context: context,
-                                  builder: (ctx) => Dialog.fullscreen(
-                                    child: Scaffold(
-                                      appBar: AppBar(
-                                        title: const Text('Foto de referencia'),
-                                      ),
-                                      body: InteractiveViewer(
-                                        maxScale: 10,
-                                        child: Center(
-                                          child: Image.memory(reference!),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                          Text(
-                            '${codes.length} días · ${label(first)} – ${label(civilDay(first, codes.length - 1))}',
-                          ),
+                        ReaderPanel('Se añadieron ${ids.length} turnos', [
                           const Text(
-                            'Toca un día para corregirlo o desplazar la fila desde ese punto.',
+                            'Puedes retirar el lote mientras esta pantalla siga abierta y los turnos no hayan cambiado.',
                           ),
-                          SizedBox(
-                            height: 74,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: codes.length,
-                              itemBuilder: (_, i) {
-                                final d = civilDay(first, i);
-                                final issue =
-                                    lowConfidence.contains(i) ||
-                                    specialDay(codes[i]) ||
-                                    codes[i] == '?' ||
-                                    links[codes[i]] == null ||
-                                    (cycle != null && codes[i] != cycle.at(i));
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 4),
-                                  child: OutlinedButton(
-                                    onPressed: () => run(() => edit(i)),
-                                    style: OutlinedButton.styleFrom(
-                                      backgroundColor: codes[i].contains('?')
-                                          ? palette.errorContainer
-                                          : issue
-                                          ? palette.tertiaryContainer
-                                          : palette.primaryContainer,
-                                      foregroundColor: codes[i].contains('?')
-                                          ? palette.onErrorContainer
-                                          : issue
-                                          ? palette.onTertiaryContainer
-                                          : palette.onPrimaryContainer,
-                                    ),
-                                    child: Text(
-                                      '${d.day}/${d.month}\n${codes[i]}${lowConfidence.contains(i) ? " ⚠" : ""}',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                );
-                              },
+                          button('Deshacer importación', Icons.undo, undo),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Terminar'),
+                          ),
+                        ]),
+                      ] else ...[
+                        ReaderPanel(step: 1, 'Elige el origen', [
+                          Column(
+                            children: [
+                              sourceRow(
+                                'Cámara',
+                                Icons.photo_camera_outlined,
+                                () => file(true),
+                              ),
+                              CalendarSurfaces.divider(palette.onSurface),
+                              sourceRow(
+                                'Foto, PDF o Excel',
+                                Icons.attach_file,
+                                () => file(false),
+                              ),
+                              CalendarSurfaces.divider(palette.onSurface),
+                              sourceRow(
+                                'Cuadrante existente',
+                                Icons.calendar_month,
+                                local,
+                              ),
+                              if (saved.isNotEmpty) ...[
+                                CalendarSurfaces.divider(palette.onSurface),
+                                sourceRow(
+                                  'Usar plantilla',
+                                  Icons.bookmarks_outlined,
+                                  () => template(false),
+                                ),
+                              ],
+                            ],
+                          ),
+                          Text(
+                            'Incluye la cabecera con los días y selecciona tu fila. La lectura se hace en tu dispositivo. En la web, la primera vez necesitas conexión.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: palette.onSurfaceVariant,
                             ),
                           ),
-                          if (lowConfidence.isNotEmpty)
-                            const Text(
-                              '⚠ Lectura de baja confianza. Toca el día y confirma su código o corrígelo.',
-                            ),
-                          if (history.isNotEmpty)
-                            button('Deshacer corrección', Icons.undo, () async {
-                              final last = history.removeLast();
-                              revise(last.codes);
-                              history.removeLast();
-                              aliases = last.aliases;
-                              lowConfidence = last.low;
-                            }),
-                          if (codes.any(aliases.containsKey))
-                            button(
-                              'Revisar correcciones aprendidas',
-                              Icons.auto_fix_high,
-                              () async {
-                                final keys = codes
-                                    .toSet()
-                                    .where(aliases.containsKey)
-                                    .toList();
-                                final i = await choose(
-                                  'Aplicar a toda la fila',
-                                  [for (final k in keys) '$k → ${aliases[k]}'],
-                                );
-                                if (i != null) {
-                                  revise([
-                                    for (final c in codes)
-                                      c == keys[i] ? aliases[c]! : c,
-                                  ]);
+                        ]),
+                        ReaderPanel(step: 2, 'Comprobar la secuencia', [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Primer día de la fila'),
+                            subtitle: Text(label(first)),
+                            trailing: const Icon(Icons.edit_calendar),
+                            onTap: () => run(() async {
+                              final d = await date(first);
+                              if (d != null) {
+                                if (civilDay(
+                                  d,
+                                  codes.isEmpty ? 0 : codes.length - 1,
+                                ).isAfter(calendarLast)) {
+                                  throw const FormatException(
+                                    'Fecha fuera de rango.',
+                                  );
                                 }
-                              },
-                            ),
-                          if (candidates.length > 1)
-                            button('Comparar rotaciones', Icons.compare_arrows, () async {
-                              final i = await choose(
-                                'La primera explica mejor la fila',
-                                [
-                                  for (final r in candidates)
-                                    '${r.codes.length} días · ${(r.agreement * 100).toStringAsFixed(1)} % · ${r.exceptions.length} excepciones\n${r.codes.join(" ")}',
-                                ],
-                                suggested: option,
-                              );
-                              if (i != null) {
-                                option = i;
+                                first = d;
+                                page = d;
                                 length = codes.length;
                               }
                             }),
-                          if (cycle != null && !canExtend)
-                            const Text(
-                              'Proyección bloqueada. Revisa huecos, excepciones y la rotación principal antes de ampliar.',
-                            ),
-                          if (cycle != null &&
-                              cycle.uncertain(codes).isNotEmpty)
-                            button('Revisar posibles errores', Icons.rule, () async {
-                              final differences = cycle.uncertain(codes);
-                              final k = await choose('Aplicar una sugerencia', [
-                                for (final i in differences)
-                                  '${label(civilDay(first, i))} · ${codes[i]} → ${cycle.at(i)}',
-                              ]);
-                              if (k != null) {
-                                final i = differences[k];
-                                revise([...codes]..[i] = cycle.at(i));
-                              }
-                            }),
-                          if (cycle != null)
-                            Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Posible ciclo de ${cycle.codes.length} días',
-                                      style: theme.textTheme.titleMedium,
-                                    ),
-                                    Text(cycle.codes.join(' · ')),
-                                    Text(
-                                      '${(cycle.agreement * 100).toStringAsFixed(1)} % de coincidencia sobre ${cycle.observations} días leídos. No mide la precisión del OCR.',
-                                    ),
-                                    for (final i in cycle.exceptions.take(12))
-                                      Text(
-                                        '${label(civilDay(first, i))} · ${codes[i]} en lugar de ${cycle.at(i)}',
-                                      ),
-                                    if (cycle.exceptions.isNotEmpty)
-                                      const Text(
-                                        'Las excepciones se conservan solo en los días observados.',
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else
-                            const Text(
-                              'No hay evidencia suficiente para repetir un ciclo. Puedes importar solo lo revisado.',
-                            ),
-                          if (codes.any(specialDay))
-                            const Text(
-                              'Posible ausencia, festivo o cambio puntual. Comprueba su equivalencia antes de importar.',
-                            ),
-                          title('3 · Asociar turnos'),
-                          button(
-                            'Crear tipo de turno',
-                            Icons.add_alarm,
-                            () async {
-                              await context.push('/add-turno');
-                              check();
-                              types = await ref
-                                  .read(rosterDatabase)
-                                  .getTypeModels();
-                              check();
-                              links.removeWhere(
-                                (_, id) =>
-                                    id != -1 && !types.any((t) => t.id == id),
-                              );
-                              for (final code in allCodes) {
-                                final matches = types.where(
-                                  (t) => t.title?.toUpperCase() == code,
-                                );
-                                if (matches.length == 1 && code != '?') {
-                                  links.putIfAbsent(
-                                    code,
-                                    () => matches.single.id!,
-                                  );
-                                }
-                              }
-                            },
                           ),
-
-                          for (final c in allCodes)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: RegExp(r'^#[A-F0-9]{6}$').hasMatch(c)
-                                  ? CircleAvatar(
-                                      backgroundColor: Color(
-                                        0xff000000 |
-                                            int.parse(
-                                              c.substring(1),
-                                              radix: 16,
-                                            ),
-                                      ),
-                                    )
-                                  : Icon(
-                                      links[c] == null
-                                          ? Icons.warning_amber
-                                          : Icons.check_circle_outline,
-                                    ),
-                              title: Text(c),
-                              subtitle: Text(
-                                links[c] == -1
-                                    ? 'Omitir sin desplazar fechas'
-                                    : type(c) == null
-                                    ? 'Seleccionar equivalencia'
-                                    : '${type(c)!.title} · ${type(c)!.description} · ${type(c)!.startHour} – ${type(c)!.endHour}',
-                              ),
-                              trailing: const Icon(Icons.expand_more),
-                              onTap: () => run(() async {
-                                final k = await choose('Equivalencia de $c', [
-                                  'Omitir estos días',
-                                  for (final t in types)
-                                    '${t.title} · ${t.description} · ${t.startHour} – ${t.endHour}',
-                                ]);
-                                if (k != null) {
-                                  links[c] = k == 0 ? -1 : types[k - 1].id!;
-                                }
-                              }),
-                            ),
                           TextField(
-                            controller: company,
-                            decoration: const InputDecoration(
-                              labelText: 'Empresa o plantilla local (opcional)',
-                            ),
-                          ),
-                          button(
-                            'Guardar plantilla',
-                            Icons.bookmark_add_outlined,
-                            () => template(true),
-                          ),
-                          title('4 · Destino y fechas'),
-                          TextField(
-                            controller: name,
+                            controller: input,
+                            minLines: 2,
+                            maxLines: 5,
                             onChanged: (_) => setState(() {}),
                             decoration: const InputDecoration(
-                              labelText: 'Cuadrante local',
                               border: OutlineInputBorder(),
+                              labelText: 'Un código por día',
+                              hintText: 'M M T T N N L L L L',
+                              helperMaxLines: 3,
+                              helperText: 'Separa con espacios. Usa ? para cada día dudoso.',
                             ),
                           ),
-                          if (saved.values.any((v) => v['observed'] is List))
-                            button(
-                              'Comparar con una fila guardada',
-                              Icons.compare,
-                              compareTemplate,
-                            ),
-                          button(
-                            'Ver solo cambios frente al destino',
-                            Icons.difference_outlined,
-                            () async {
-                              final changes = <String>[];
-                              final snapshot = {
-                                for (final item in existing)
-                                  if (!hiddenDestination &&
-                                      item.cuadranteName == group &&
-                                      item.dateTime != null)
-                                    civilDay(item.dateTime!): item,
-                              };
-                              for (int i = 0; i < length; i++) {
-                                final day = civilDay(first, i);
-                                final code = i < codes.length
-                                    ? codes[i]
-                                    : cycle!.at(i);
-                                final old = snapshot[day], next = type(code);
-                                if (links[code] == -1 && old == null) continue;
-                                if (old == null ||
-                                    next == null ||
-                                    old.title != next.title ||
-                                    old.startHour != next.startHour ||
-                                    old.endHour != next.endHour) {
-                                  final before = old == null
-                                      ? 'Libre'
-                                      : '${old.title} ${old.startHour}–${old.endHour}';
-                                  final after = links[code] == -1
-                                      ? 'Omitido'
-                                      : next == null
-                                      ? 'Revisar $code'
-                                      : '${next.title} ${next.startHour}–${next.endHour}';
-                                  changes.add(
-                                    '${label(day)} · $before → $after${old == null ? "" : " (se conserva el actual)"}',
-                                  );
-                                }
-                              }
-                              await choose(
-                                'Diferencias · solo consulta',
-                                changes.isEmpty ? ['Sin diferencias'] : changes,
-                              );
-                            },
-                          ),
-                          if (source != null)
-                            const Text(
-                              'Para continuar el cuadrante, amplía el periodo. Se respetan los turnos existentes.',
-                            ),
-                          if (canExtend)
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                button(
-                                  'Solo lectura original',
-                                  Icons.history,
-                                  () async {
-                                    length = codes.length;
-                                    page = first;
-                                  },
-                                ),
-                                button(
-                                  'Generar hasta…',
-                                  Icons.date_range,
-                                  () async {
-                                    final min = civilDay(
-                                          first,
-                                          codes.length - 1,
-                                        ),
-                                        max = calendarDay(civilDay(first, 365));
-                                    final d = await date(
-                                      last,
-                                      min: min,
-                                      max: max,
-                                    );
-                                    if (d != null) {
-                                      length = index(d) + 1;
-                                      page = d;
-                                    }
-                                  },
-                                ),
-                              ],
-                            ),
-                          title('5 · Vista previa hasta ${label(last)}'),
-                          const Text(
-                            'Toca un día leído para corregirlo. Azul indica proyección, naranja indica excepción o duda y el tachado indica que ya hay un turno.',
-                          ),
-                          Row(
+                          Wrap(
+                            spacing: 8,
                             children: [
-                              IconButton(
-                                tooltip: 'Mes anterior',
-                                icon: const Icon(Icons.chevron_left),
-                                onPressed:
-                                    DateTime(
-                                      page.year,
-                                      page.month,
-                                    ).isAfter(first)
-                                    ? () => setState(
-                                        () => page = civilDay(
-                                          DateTime(page.year, page.month),
-                                          -1,
-                                        ),
-                                      )
-                                    : null,
+                              button(
+                                'Analizar secuencia',
+                                Icons.analytics_outlined,
+                                () async {
+                                  source = null;
+                                  final entered = tokens(input.text);
+                                  if (codes.isEmpty) {
+                                    update(entered, keep: true);
+                                  } else if (!listEquals(codes, entered)) {
+                                    if (lowConfidence.isNotEmpty &&
+                                        entered.length != codes.length) {
+                                      throw const FormatException(
+                                        'Corrige primero las celdas marcadas o desplaza desde una fecha.',
+                                      );
+                                    }
+                                    revise(entered);
+                                  }
+                                },
                               ),
-                              Expanded(
-                                child: Center(
-                                  child: Text(
-                                    DateFormat.yMMMM('es').format(page),
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Mes siguiente',
-                                icon: const Icon(Icons.chevron_right),
-                                onPressed:
-                                    DateTime(
-                                      page.year,
-                                      page.month + 1,
-                                    ).isAfter(last)
-                                    ? null
-                                    : () => setState(
-                                        () => page = DateTime(
-                                          page.year,
-                                          page.month + 1,
-                                        ),
-                                      ),
+                              button(
+                                'Leer tabla pegada',
+                                Icons.table_chart_outlined,
+                                () => readText(input.text),
                               ),
                             ],
                           ),
-                          TableCalendar<void>(
-                            headerVisible: false,
-                            key: ValueKey('${iso(first)}-$length'),
-                            locale: 'es_ES',
-                            firstDay: first,
-                            lastDay: last,
-                            focusedDay: page,
-                            startingDayOfWeek: StartingDayOfWeek.monday,
-                            rowHeight: 60,
-                            headerStyle: const HeaderStyle(
-                              formatButtonVisible: false,
-                              titleCentered: true,
-                            ),
-                            availableGestures:
-                                AvailableGestures.horizontalSwipe,
-                            onPageChanged: (d) => setState(
-                              () => page =
-                                  d.year == first.year && d.month == first.month
-                                  ? first
-                                  : DateTime(d.year, d.month),
-                            ),
-                            onDaySelected: (d, _) {
-                              final i = index(d);
-                              if (i >= 0 && i < codes.length) {
-                                run(() => edit(i));
-                              }
-                            },
-                            calendarBuilders: CalendarBuilders<void>(
-                              prioritizedBuilder: (_, d, focus) {
-                                final i = index(d);
-                                if (i < 0 || i >= length) {
-                                  return const SizedBox.shrink();
-                                }
-                                final predicted = i >= codes.length;
-                                final code = predicted
-                                    ? cycle!.at(i)
-                                    : codes[i];
-                                final exists = occupied.containsKey(
-                                  civilDay(d),
-                                );
-                                final issue =
-                                    links[code] == null ||
-                                    code == '?' ||
-                                    (cycle?.exceptions.contains(i) ?? false);
-                                return Tooltip(
-                                  message: exists
-                                      ? 'Ya existe ${occupied[civilDay(d)]}'
-                                      : code,
-                                  child: Container(
-                                    margin: const EdgeInsets.all(2),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(9),
-                                      color: issue
-                                          ? Colors.orange.withValues(alpha: .28)
-                                          : predicted
-                                          ? Colors.blue.withValues(alpha: .22)
-                                          : palette.surfaceContainerHighest,
-                                    ),
-                                    child: FittedBox(
-                                      child: Column(
-                                        children: [
-                                          Text('${d.day}'),
-                                          Text(
-                                            links[code] == -1 ? '–' : code,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              decoration: exists
-                                                  ? TextDecoration.lineThrough
-                                                  : null,
-                                            ),
+                          if (codes.isNotEmpty && !dirty) ...[
+                            if (reference != null) ...[
+                              SizedBox(
+                                height: 104,
+                                child: InteractiveViewer(
+                                  maxScale: 12,
+                                  child: Image.memory(
+                                    reference!,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                              button(
+                                'Comparar con la foto',
+                                Icons.zoom_in,
+                                () async {
+                                  await showDialog<void>(
+                                    context: context,
+                                    builder: (ctx) => Dialog.fullscreen(
+                                      child: Scaffold(
+                                        appBar: AppBar(
+                                          title: const Text(
+                                            'Foto de referencia',
                                           ),
-                                        ],
+                                        ),
+                                        body: InteractiveViewer(
+                                          maxScale: 10,
+                                          child: Center(
+                                            child: Image.memory(reference!),
+                                          ),
+                                        ),
                                       ),
                                     ),
+                                  );
+                                },
+                              ),
+                            ],
+                            Text(
+                              '${codes.length} días · ${label(first)} – ${label(civilDay(first, codes.length - 1))}',
+                            ),
+                            const Text(
+                              'Toca un día para corregirlo o desplazar la fila desde ese punto.',
+                            ),
+                            SizedBox(
+                              height: 74,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: codes.length,
+                                itemBuilder: (_, i) {
+                                  final d = civilDay(first, i);
+                                  final issue =
+                                      lowConfidence.contains(i) ||
+                                      specialDay(codes[i]) ||
+                                      codes[i] == '?' ||
+                                      links[codes[i]] == null ||
+                                      (cycle != null &&
+                                          codes[i] != cycle.at(i));
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 4),
+                                    child: OutlinedButton(
+                                      onPressed: () => run(() => edit(i)),
+                                      style: OutlinedButton.styleFrom(
+                                        backgroundColor: codes[i].contains('?')
+                                            ? palette.errorContainer
+                                            : issue
+                                            ? palette.tertiaryContainer
+                                            : palette.primaryContainer,
+                                        foregroundColor: codes[i].contains('?')
+                                            ? palette.onErrorContainer
+                                            : issue
+                                            ? palette.onTertiaryContainer
+                                            : palette.onPrimaryContainer,
+                                      ),
+                                      child: Text(
+                                        '${d.day}/${d.month}\n${codes[i]}${lowConfidence.contains(i) ? " ⚠" : ""}',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            if (lowConfidence.isNotEmpty)
+                              const Text(
+                                '⚠ Lectura de baja confianza. Toca el día y confirma su código o corrígelo.',
+                              ),
+                            if (history.isNotEmpty)
+                              button(
+                                'Deshacer corrección',
+                                Icons.undo,
+                                () async {
+                                  final last = history.removeLast();
+                                  revise(last.codes);
+                                  history.removeLast();
+                                  aliases = last.aliases;
+                                  lowConfidence = last.low;
+                                },
+                              ),
+                            if (codes.any(aliases.containsKey))
+                              button(
+                                'Revisar correcciones aprendidas',
+                                Icons.auto_fix_high,
+                                () async {
+                                  final keys = codes
+                                      .toSet()
+                                      .where(aliases.containsKey)
+                                      .toList();
+                                  final i = await choose(
+                                    'Aplicar a toda la fila',
+                                    [
+                                      for (final k in keys)
+                                        '$k → ${aliases[k]}',
+                                    ],
+                                  );
+                                  if (i != null) {
+                                    revise([
+                                      for (final c in codes)
+                                        c == keys[i] ? aliases[c]! : c,
+                                    ]);
+                                  }
+                                },
+                              ),
+                            if (candidates.length > 1)
+                              button('Comparar rotaciones', Icons.compare_arrows, () async {
+                                final i = await choose(
+                                  'La primera explica mejor la fila',
+                                  [
+                                    for (final r in candidates)
+                                      '${r.codes.length} días · ${(r.agreement * 100).toStringAsFixed(1)} % · ${r.exceptions.length} excepciones\n${r.codes.join(" ")}',
+                                  ],
+                                  suggested: option,
+                                );
+                                if (i != null) {
+                                  option = i;
+                                  length = codes.length;
+                                }
+                              }),
+                            if (cycle != null && !canExtend)
+                              const Text(
+                                'Proyección bloqueada. Revisa huecos, excepciones y la rotación principal antes de ampliar.',
+                              ),
+                            if (cycle != null &&
+                                cycle.uncertain(codes).isNotEmpty)
+                              button('Revisar posibles errores', Icons.rule, () async {
+                                final differences = cycle.uncertain(codes);
+                                final k = await choose('Aplicar una sugerencia', [
+                                  for (final i in differences)
+                                    '${label(civilDay(first, i))} · ${codes[i]} → ${cycle.at(i)}',
+                                ]);
+                                if (k != null) {
+                                  final i = differences[k];
+                                  revise([...codes]..[i] = cycle.at(i));
+                                }
+                              }),
+                            if (cycle != null)
+                              Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Posible ciclo de ${cycle.codes.length} días',
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                      Text(cycle.codes.join(' · ')),
+                                      Text(
+                                        '${(cycle.agreement * 100).toStringAsFixed(1)} % de coincidencia sobre ${cycle.observations} días leídos. No mide la precisión del OCR.',
+                                      ),
+                                      for (final i in cycle.exceptions.take(12))
+                                        Text(
+                                          '${label(civilDay(first, i))} · ${codes[i]} en lugar de ${cycle.at(i)}',
+                                        ),
+                                      if (cycle.exceptions.isNotEmpty)
+                                        const Text(
+                                          'Las excepciones se conservan solo en los días observados.',
+                                        ),
+                                    ],
                                   ),
+                                ),
+                              )
+                            else
+                              const Text(
+                                'No hay evidencia suficiente para repetir un ciclo. Puedes importar solo lo revisado.',
+                              ),
+                            if (codes.any(specialDay))
+                              const Text(
+                                'Posible ausencia, festivo o cambio puntual. Comprueba su equivalencia antes de importar.',
+                              ),
+                          ],
+                        ]),
+                        if (codes.isNotEmpty && !dirty) ...[
+                          ReaderPanel(step: 3, 'Asociar turnos', [
+                            button(
+                              'Crear tipo de turno',
+                              Icons.add_alarm,
+                              () async {
+                                await context.push('/add-turno');
+                                check();
+                                types = await ref
+                                    .read(rosterDatabase)
+                                    .getTypeModels();
+                                check();
+                                links.removeWhere(
+                                  (_, id) =>
+                                      id != -1 && !types.any((t) => t.id == id),
+                                );
+                                for (final code in allCodes) {
+                                  final matches = types.where(
+                                    (t) => t.title?.toUpperCase() == code,
+                                  );
+                                  if (matches.length == 1 && code != '?') {
+                                    links.putIfAbsent(
+                                      code,
+                                      () => matches.single.id!,
+                                    );
+                                  }
+                                }
+                              },
+                            ),
+
+                            for (final c in allCodes)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: RegExp(r'^#[A-F0-9]{6}$').hasMatch(c)
+                                    ? CircleAvatar(
+                                        backgroundColor: Color(
+                                          0xff000000 |
+                                              int.parse(
+                                                c.substring(1),
+                                                radix: 16,
+                                              ),
+                                        ),
+                                      )
+                                    : Icon(
+                                        links[c] == null
+                                            ? Icons.warning_amber
+                                            : Icons.check_circle_outline,
+                                      ),
+                                title: Text(c),
+                                subtitle: Text(
+                                  links[c] == -1
+                                      ? 'Omitir sin desplazar fechas'
+                                      : type(c) == null
+                                      ? 'Seleccionar equivalencia'
+                                      : '${type(c)!.title} · ${type(c)!.description} · ${type(c)!.startHour} – ${type(c)!.endHour}',
+                                ),
+                                trailing: const Icon(Icons.expand_more),
+                                onTap: () => run(() async {
+                                  final k = await choose('Equivalencia de $c', [
+                                    'Omitir estos días',
+                                    for (final t in types)
+                                      '${t.title} · ${t.description} · ${t.startHour} – ${t.endHour}',
+                                  ]);
+                                  if (k != null) {
+                                    links[c] = k == 0 ? -1 : types[k - 1].id!;
+                                  }
+                                }),
+                              ),
+                            TextField(
+                              controller: company,
+                              decoration: const InputDecoration(
+                                labelText:
+                                    'Empresa o plantilla local (opcional)',
+                              ),
+                            ),
+                            button(
+                              'Guardar plantilla',
+                              Icons.bookmark_add_outlined,
+                              () => template(true),
+                            ),
+                          ]),
+                          ReaderPanel(step: 4, 'Destino y fechas', [
+                            TextField(
+                              controller: name,
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                labelText: 'Cuadrante local',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            if (saved.values.any((v) => v['observed'] is List))
+                              button(
+                                'Comparar con una fila guardada',
+                                Icons.compare,
+                                compareTemplate,
+                              ),
+                            button(
+                              'Ver solo cambios frente al destino',
+                              Icons.difference_outlined,
+                              () async {
+                                final changes = <String>[];
+                                final snapshot = {
+                                  for (final item in existing)
+                                    if (!hiddenDestination &&
+                                        item.cuadranteName == group &&
+                                        item.dateTime != null)
+                                      civilDay(item.dateTime!): item,
+                                };
+                                for (int i = 0; i < length; i++) {
+                                  final day = civilDay(first, i);
+                                  final code = i < codes.length
+                                      ? codes[i]
+                                      : cycle!.at(i);
+                                  final old = snapshot[day], next = type(code);
+                                  if (links[code] == -1 && old == null) {
+                                    continue;
+                                  }
+                                  if (old == null ||
+                                      next == null ||
+                                      old.title != next.title ||
+                                      old.startHour != next.startHour ||
+                                      old.endHour != next.endHour) {
+                                    final before = old == null
+                                        ? 'Libre'
+                                        : '${old.title} ${old.startHour}–${old.endHour}';
+                                    final after = links[code] == -1
+                                        ? 'Omitido'
+                                        : next == null
+                                        ? 'Revisar $code'
+                                        : '${next.title} ${next.startHour}–${next.endHour}';
+                                    changes.add(
+                                      '${label(day)} · $before → $after${old == null ? "" : " (se conserva el actual)"}',
+                                    );
+                                  }
+                                }
+                                await choose(
+                                  'Diferencias · solo consulta',
+                                  changes.isEmpty
+                                      ? ['Sin diferencias']
+                                      : changes,
                                 );
                               },
                             ),
-                          ),
-                          if (hiddenDestination || group.isEmpty)
-                            const Text('Indica un cuadrante local visible.')
-                          else if (blocked)
-                            const Text(
-                              'Asocia u omite los códigos sin resolver para continuar.',
-                            ),
-                          FilledButton.icon(
-                            onPressed: blocked || busy ? null : () => run(save),
-                            icon: const Icon(Icons.fact_check_outlined),
-                            label: const Text('Comparar y revisar importación'),
+                            if (source != null)
+                              const Text(
+                                'Para continuar el cuadrante, amplía el periodo. Se respetan los turnos existentes.',
+                              ),
+                            if (canExtend)
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  button(
+                                    'Solo lectura original',
+                                    Icons.history,
+                                    () async {
+                                      length = codes.length;
+                                      page = first;
+                                    },
+                                  ),
+                                  button(
+                                    'Generar hasta…',
+                                    Icons.date_range,
+                                    () async {
+                                      final min = civilDay(
+                                            first,
+                                            codes.length - 1,
+                                          ),
+                                          max = calendarDay(
+                                            civilDay(first, 365),
+                                          );
+                                      final d = await date(
+                                        last,
+                                        min: min,
+                                        max: max,
+                                      );
+                                      if (d != null) {
+                                        length = index(d) + 1;
+                                        page = d;
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                          ]),
+                          ReaderPanel(
+                            step: 5,
+                            'Vista previa hasta ${label(last)}',
+                            [
+                              const Text(
+                                'Toca un día leído para corregirlo. Azul indica proyección, naranja indica excepción o duda y el tachado indica que ya hay un turno.',
+                              ),
+                              Row(
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Mes anterior',
+                                    icon: const Icon(Icons.chevron_left),
+                                    onPressed:
+                                        DateTime(
+                                          page.year,
+                                          page.month,
+                                        ).isAfter(first)
+                                        ? () => setState(
+                                            () => page = civilDay(
+                                              DateTime(page.year, page.month),
+                                              -1,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  Expanded(
+                                    child: Center(
+                                      child: Text(
+                                        DateFormat.yMMMM('es').format(page),
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Mes siguiente',
+                                    icon: const Icon(Icons.chevron_right),
+                                    onPressed:
+                                        DateTime(
+                                          page.year,
+                                          page.month + 1,
+                                        ).isAfter(last)
+                                        ? null
+                                        : () => setState(
+                                            () => page = DateTime(
+                                              page.year,
+                                              page.month + 1,
+                                            ),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                              TableCalendar<void>(
+                                headerVisible: false,
+                                key: ValueKey('${iso(first)}-$length'),
+                                locale: 'es_ES',
+                                firstDay: first,
+                                lastDay: last,
+                                focusedDay: page,
+                                startingDayOfWeek: StartingDayOfWeek.monday,
+                                rowHeight: 60,
+                                headerStyle: const HeaderStyle(
+                                  formatButtonVisible: false,
+                                  titleCentered: true,
+                                ),
+                                availableGestures:
+                                    AvailableGestures.horizontalSwipe,
+                                onPageChanged: (d) => setState(
+                                  () => page =
+                                      d.year == first.year &&
+                                          d.month == first.month
+                                      ? first
+                                      : DateTime(d.year, d.month),
+                                ),
+                                onDaySelected: (d, _) {
+                                  final i = index(d);
+                                  if (i >= 0 && i < codes.length) {
+                                    run(() => edit(i));
+                                  }
+                                },
+                                calendarBuilders: CalendarBuilders<void>(
+                                  prioritizedBuilder: (_, d, focus) {
+                                    final i = index(d);
+                                    if (i < 0 || i >= length) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final predicted = i >= codes.length;
+                                    final code = predicted
+                                        ? cycle!.at(i)
+                                        : codes[i];
+                                    final exists = occupied.containsKey(
+                                      civilDay(d),
+                                    );
+                                    final issue =
+                                        links[code] == null ||
+                                        code == '?' ||
+                                        (cycle?.exceptions.contains(i) ??
+                                            false);
+                                    return Tooltip(
+                                      message: exists
+                                          ? 'Ya existe ${occupied[civilDay(d)]}'
+                                          : code,
+                                      child: Container(
+                                        margin: const EdgeInsets.all(2),
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            9,
+                                          ),
+                                          color: issue
+                                              ? Colors.orange.withValues(
+                                                  alpha: .28,
+                                                )
+                                              : predicted
+                                              ? Colors.blue.withValues(
+                                                  alpha: .22,
+                                                )
+                                              : palette.surfaceContainerHighest,
+                                        ),
+                                        child: FittedBox(
+                                          child: Column(
+                                            children: [
+                                              Text('${d.day}'),
+                                              Text(
+                                                links[code] == -1 ? '–' : code,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  decoration: exists
+                                                      ? TextDecoration
+                                                            .lineThrough
+                                                      : null,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              if (hiddenDestination || group.isEmpty)
+                                const Text('Indica un cuadrante local visible.')
+                              else if (blocked)
+                                const Text(
+                                  'Asocia u omite los códigos sin resolver para continuar.',
+                                ),
+                              FilledButton.icon(
+                                onPressed: blocked || busy
+                                    ? null
+                                    : () => run(save),
+                                icon: const Icon(Icons.fact_check_outlined),
+                                label: const Text(
+                                  'Comparar y revisar importación',
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ],

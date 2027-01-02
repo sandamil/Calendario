@@ -407,6 +407,23 @@ void main() {
     },
   );
 
+  test(
+    'El editor no sustituye un nombre ocupado ni una versión antigua',
+    () async {
+      final day = DateTime(2027, 3, 1);
+      Future<List<int>> save(String code, List<CuadranteDay> before) =>
+          calendar.replaceCuadranteItems('Hospital', [
+            _shift(day, name: 'Hospital', title: code),
+          ], expected: before);
+      await save('M', []);
+      final original = await calendar.getCuadranteList();
+      await expectLater(save('T', []), throwsA(isA<RosterChanged>()));
+      await save('N', original);
+      await expectLater(save('T', original), throwsA(isA<RosterChanged>()));
+      expect((await calendar.getCuadranteList()).single.title, 'N');
+    },
+  );
+
   test('guarda una rotación de varios días de forma atómica', () async {
     final original = _shift(
       DateTime(2026, 11, 1),

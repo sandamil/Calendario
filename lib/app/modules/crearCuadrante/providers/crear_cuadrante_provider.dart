@@ -1,3 +1,5 @@
+import '../../../data/model/cuadrante_day.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/local/calendar_database.dart';
@@ -36,8 +38,8 @@ class CrearCuadranteState {
   bool get canSubmit =>
       list.isNotEmpty &&
       !endDate.isBefore(inicialDate) &&
-      endDate.difference(inicialDate).inDays <=
-          RotationEngine.maxGeneratedDays - 1 &&
+      RotationEngine.dayCount(inicialDate, endDate) <=
+          RotationEngine.maxGeneratedDays &&
       list.length * daysPerTurno <= 366;
 
   CrearCuadranteState copyWith({
@@ -79,26 +81,39 @@ class CrearCuadranteNotifier extends Notifier<CrearCuadranteState> {
       }
     });
     ref.onDispose(changes.cancel);
-    Future<void>.microtask(loadInitialData);
+    loadInitialData().ignore();
     return CrearCuadranteState(
       inicialDate: DateTime.now(),
       endDate: DateTime.now().add(const Duration(days: 365)),
     );
   }
 
-  Future<void> loadInitialData() async {
+  Future<void>? _loading;
+  bool _ready = false;
+  Future<void> ensureReady() =>
+      _loading ?? (_ready ? Future.value() : loadInitialData());
+
+  Future<void> loadInitialData() =>
+      _loading ??= Future<void>.microtask(_load).whenComplete(() {
+        _loading = null;
+      });
+
+  Future<void> _load() async {
+    _ready = false;
     final cuadrantes = await CalendarioDB.db.getCuadranteList();
-    final nombres = <String>[];
+    final nombres = <String>{};
 
     for (final cuadrante in cuadrantes) {
       final nombre = cuadrante.cuadranteName;
-      if (nombre != null && !nombres.contains(nombre)) {
+      if (nombre != null) {
         nombres.add(nombre);
       }
     }
 
-    await MySharedPref.setCuadrantesList(nombres);
+    await MySharedPref.setCuadrantesList(nombres.toList());
     final tipos = await CalendarioDB.db.getTypeModels();
+    if (!ref.mounted) return;
+    _ready = true;
 
     state = state.copyWith(
       cuadrantesNameList: List<String>.unmodifiable(nombres),
@@ -106,14 +121,23 @@ class CrearCuadranteNotifier extends Notifier<CrearCuadranteState> {
     );
   }
 
+  List<CuadranteDay> _original = const [];
+  bool copyOnly = false;
+
+  void setPattern(List<TurnoType> steps) {
+    state = state.copyWith(list: List.unmodifiable(steps));
+  }
+
   void resetForCreate() {
+    _original = const [];
+    copyOnly = false;
     final hoy = DateTime.now();
     final inicio = DateTime(hoy.year, hoy.month, hoy.day);
 
     state = state.copyWith(
       cuadranteName: '',
       inicialDate: inicio,
-      endDate: inicio.add(const Duration(days: 365)),
+      endDate: DateTime(inicio.year, inicio.month, inicio.day + 365),
       list: <TurnoType>[],
       daysPerTurno: 1,
       offsetDays: 0,
@@ -189,10 +213,7 @@ class CrearCuadranteNotifier extends Notifier<CrearCuadranteState> {
       for (var i = 1; i < dias.length; i++) {
         final anterior = dias[i - 1].dateTime!;
         final actual = dias[i].dateTime!;
-        final diferencia = DateTime(actual.year, actual.month, actual.day)
-            .difference(DateTime(anterior.year, anterior.month, anterior.day))
-            .inDays;
-        if (diferencia != 1) return false;
+        if (RotationEngine.dayCount(anterior, actual) != 2) return false;
       }
       return true;
     }
@@ -201,7 +222,9 @@ class CrearCuadranteNotifier extends Notifier<CrearCuadranteState> {
     // Al editar, reconstruimos el ciclo periódico más corto para no convertir
     // una rotación de 4/5/7 días en una secuencia anual de 365 días.
     var cycleLength = dias.length;
-    if (fechasConsecutivas()) {
+    _original = List.unmodifiable(dias);
+    copyOnly = !fechasConsecutivas() || name == 'Turnos sueltos';
+    if (!copyOnly) {
       final maxCandidate = dias.length < 366 ? dias.length : 366;
       for (var candidate = 1; candidate <= maxCandidate; candidate++) {
         var repeats = true;
@@ -299,7 +322,14 @@ class CrearCuadranteNotifier extends Notifier<CrearCuadranteState> {
       calendarName: nombre,
     );
 
-    await CalendarioDB.db.replaceCuadranteItems(nombre, items);
+    final same =
+        _original.isNotEmpty && _original.first.cuadranteName == nombre;
+    if (same && copyOnly) throw RosterChanged();
+    await CalendarioDB.db.replaceCuadranteItems(
+      nombre,
+      items,
+      expected: same ? _original : const [],
+    );
 
     if (!actualizar) {
       final nombres = <String>[...state.cuadrantesNameList, nombre];

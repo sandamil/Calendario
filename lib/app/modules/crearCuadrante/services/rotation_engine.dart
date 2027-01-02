@@ -50,6 +50,14 @@ class RotationPattern {
 
 /// Pure deterministic generator. It never writes to SQLite.
 class RotationEngine {
+  static int dayCount(DateTime start, DateTime end) =>
+      DateTime.utc(
+        end.year,
+        end.month,
+        end.day,
+      ).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
+      1;
+
   static const int maxGeneratedDays = 3660;
 
   static List<CuadranteDay> generate({
@@ -65,7 +73,7 @@ class RotationEngine {
       throw ArgumentError('La fecha final es anterior a la inicial.');
     }
 
-    final count = last.difference(first).inDays + 1;
+    final count = dayCount(first, last);
     if (count > maxGeneratedDays) {
       throw RangeError('El rango supera el máximo de $maxGeneratedDays días.');
     }
@@ -88,7 +96,7 @@ class RotationEngine {
         startHour: shift.startHour,
         endHour: shift.endHour,
         color: shift.color,
-        dateTime: first.add(Duration(days: index, hours: 6)),
+        dateTime: DateTime(first.year, first.month, first.day + index, 6),
       );
     }, growable: false);
   }

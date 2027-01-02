@@ -1,7 +1,8 @@
+import 'package:calendario2/config/theme/calendar_surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:calendario2/app/controllers/ads_provider.dart';
 import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:calendario2/config/util/hex_color.dart';
+import 'package:calendario2/app/data/model/turno_type.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -21,6 +22,9 @@ class TurnoView extends ConsumerWidget {
     final turnosAsync = ref.watch(turnoTypesProvider);
     final theme = Theme.of(context);
     final text = theme.colorScheme.onSurface;
+    final dark = theme.brightness == Brightness.dark;
+    final background = CalendarSurfaces.background(dark);
+    final surface = CalendarSurfaces.panel(dark);
     return PopScope(
       canPop: !(!kIsWeb && defaultTargetPlatform == TargetPlatform.android),
       onPopInvokedWithResult: (didPop, result) {
@@ -31,17 +35,26 @@ class TurnoView extends ConsumerWidget {
         }
       },
       child: Scaffold(
+        backgroundColor: background,
         appBar: AppBar(
+          centerTitle: true,
+          backgroundColor: background,
+          surfaceTintColor: Colors.transparent,
+          actions: [
+            if (turnosAsync.value?.isNotEmpty == true)
+              IconButton(
+                tooltip: 'Crear turno',
+                icon: const Icon(Icons.add_rounded),
+                color: text,
+                onPressed: () => context.push('/add-turno'),
+              ),
+          ],
           leading: IconButton(
             tooltip: 'Volver al calendario',
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: primaryColor,
-              size: 25.sp,
-            ),
+            icon: Icon(Icons.arrow_back_rounded, color: text, size: 25.sp),
             onPressed: () => _volverInicio(context, ref),
           ),
-          title: const Text('Tipos de turno'),
+          title: Text('Tipos de turno', style: CalendarSurfaces.title(text)),
         ),
         body: turnosAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -112,139 +125,230 @@ class TurnoView extends ConsumerWidget {
                 ),
               );
             }
-            return ListView.separated(
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 100.h),
-              itemCount: turnos.length,
-              separatorBuilder: (_, _) => SizedBox(height: 10.h),
-              itemBuilder: (context, index) {
-                final turno = turnos[index];
-                final color = HexColor(turno.color ?? '#607D8B');
-                final fg = color.computeLuminance() > .52
-                    ? Colors.black87
-                    : Colors.white;
-                return Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant.withValues(
-                        alpha: .45,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.shadowColor.withValues(alpha: .04),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.all(12.w),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48.w,
-                          height: 48.w,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(15.r),
-                          ),
+            return SafeArea(
+              top: false,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 580),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    itemCount: turnos.length + 1,
+                    itemBuilder: (_, index) {
+                      if (index == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(6, 0, 6, 9),
                           child: Text(
-                            (turno.title ?? '').toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            turnos.length == 1
+                                ? '1 tipo de turno'
+                                : '${turnos.length} tipos de turno',
                             style: TextStyle(
-                              color: fg,
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: text.withValues(alpha: .70),
                             ),
                           ),
+                        );
+                      }
+                      final turno = turnos[index - 1];
+                      final radius = const Radius.circular(16);
+                      return Material(
+                        color: surface,
+                        clipBehavior: Clip.antiAlias,
+                        borderRadius: BorderRadius.vertical(
+                          top: index == 1 ? radius : Radius.zero,
+                          bottom: index == turnos.length ? radius : Radius.zero,
                         ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                turno.description ?? 'Turno',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: text,
-                                ),
+                        child: Column(
+                          children: [
+                            if (index > 1)
+                              Divider(
+                                height: 1,
+                                thickness: .6,
+                                indent: 68,
+                                color: text.withValues(alpha: .12),
                               ),
-                              SizedBox(height: 5.h),
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.schedule_rounded,
-                                    size: 15.sp,
-                                    color: text.withValues(alpha: .58),
-                                  ),
-                                  SizedBox(width: 5.w),
-                                  Text(
-                                    '${turno.startHour ?? '--:--'} – ${turno.endHour ?? '--:--'}',
-                                    style: TextStyle(
-                                      fontSize: 12.sp,
-                                      color: text.withValues(alpha: .65),
+                            _ShiftRow(
+                              turno: turno,
+                              onDelete: () async {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: const Text(
+                                      '¿Eliminar tipo de turno?',
                                     ),
+                                    content: Text(
+                                      'Se eliminará «${_name(turno)}» de tus tipos de turno.',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, false),
+                                        child: const Text('Cancelar'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, true),
+                                        child: Text(
+                                          'Eliminar',
+                                          style: TextStyle(
+                                            color: theme.colorScheme.error,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ],
-                          ),
+                                );
+                                if (confirmed != true || !context.mounted) {
+                                  return;
+                                }
+                                final id = turno.id;
+                                if (id == null) return;
+                                final notifier = ref.read(
+                                  turnoTypesProvider.notifier,
+                                );
+                                await notifier.deleteById(id);
+                                if (!context.mounted) return;
+                                final result = ref.read(turnoTypesProvider);
+                                if (result.hasError) {
+                                  final error = result.error;
+                                  await notifier.reload();
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'No se pudo eliminar el tipo de turno: $error',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
                         ),
-                        IconButton(
-                          tooltip: 'Editar turno',
-                          onPressed: () =>
-                              context.push('/edit-turno', extra: turno),
-                          icon: const Icon(Icons.edit_outlined),
-                          color: primaryColor,
-                        ),
-                        IconButton(
-                          tooltip: 'Eliminar turno',
-                          onPressed: () async {
-                            final id = turno.id;
-                            if (id == null) return;
-                            final notifier = ref.read(
-                              turnoTypesProvider.notifier,
-                            );
-                            await notifier.deleteById(id);
-                            if (!context.mounted) return;
-                            final result = ref.read(turnoTypesProvider);
-                            if (result.hasError) {
-                              final error = result.error;
-                              await notifier.reload();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'No se pudo eliminar el tipo de turno: $error',
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          color: text.withValues(alpha: .55),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ),
             );
           },
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          heroTag: 'botonAddTurno',
-          onPressed: () => context.push('/add-turno'),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Crear turno'),
+      ),
+    );
+  }
+}
+
+String _name(TurnoType t) {
+  final description = t.description?.trim() ?? '';
+  return description.isNotEmpty
+      ? description
+      : (t.title?.trim().isNotEmpty == true ? t.title!.trim() : 'Turno');
+}
+
+class _ShiftRow extends StatelessWidget {
+  const _ShiftRow({required this.turno, required this.onDelete});
+  final TurnoType turno;
+  final VoidCallback onDelete;
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).colorScheme.onSurface;
+    final muted = text.withValues(alpha: .70);
+    final hex = (turno.color ?? '').replaceFirst('#', '').trim();
+    final color = Color(
+      int.tryParse(hex.length == 6 ? 'ff$hex' : hex, radix: 16) ?? 0xff607d8b,
+    );
+    final code = turno.title?.trim().toUpperCase() ?? '';
+    final start = turno.startHour?.trim() ?? '',
+        end = turno.endHour?.trim() ?? '';
+    final hours = start.isEmpty && end.isEmpty
+        ? 'Sin horario'
+        : '${start.isEmpty ? '–' : start} – ${end.isEmpty ? '–' : end}';
+    void edit() => context.push('/edit-turno', extra: turno);
+    return InkWell(
+      onTap: edit,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: text.withValues(alpha: .1)),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  code.isEmpty ? '–' : code,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: color.computeLuminance() > .18
+                        ? Colors.black
+                        : Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _name(turno),
+                    style: TextStyle(
+                      color: text,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(hours, style: TextStyle(color: muted, fontSize: 13)),
+                      if (turno.reminderEnabled)
+                        Tooltip(
+                          message: 'Aviso activo',
+                          child: Icon(
+                            Icons.notifications_active_outlined,
+                            size: 16,
+                            color: muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Opciones de turno',
+              icon: Icon(Icons.more_horiz_rounded, color: muted),
+              onSelected: (action) {
+                if (action == 'edit') {
+                  edit();
+                } else {
+                  onDelete();
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'edit', child: Text('Editar turno')),
+                if (turno.id != null)
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Eliminar turno'),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );

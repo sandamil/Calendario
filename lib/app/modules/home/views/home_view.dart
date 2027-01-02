@@ -1,4 +1,9 @@
-import '../../sync/services/spaces.dart' show spaceAlerts;
+import 'package:calendario2/config/theme/calendar_surfaces.dart';
+
+import '../../sync/services/spaces.dart'
+    show spaceAlerts, localVisibilityProvider;
+import '../providers/calendar_window.dart'
+    show hiddenWorkProvider, showsLocalShift;
 import '../../ajustes/views/storage_stub.dart'
     if (dart.library.js_interop) '../../ajustes/views/storage_web.dart';
 
@@ -159,7 +164,9 @@ class _HomeViewState extends State<HomeView> {
       barrierDismissible: true,
       barrierLabel: 'Cerrar acciones del día',
       barrierColor: Colors.black.withValues(alpha: .10),
-      transitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 245),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
         return Stack(
           children: [
@@ -196,7 +203,20 @@ class _HomeViewState extends State<HomeView> {
           curve: Curves.easeOutCubic,
           reverseCurve: Curves.easeInCubic,
         );
-        return FadeTransition(opacity: curved, child: child);
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            alignment: Alignment(
+              tap.dx * 2 / overlaySize.width - 1,
+              tap.dy * 2 / overlaySize.height - 1,
+            ),
+            scale: Tween<double>(
+              begin: .82,
+              end: 1,
+            ).animate(animation.drive(CurveTween(curve: Curves.easeOutBack))),
+            child: child,
+          ),
+        );
       },
     );
   }
@@ -220,11 +240,15 @@ class _HomeViewState extends State<HomeView> {
 
   String _periodDate(DateTime date) => DateFormat('dd/MM/yyyy').format(date);
 
-  Future<void> _openShareMenu() async {
+  Future<void> _openShareMenu({String initialFormat = 'Texto'}) async {
     var period = 'Día seleccionado';
     var includeTurnos = true;
-    var includeNotas = true;
-    var format = 'Texto';
+    final notesHidden = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(hiddenWorkProvider).contains('notes');
+    var includeNotas = !notesHidden;
+    var format = initialFormat;
 
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
@@ -354,6 +378,9 @@ class _HomeViewState extends State<HomeView> {
                           ),
                         ),
                         SizedBox(height: 4.h),
+                        const Text(
+                          'Solo se exportan datos locales del periodo. Se excluyen los cuadrantes y las notas ocultos.',
+                        ),
                         CheckboxListTile(
                           value: includeTurnos,
                           contentPadding: EdgeInsets.zero,
@@ -380,9 +407,11 @@ class _HomeViewState extends State<HomeView> {
                             Icons.sticky_note_2_outlined,
                             color: primaryColor,
                           ),
-                          onChanged: (value) => setSheetState(
-                            () => includeNotas = value ?? false,
-                          ),
+                          onChanged: notesHidden
+                              ? null
+                              : (value) => setSheetState(
+                                  () => includeNotas = value ?? false,
+                                ),
                         ),
                         SizedBox(height: 10.h),
                         Text(
@@ -428,6 +457,13 @@ class _HomeViewState extends State<HomeView> {
                             ),
                           ],
                         ),
+                        if (format == 'PDF')
+                          const Padding(
+                            padding: EdgeInsets.only(top: 10),
+                            child: Text(
+                              'Para imprimir, abre el PDF y elige Imprimir en tu dispositivo.',
+                            ),
+                          ),
                         SizedBox(height: 18.h),
                         SizedBox(
                           width: double.infinity,
@@ -551,8 +587,12 @@ class _HomeViewState extends State<HomeView> {
   }) async {
     final container = ProviderScope.containerOf(context, listen: false);
     await container.read(cuadranteMapProvider.notifier).reload();
+    if (!mounted) return;
     final calendar = container.read(cuadranteMapProvider);
     await container.read(notasProvider.notifier).reload();
+    if (!mounted) return;
+    final off = container.read(hiddenWorkProvider);
+    final mask = container.read(localVisibilityProvider);
     final notes = container.read(notasProvider);
     final startDay = _dateOnly(start);
     final endDay = _dateOnly(end);
@@ -562,6 +602,7 @@ class _HomeViewState extends State<HomeView> {
     if (includeTurnos) {
       for (final values in calendar.values) {
         for (final day in values) {
+          if (!showsLocalShift(day, off, mask?.hiddenLegacy)) continue;
           final date = day.dateTime;
           if (date == null) continue;
           final normalized = _dateOnly(date);
@@ -579,8 +620,11 @@ class _HomeViewState extends State<HomeView> {
       return (a.startHour ?? '').compareTo(b.startHour ?? '');
     });
 
-    final selectedNotes = includeNotas
+    final selectedNotes = includeNotas && !off.contains('notes')
         ? notes.where((note) {
+            if (mask?.showNote(note.syncKey, note.syncRevision) == false) {
+              return false;
+            }
             final timestamp = note.startTimeMilliseconds;
             if (timestamp == null) return false;
             final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
@@ -965,6 +1009,10 @@ class _HomeViewState extends State<HomeView> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = CalendarSurfaces.background(dark);
+    final panel = CalendarSurfaces.panel(dark);
     return PopScope(
       canPop: !(!kIsWeb && defaultTargetPlatform == TargetPlatform.android),
       onPopInvokedWithResult: (bool didPop, Object? result) {
@@ -978,12 +1026,15 @@ class _HomeViewState extends State<HomeView> {
         }
       },
       child: Scaffold(
+        backgroundColor: background,
         appBar: AppBar(
-          centerTitle: false,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: scheme.onSurface,
+          centerTitle: true,
           elevation: 0,
           toolbarHeight: 58.h,
           titleSpacing: 2.w,
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          backgroundColor: background,
           leading: Builder(
             builder: (BuildContext context) {
               return IconButton(
@@ -1008,60 +1059,30 @@ class _HomeViewState extends State<HomeView> {
           ),
           title: SelectedDayWidget(),
           actions: [
-            Padding(
-              padding: EdgeInsets.only(right: 2.w),
-              child: TextButton(
-                key: _showHomeTutorial
-                    ? tutorialController.keyButton7
-                    : widget.key,
-                onPressed: () {
-                  final hoy = DateTime.now();
-                  final container = ProviderScope.containerOf(
-                    context,
-                    listen: false,
-                  );
-                  container
-                      .read(focusedMonthProvider.notifier)
-                      .setFocusedDay(hoy);
-                  container
-                      .read(selectedDayProvider.notifier)
-                      .setSelectedDay(hoy);
-                  container
-                      .read(selectedDayTurnosProvider.notifier)
-                      .setTurnos(
-                        indexedShifts(
-                          hoy,
-                          container.read(cuadranteMapProvider),
-                        ),
-                      );
-                },
-                style: TextButton.styleFrom(
-                  foregroundColor: primaryColor,
-                  backgroundColor: primaryColor.withValues(alpha: .10),
-                  minimumSize: Size(0, 32.h),
-                  padding: EdgeInsets.symmetric(horizontal: 10.w),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                ),
-                child: Text(
-                  'HOY',
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: .35,
-                  ),
-                ),
-              ),
-            ),
-            const CalendarViewModeSelector(),
-            IconButton(
-              color: primaryColor,
-              icon: Icon(Icons.share_rounded, size: 22.sp),
-              tooltip: 'Compartir calendario',
-              onPressed: _openShareMenu,
+            CalendarViewModeSelector(
+              key: _showHomeTutorial ? tutorialController.keyButton7 : null,
+              onShare: _openShareMenu,
+              onPdf: () => _openShareMenu(initialFormat: 'PDF'),
+              onCalendars: () => context.push('/sincronizacion'),
+              onWork: () => context.push('/crear-cuadrante'),
+              onToday: () {
+                final hoy = DateTime.now();
+                final container = ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                );
+                container
+                    .read(focusedMonthProvider.notifier)
+                    .setFocusedDay(hoy);
+                container
+                    .read(selectedDayProvider.notifier)
+                    .setSelectedDay(hoy);
+                container
+                    .read(selectedDayTurnosProvider.notifier)
+                    .setTurnos(
+                      indexedShifts(hoy, container.read(cuadranteMapProvider)),
+                    );
+              },
             ),
           ],
         ),
@@ -1126,9 +1147,9 @@ class _HomeViewState extends State<HomeView> {
                     snapSizes: const [.23, .82],
                     builder: (context, scrollController) {
                       return Material(
-                        color: Theme.of(context).scaffoldBackgroundColor,
-                        elevation: 14,
-                        shadowColor: Colors.black.withValues(alpha: .20),
+                        color: panel,
+                        elevation: 5,
+                        shadowColor: Colors.black.withValues(alpha: .14),
                         clipBehavior: Clip.antiAlias,
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(22.r),

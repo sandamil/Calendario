@@ -1,3 +1,6 @@
+import 'reader_panel.dart';
+import '../../../config/theme/calendar_surfaces.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -260,7 +263,10 @@ class _GridReviewState extends State<GridReview> {
       },
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Revisar tabla')),
+      backgroundColor: CalendarSurfaces.background(
+        Theme.of(context).brightness == Brightness.dark,
+      ),
+      appBar: readerBar(context, 'Revisar tabla'),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(14),
@@ -295,14 +301,19 @@ class _GridReviewState extends State<GridReview> {
                 },
               ),
             ),
-            number('Columnas de días', 'days', 31),
-            number('Primer día', 'first', 32 - g['days']!),
-            number('Filas', 'rows', 100),
-            number('Fila elegida', 'row', rows - 1),
-            const Text('Límites izquierdo y derecho'),
-            bounds('left', 'right'),
-            const Text('Límites superior e inferior'),
-            bounds('top', 'bottom'),
+            const SizedBox(height: 14),
+            ReaderPanel('Días y filas', [
+              number('Columnas de días', 'days', 31),
+              number('Primer día', 'first', 32 - g['days']!),
+              number('Filas', 'rows', 100),
+              number('Fila elegida', 'row', rows - 1),
+            ]),
+            ReaderPanel('Ajustar límites', [
+              const Text('Límites izquierdo y derecho'),
+              bounds('left', 'right'),
+              const Text('Límites superior e inferior'),
+              bounds('top', 'bottom'),
+            ]),
             for (final color in [false, true])
               FilledButton.tonal(
                 onPressed: () => Navigator.pop(context, (g, color)),

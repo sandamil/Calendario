@@ -58,7 +58,25 @@ final visibleMonthProvider = Provider.autoDispose(
   (ref) =>
       ref.watch(focusedMonthProvider.select((d) => DateTime(d.year, d.month))),
 );
+
+// Filtros de la sesión. No alteran registros ni permisos de sincronización.
+class HiddenWork extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => {};
+  void toggle(String name) {
+    state = state.contains(name)
+        ? ({...state}..remove(name))
+        : {...state, name};
+  }
+}
+
+final hiddenWorkProvider = NotifierProvider<HiddenWork, Set<String>>(
+  HiddenWork.new,
+);
 final visibleNotesProvider = Provider.autoDispose((ref) {
+  if (ref.watch(hiddenWorkProvider).contains("notes")) {
+    return const <DateTime, List<Task>>{};
+  }
   final d = ref.watch(visibleMonthProvider);
   final mask = ref.watch(
     localVisibilityProvider.select((s) => s?.hiddenLegacy == null ? null : s),
@@ -71,9 +89,14 @@ final visibleNotesProvider = Provider.autoDispose((ref) {
         mask,
       );
 });
+bool showsLocalShift(CuadranteDay day, Set<String> hidden, String? legacy) =>
+    !hidden.contains('job/${day.cuadranteName ?? ""}') &&
+    (legacy == null || legacy != day.cuadranteName);
+
 final visibleShiftsProvider = Provider.autoDispose((ref) {
   final d = ref.watch(visibleMonthProvider);
   final map = ref.watch(cuadranteMapProvider);
+  final off = ref.watch(hiddenWorkProvider);
   final hidden = ref.watch(
     localVisibilityProvider.select((s) => s?.hiddenLegacy),
   );
@@ -86,9 +109,8 @@ final visibleShiftsProvider = Provider.autoDispose((ref) {
   ) {
     final list = map[day] ?? map[DateTime.utc(day.year, day.month, day.day)];
     if (list == null) continue;
-    final filtered =
-        list.where((t) => hidden == null || t.cuadranteName != hidden).toList()
-          ..sort((a, b) => (a.startHour ?? '').compareTo(b.startHour ?? ''));
+    final filtered = list.where((t) => showsLocalShift(t, off, hidden)).toList()
+      ..sort((a, b) => (a.startHour ?? '').compareTo(b.startHour ?? ''));
     if (filtered.isNotEmpty) result[day] = filtered;
   }
   return result;

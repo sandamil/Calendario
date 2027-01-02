@@ -278,6 +278,32 @@ void main() {
     expect(prefs.getStringList('hidden_spaces_v'), isNull);
     expect(effective(shared, ana, audiences), 2);
   });
+  testWidgets('Menú agrupado a 320 px con texto grande', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(1.6)),
+          child: MenuView(),
+        ),
+      ),
+    );
+    for (final label in [
+      'Organización',
+      'Turnos y horas',
+      'Cuenta y ayuda',
+      'Ayuda',
+    ]) {
+      final item = find.text(label);
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      expect(item.hitTestable(), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
   for (final scale in [1.0, 1.5]) {
     testWidgets('Accesos del menú con escala $scale', (tester) async {
       tester.view.physicalSize = const Size(375, 812);

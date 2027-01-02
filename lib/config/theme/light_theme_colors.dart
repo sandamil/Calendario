@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'calendar_surfaces.dart';
 
 // TODO add your light theme colors palette
 class LightThemeColors
@@ -9,13 +10,13 @@ class LightThemeColors
   static const Color accentColor = Color(0xFFFF9800);
 
   //APPBAR
-  static const Color appBarColor = Color(0x00ffa500);
+  static const Color appBarColor = CalendarSurfaces.lightBackground;
 
   //SCAFFOLD
-  static const Color scaffoldBackgroundColor = Color(0xfffefefe);
+  static const Color scaffoldBackgroundColor = CalendarSurfaces.lightBackground;
   static const Color backgroundColor = Color(0xfff3f3f3);
   static const Color dividerColor = Color(0xffd2d0d0);
-  static const Color cardColor = Color(0xffe5e5e5);
+  static const Color cardColor = CalendarSurfaces.lightPanel;
 
   //ICONS
   static const Color appBarIconsColor = Colors.black;

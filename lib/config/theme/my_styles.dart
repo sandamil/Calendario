@@ -39,6 +39,8 @@ class MyStyles {
   ///app bar theme
   static AppBarTheme getAppBarTheme({required bool isLightTheme}) =>
       AppBarTheme(
+        centerTitle: true,
+        surfaceTintColor: Colors.transparent,
         systemOverlayStyle: isLightTheme
             ? const SystemUiOverlayStyle(
                 // Status bar color
@@ -74,7 +76,9 @@ class MyStyles {
                   color: isLightTheme
                       ? LightThemeColors.bodyTextColor
                       : DarkThemeColors.bodyTextColor,
-                  fontSize: MyFonts.appBarTittleSize,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.25,
                 ),
         iconTheme: IconThemeData(
             color: isLightTheme

@@ -16,6 +16,8 @@ import 'persistence_coordinator.dart';
 import '../../modules/sync/services/sync_identity.dart';
 import '../../modules/sync/services/sync_events.dart';
 
+class RosterChanged implements Exception {}
+
 class CalendarioDB {
   static final CalendarioDB db = CalendarioDB._();
   factory CalendarioDB() => db;
@@ -599,8 +601,9 @@ class CalendarioDB {
   /// Replaces all days in a rotation in one SQLite transaction.
   Future<List<int>> replaceCuadranteItems(
     String cuadranteName,
-    List<CuadranteDay> items,
-  ) => PersistenceCoordinator.run(() async {
+    List<CuadranteDay> items, {
+    List<CuadranteDay>? expected,
+  }) => PersistenceCoordinator.run(() async {
     if (items.isEmpty) {
       throw ArgumentError('La rotación debe contener al menos un turno.');
     }
@@ -619,6 +622,22 @@ class CalendarioDB {
       whereArgs: [cuadranteName],
     );
     final insertedIds = await dbClient.transaction((txn) async {
+      if (expected != null) {
+        final current = await txn.query(
+          _cuadrantesTable,
+          where: 'cuadranteName = ?',
+          whereArgs: [cuadranteName],
+        );
+        final before = {for (final d in expected) d.id: jsonEncode(d.toMap())};
+        if (current.length != expected.length ||
+            current.any(
+              (r) =>
+                  before[r['id']] !=
+                  jsonEncode(CuadranteDay.fromMap(r).toMap()),
+            )) {
+          throw RosterChanged();
+        }
+      }
       await txn.delete(
         _cuadrantesTable,
         where: 'cuadranteName = ?',

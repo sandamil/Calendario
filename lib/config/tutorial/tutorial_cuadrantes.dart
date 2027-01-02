@@ -6,26 +6,19 @@ import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 // import 'package:tutorial_coach_mark/animated_focus_light.dart';
 
-const _info =
-    "Pulsa en este boton y seleccionas la fecha de inicio de tu Cuadrante o el primer dia que quieres marcar en el calendario";
-const _info2 =
-    'Pulsa aqui para selecionar la fecha en la que acaba el cuadrante.';
+const _info = 'Elige la fecha que corresponde al primer turno del ciclo.';
+const _info2 = 'Elige el último día que quieres marcar.';
 const _info3 =
-    'Se usa para marcar en el calendario,dias que finalizan en una fecha concreta, como podrian ser dias de vacaciones, bajas, permisos...'
-    '\n\nPor defecto se estable un año de cuadrante pero puedes elegir la fecha en que se deja de marcar este listado en el calendario';
+    'Para unas vacaciones, añade un único turno de vacaciones y ajusta las dos fechas.';
 const _info4 =
-    'Si tu turno fuese Mañana-Tarde y dos dias libres, por ejemplo, añadirias aquí una mañana una tarde y dos días libres, nada más, si siempre se repite ese turno'
-    '\nLa fecha de inicio deberias poner cualquiera en la que trabajes o hayas trabajado de mañana, y apartir de ahi se marcarian todos los días, durante un año, si no cambias fecha de fin';
-const _info5 =
-    'El cuadrante que crees en esta pantalla se repetirá durante todo el calendario.';
-const _info6 =
-    'Este es un ejemplo de un Cuadrante para una persona que trabaje: \n 2 mañanas,\n 2 tardes,\n 2 noches y\n 6 dias libres.\nRecuerda que es necesario añadir los dias libres.';
+    'Si trabajas una mañana y una tarde y luego libras dos días, añade M, T, L y L.';
+const _info5 = 'El ciclo se repite hasta la fecha de fin, incluida.';
+const _info6 = 'Incluye también los días libres para que coincidan las fechas.';
 const _info7 =
-    'Pulsa este botón (+) para añadir los días de tu secuencia, uno a uno, eligiendo un tipo de turno ya creado en Tipos de turno.\nAl llegar al último día, el ciclo vuelve automáticamente al primero y se repite. El ciclo puede tener como máximo 366 días (y al menos 1 para poder guardar).\n\nCONSEJO: Para unas vacaciones, añade aquí un solo día de vacaciones y elige las fechas de inicio y fin: se marcará todos los días entre ambas fechas.';
-const _info8 =
-    'Pulsa este botón para enviar el cuadrante creado al calendario y que se marquen los dias de la forma asignada.';
+    'Toca un turno o usa + para añadir un día. Puedes incluir hasta 366 días. Toca un día del ciclo para moverlo, duplicarlo o quitarlo.';
+const _info8 = 'Revisa la vista previa por semanas antes de guardar.';
 const _info9 =
-    'Cuando la secuencia esté lista, pulsa este botón para guardar el cuadrante: se marcará en el calendario desde la fecha de inicio hasta la de fin, repitiéndose automáticamente.';
+    'Pulsa la marca de verificación para guardar. Si editas el nombre, guardarás una copia.';
 
 class ListTargetCuadrantes {
   ListTargetCuadrantes();

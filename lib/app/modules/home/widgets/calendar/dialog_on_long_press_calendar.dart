@@ -82,8 +82,8 @@ class CalendarDaySheet extends ConsumerWidget {
           child: SizedBox(
             width: double.infinity,
             child: Material(
-              color: theme.scaffoldBackgroundColor,
-              elevation: 18,
+              color: theme.cardColor,
+              elevation: 8,
               shadowColor: Colors.black.withValues(alpha: .25),
               clipBehavior: Clip.antiAlias,
               borderRadius: BorderRadius.circular(24.r),
@@ -215,7 +215,7 @@ class CalendarDaySheet extends ConsumerWidget {
           child: CustomPaint(
             size: Size(22.w, pointerHeight.h),
             painter: _BubblePointerPainter(
-              color: theme.scaffoldBackgroundColor,
+              color: theme.cardColor,
               pointDown: !pointerOnTop,
             ),
           ),

@@ -154,7 +154,8 @@ const wikiEntries = <WikiEntry>[
       'Mantén pulsado un día para aumentar el contraste de los meses contiguos. En el Planificador puedes combinar filtros de búsqueda, revisar cambios locales, ver el resumen de avisos y comprobar cuándo se verificó una copia cifrada.',
       'En Android, abre los avisos del Planificador para revisar recordatorios y actualizar widgets. En la web, cierra la edición antes de aceptar una actualización.',
       'Para mover una nota local sin repetición ni vínculo al calendario del sistema, mantén pulsado su día y elige Mover. Marca la nueva fecha y confirma. Puedes deshacer durante ocho segundos.',
-      'Cambia el modo (mes/semana/agenda) con el selector de vista.',
+      'Toca los tres puntos de arriba a la derecha o arrástralos hacia la izquierda. Puedes volver a Hoy, elegir Mes, Semana, Año o Agenda, abrir Mis calendarios, exportar a PDF o compartir.',
+      'En Mis trabajos filtra los cuadrantes locales durante la sesión. Mis calendarios permite mostrar u ocultar los calendarios compartidos en este dispositivo. En Personalizar elige etiquetas, colores, fondos y la visibilidad de los meses contiguos. Se guarda en este dispositivo. Restablecer aspecto recupera la vista original.',
     ],
     ejemplos: [
       'En modo mes ves los turnos como etiquetas y las notas del día.',
@@ -215,8 +216,11 @@ const wikiEntries = <WikiEntry>[
     pantalla: 'Crear turno / Crear cuadrante',
     comoAcceder: 'Desde el menú principal: crear turno o crear cuadrante.',
     pasos: [
-      'Crea un tipo de turno (nombre, horas y color).',
-      'En Cuadrantes o Crear cuadrante, toca el escáner de la barra superior. Elige cámara, foto, PDF, Excel o una rotación guardada. También puedes pegar una tabla.',
+      'En Tipos de turno pulsa + para crear o toca una fila para editar. Completa el nombre, la abreviatura, el color y el horario. Comprueba la vista previa y pulsa ✓ para guardar. En Android también puedes activar un aviso.',
+      'En Cuadrantes, toca una tarjeta para ver el recuento por tipo y los horarios. La fila de colores muestra los primeros turnos en orden de fecha. Usa los tres puntos de la tarjeta para editar o eliminar ese cuadrante.',
+      'Al crear un cuadrante, elige las fechas y toca los turnos en orden, incluidos los días libres. Toca un día del ciclo para moverlo, duplicarlo o quitarlo. Puedes deshacer y rehacer cambios y revisar el resultado por semanas.',
+      'Al editar, conserva el nombre para actualizar el cuadrante o escribe otro para guardar una copia. Si acortas el periodo, se quitarán los días que queden fuera al actualizar. Los turnos sueltos y los cuadrantes con fechas discontinuas solo se pueden guardar como copia desde este editor.',
+      'Pulsa Reconocer cuadrante en Cuadrantes o Reconocer en Crear cuadrante. Sigue las cinco tarjetas para elegir el origen, comprobar la secuencia, asociar turnos, indicar el destino y revisar la vista previa. Elige cámara, foto, PDF, Excel o una rotación guardada. También puedes pegar una tabla.',
       'Amplía la foto con dos dedos y usa la lupa al arrastrar. Si la tabla automática falla, elige Ajustar cuadrícula, delimita las columnas de días sin los nombres y toca tu fila. Para turnos por color, asocia cada muestra a su turno.',
       'Ajusta las cuatro esquinas, selecciona tu fila y confirma el primer día. Revisa cada código y toca los días dudosos para corregirlos. Un signo de interrogación representa un hueco.',
       'Si los turnos se desplazan, toca el primer día incorrecto. Inserta un hueco si falta una celda o elimina el código sobrante. Comprueba el último día. Puedes cambiar varios días y deshacer hasta 40 correcciones. Confirma los avisos de baja confianza.',

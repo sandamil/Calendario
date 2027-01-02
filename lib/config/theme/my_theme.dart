@@ -15,10 +15,13 @@ class MyTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         color: isLight ? LightThemeColors.cardColor : DarkThemeColors.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         surfaceTintColor: Colors.transparent,
       ),
       dialogTheme: DialogThemeData(
+        backgroundColor: isLight
+            ? LightThemeColors.cardColor
+            : DarkThemeColors.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         surfaceTintColor: Colors.transparent,
       ),
@@ -39,7 +42,7 @@ class MyTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
@@ -47,7 +50,7 @@ class MyTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),

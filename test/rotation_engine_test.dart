@@ -12,6 +12,21 @@ TurnoType shift(String title) => TurnoType(
 
 void main() {
   group('RotationEngine', () {
+    test('Las fechas civiles incluyen ambos extremos al cambiar la hora', () {
+      for (final month in [3, 10]) {
+        final rows = RotationEngine.generate(
+          pattern: RotationPattern(
+            name: 'Día',
+            steps: [RotationStep(shift: shift('M'))],
+          ),
+          start: DateTime(2027, month, 25),
+          end: DateTime(2027, month + 1, 2),
+        );
+        expect(rows, hasLength(9));
+        expect(rows.last.dateTime, DateTime(2027, month + 1, 2, 6));
+      }
+    });
+
     test('repeats a daily sequence over an inclusive date range', () {
       final rows = RotationEngine.generate(
         pattern: RotationPattern(

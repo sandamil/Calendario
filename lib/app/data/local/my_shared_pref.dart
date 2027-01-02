@@ -10,6 +10,12 @@ class MySharedPref {
   // get storage
   static late SharedPreferences _sharedPreferences;
 
+  static List<String> get gridStyle =>
+      _sharedPreferences.getStringList('calendar.grid.style') ?? const [];
+  static Future<void> setGridStyle(List<String> value) async {
+    await _sharedPreferences.setStringList('calendar.grid.style', value);
+  }
+
   // STORING KEYS
   static const String _currentLocalKey = 'current_local';
   static const String _cuadranteName = 'cuadranteName';

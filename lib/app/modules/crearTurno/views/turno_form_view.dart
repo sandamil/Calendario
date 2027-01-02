@@ -3,8 +3,8 @@ import '../../notas/services/notificaciones_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/components/custom_dialog.dart';
 import 'package:calendario2/app/data/model/turno_type.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
-import 'package:calendario2/config/theme/my_fonts.dart';
+import 'package:calendario2/config/theme/calendar_surfaces.dart';
+
 import 'package:calendario2/config/util/app_utils.dart';
 import 'package:calendario2/config/util/date_utils.dart';
 import 'package:calendario2/config/util/hex_color.dart';
@@ -56,7 +56,7 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
 
     _color = turno?.color != null
         ? HexColor(turno!.color!)
-        : Colors.orangeAccent;
+        : const Color(0xff4885df);
     _recordatorioActivado = turno?.reminderEnabled ?? false;
     _minutosAntes = turno?.reminderMinutesBefore ?? 0;
     _modoAviso = turno?.reminderMode ?? 'notificacion';
@@ -124,10 +124,10 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
 
             return AlertDialog(
               backgroundColor: theme.cardColor,
-              title: const Text('Selecciona color'),
+              scrollable: true,
               content: SizedBox(
                 width: 320,
-                height: 440,
+
                 child: ColorPicker(
                   color: colorTemporal,
                   onColorChanged: (color) {
@@ -186,7 +186,7 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
   Future<void> _guardar() async {
     if (!ValidationUtils.isValidString(_tituloController.text)) {
       MyCustomDialog.alertaError(
-        'Necesitas añadir un Título válido.',
+        'Escribe un nombre válido para el turno.',
         duracion: 3,
         context: context,
       );
@@ -278,543 +278,378 @@ class _TurnoFormViewState extends ConsumerState<TurnoFormView> {
     }
   }
 
+  String get _duration {
+    int? minutes(String value) {
+      final parts = value.split(':');
+      if (parts.length != 2) return null;
+      final h = int.tryParse(parts.first), m = int.tryParse(parts.last);
+      if (h == null || m == null || h < 0 || m < 0 || h > 23 || m > 59) {
+        return null;
+      }
+      return h * 60 + m;
+    }
+
+    final a = minutes(_inicio), b = minutes(_fin);
+    if (a == null || b == null || a == b) return '';
+    final d = (b - a) % 1440;
+    return [
+      if (d >= 60) '${d ~/ 60} h',
+      if (d % 60 != 0) '${d % 60} min',
+      if (b < a) '· Termina al día siguiente',
+    ].join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final textColor = theme.colorScheme.onSurface;
-    final mutedColor = textColor.withValues(alpha: .58);
-    final previewTextColor = _color.computeLuminance() > .52
-        ? Colors.black87
-        : Colors.white;
-    final previewBorderColor = _color.computeLuminance() > .86
-        ? theme.colorScheme.outline
-        : _color;
+    final theme = Theme.of(context), dark = theme.brightness == Brightness.dark;
+    final bg = CalendarSurfaces.background(dark),
+        panel = CalendarSurfaces.panel(dark);
+    final ink = theme.colorScheme.onSurface, muted = ink.withValues(alpha: .70);
+    final blue = CalendarSurfaces.accent(dark);
+    final name = _tituloController.text.trim(),
+        code = _abreviaturaController.text.trim().toUpperCase();
+    final duration = _duration;
+    final motion = CalendarSurfaces.motion(context);
+    final line = CalendarSurfaces.divider(ink);
+    Widget section(String title, List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 18, 6, 7),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              color: muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Material(
+          color: panel,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(16),
+          child: Column(children: children),
+        ),
+      ],
+    );
+    Widget field(
+      TextEditingController controller,
+      String label,
+      String hint,
+      int length,
+    ) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      child: TextField(
+        controller: controller,
+        maxLength: length,
+        textCapitalization: length == 3
+            ? TextCapitalization.characters
+            : TextCapitalization.sentences,
+        textInputAction: length == 3
+            ? TextInputAction.done
+            : TextInputAction.next,
+        style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w500),
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          counterText: '',
+          filled: false,
+          labelStyle: TextStyle(color: muted, fontSize: 15),
+          floatingLabelStyle: TextStyle(color: blue),
+          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+        ),
+      ),
+    );
+    Widget clock(bool start) {
+      final time = start ? _inicio : _fin;
+      return ListTile(
+        onTap: () => _seleccionarHora(esInicio: start),
+        title: Text(
+          start ? 'Inicio' : 'Fin',
+          style: TextStyle(fontSize: 16, color: ink),
+        ),
+        trailing: Container(
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+          child: Text(
+            time.isEmpty ? '--:--' : time,
+            style: TextStyle(
+              fontFamily: 'Roboto',
+              fontWeight: FontWeight.w600,
+              color: blue,
+              fontSize: 16,
+            ),
+          ),
+        ),
+      );
+    }
 
     return GestureDetector(
-      behavior: HitTestBehavior.translucent,
       onTap: AppUtils.dismissKeyboard,
+      behavior: HitTestBehavior.translucent,
       child: Scaffold(
-        backgroundColor: theme.scaffoldBackgroundColor,
+        backgroundColor: bg,
         appBar: AppBar(
+          backgroundColor: bg,
+          surfaceTintColor: Colors.transparent,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back_rounded, size: 24.sp, color: textColor),
-            onPressed: () => context.pop(),
+            tooltip: 'Cerrar',
+            icon: Icon(Icons.close_rounded, color: ink),
+            onPressed: _guardando ? null : () => context.pop(),
           ),
-          elevation: 0,
-          centerTitle: false,
-          backgroundColor: theme.scaffoldBackgroundColor,
-          title: Text(
-            _esEdicion ? 'Editar turno' : 'Crear turno',
-            style: CustomTextStyle.appBarTitle(context: context)
-                .copyWith(color: textColor),
-          ),
-        ),
-        body: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 28.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(14.w),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(
-                      alpha: .38,
-                    ),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant.withValues(
-                        alpha: .35,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 46.w,
-                        height: 46.w,
-                        decoration: BoxDecoration(
-                          color: primaryColor.withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(15.r),
-                        ),
-                        child: Icon(
-                          _esEdicion
-                              ? Icons.edit_calendar_rounded
-                              : Icons.add_task_rounded,
-                          color: primaryColor,
-                          size: 24.sp,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _esEdicion
-                                  ? 'Personaliza tu turno'
-                                  : 'Crea tu turno',
-                              style: TextStyle(
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.w800,
-                                color: textColor,
-                              ),
-                            ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              'Nombre, horario y color para reconocerlo en el calendario.',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                color: mutedColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 20.h),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _turnoField(
-                        controller: _abreviaturaController,
-                        label: 'Abreviatura',
-                        hint: 'Ej. M, N, L',
-                        icon: Icons.short_text_rounded,
-                        maxLength: 3,
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                    SizedBox(width: 14.w),
-                    Column(
-                      children: [
-                        Container(
-                          width: 66.w,
-                          height: 82.h,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: .5),
-                            border: Border.all(
-                              color: theme.colorScheme.outlineVariant
-                                  .withValues(alpha: .5),
-                            ),
-                            borderRadius: BorderRadius.circular(13.r),
-                          ),
-                          padding: EdgeInsets.all(7.w),
-                          child: Column(
-                            children: [
-                              Text(
-                                '15',
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: textColor,
-                                ),
-                              ),
-                              SizedBox(height: 4.h),
-                              Container(
-                                width: double.infinity,
-                                padding: EdgeInsets.symmetric(vertical: 4.h),
-                                decoration: BoxDecoration(
-                                  color: _color.withValues(alpha: .30),
-                                  borderRadius: BorderRadius.circular(6.r),
-                                  border: Border.all(
-                                    color: previewBorderColor,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Text(
-                                  _abreviaturaController.text.trim().isEmpty
-                                      ? '—'
-                                      : _abreviaturaController.text
-                                            .toUpperCase(),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color: previewTextColor,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          'Vista previa',
-                          style: TextStyle(fontSize: 10.sp, color: mutedColor),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16.h),
-                _turnoField(
-                  controller: _tituloController,
-                  label: 'Título del turno',
-                  hint: 'Ej. Mañana, Noche, Descanso',
-                  icon: Icons.work_history_outlined,
-                  maxLength: 12,
-                  onChanged: (_) => setState(() {}),
-                ),
-                SizedBox(height: 18.h),
-                Text(
-                  'Horario',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
-                    color: textColor.withValues(alpha: .8),
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _timeTile(
-                        label: 'Inicio',
-                        value: _inicio,
-                        onTap: () => _seleccionarHora(esInicio: true),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: _timeTile(
-                        label: 'Fin',
-                        value: _fin,
-                        onTap: () => _seleccionarHora(esInicio: false),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 18.h),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(13.w),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(
-                      alpha: .45,
-                    ),
-                    borderRadius: BorderRadius.circular(16.r),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 42.w,
-                        height: 42.w,
-                        decoration: BoxDecoration(
-                          color: _color,
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Color del turno',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                            ),
-                            SizedBox(height: 3.h),
-                            Text(
-                              'Te ayudará a identificarlo rápidamente.',
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                color: mutedColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      OutlinedButton(
-                        onPressed: _seleccionarColor,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: primaryColor,
-                          side: BorderSide(
-                            color: primaryColor.withValues(alpha: .5),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                        ),
-                        child: const Text('Cambiar'),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 18.h),
-                _buildNotificationCard(theme, textColor, mutedColor),
-                SizedBox(height: 24.h),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50.h,
-                  child: FilledButton.icon(
-                    onPressed: _guardando ? null : _guardar,
-                    icon: _guardando
-                        ? SizedBox(
-                            width: 18.sp,
-                            height: 18.sp,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Icon(
-                            _esEdicion
-                                ? Icons.check_rounded
-                                : Icons.add_rounded,
-                          ),
-                    label: Text(
-                      _guardando
-                          ? 'Guardando…'
-                          : (_esEdicion ? 'Guardar cambios' : 'Crear turno'),
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          titleSpacing: 0,
+          centerTitle: true,
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _esEdicion ? 'Editar turno' : 'Crear turno',
+              style: CalendarSurfaces.title(ink),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationCard(
-    ThemeData theme,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    if (kIsWeb) {
-      return const Text('Los avisos de turno no están disponibles en la web.');
-    }
-    const opciones = <int, String>{
-      0: 'Al comenzar el turno',
-      5: '5 minutos antes',
-      15: '15 minutos antes',
-      30: '30 minutos antes',
-      60: '1 hora antes',
-    };
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: .45),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: .35),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Recordatorio del turno'),
-            subtitle: const Text(
-              'Elige si este tipo de turno avisará con una notificación normal o con una alarma configurable.',
-            ),
-            secondary: Icon(
-              Icons.notifications_active_rounded,
-              color: primaryColor,
-              size: 25.sp,
-            ),
-            value: _recordatorioActivado,
-            onChanged: (value) {
-              setState(() {
-                _recordatorioActivado = value;
-                if (value) {
-                  final avisos = NotificacionesService.instance;
-                  avisos.pedirPermiso().then((ok) {
-                    if (!ok) {
-                      avisos.advertir(
-                        'Avisos de turno pendientes. Activa las notificaciones.',
-                      );
-                    }
-                  });
-                }
-              });
-            },
-          ),
-          if (_recordatorioActivado) ...[
-            SizedBox(height: 8.h),
-            const Text('Tipo de aviso'),
-            SizedBox(height: 6.h),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const <ButtonSegment<String>>[
-                ButtonSegment<String>(
-                  value: 'notificacion',
-                  label: Text('Notificación'),
-                  icon: Icon(Icons.notifications_outlined),
-                ),
-                ButtonSegment<String>(
-                  value: 'alarma',
-                  label: Text('Alarma'),
-                  icon: Icon(Icons.alarm_rounded),
-                ),
-              ],
-              selected: <String>{_modoAviso},
-              onSelectionChanged: (selection) {
-                setState(() => _modoAviso = selection.first);
-              },
-            ),
-            SizedBox(height: 6.h),
-            DropdownButtonFormField<int>(
-              key: ValueKey(_minutosAntes),
-              initialValue: opciones.containsKey(_minutosAntes)
-                  ? _minutosAntes
-                  : 0,
-              decoration: const InputDecoration(
-                labelText: 'Cuándo avisar',
-                border: OutlineInputBorder(),
-              ),
-              items: opciones.entries
-                  .map(
-                    (entry) => DropdownMenuItem<int>(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() {
-                  _minutosAntes = value;
-                });
-              },
+          actions: [
+            IconButton(
+              tooltip: _esEdicion ? 'Guardar cambios' : 'Crear turno',
+              onPressed: _guardando ? null : _guardar,
+              icon: _guardando
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(Icons.check_circle_rounded, color: blue, size: 30),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _turnoField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
-    int? maxLength,
-    ValueChanged<String>? onChanged,
-  }) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final outline = colors.outlineVariant.withValues(alpha: .65);
-    final roundedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(17.r),
-      borderSide: BorderSide(color: outline, width: 1),
-    );
-    return TextField(
-      controller: controller,
-      maxLength: maxLength,
-      onChanged: onChanged,
-      textCapitalization: TextCapitalization.sentences,
-      style: TextStyle(
-        fontSize: 14.sp,
-        color: colors.onSurface,
-        fontWeight: FontWeight.w500,
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, size: 21.sp, color: primaryColor),
-        labelStyle: TextStyle(
-          fontSize: 13.sp,
-          color: colors.onSurface.withValues(alpha: .72),
         ),
-        floatingLabelStyle: TextStyle(
-          fontSize: 13.sp,
-          color: primaryColor,
-          fontWeight: FontWeight.w700,
-        ),
-        hintStyle: TextStyle(
-          fontSize: 13.sp,
-          color: colors.onSurface.withValues(alpha: .42),
-        ),
-        filled: true,
-        fillColor: colors.surfaceContainerHighest.withValues(alpha: .32),
-        counterText: '',
-        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 17.h),
-        border: roundedBorder,
-        enabledBorder: roundedBorder,
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(17.r),
-          borderSide: BorderSide(color: primaryColor, width: 1.6),
-        ),
-      ),
-    );
-  }
-
-  Widget _timeTile({
-    required String label,
-    required String value,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final textColor = theme.colorScheme.onSurface;
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: .48),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14.r),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: .35),
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14.r),
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 13.h),
-          child: Row(
-            children: [
-              Icon(Icons.schedule_rounded, color: primaryColor, size: 21.sp),
-              SizedBox(width: 9.w),
-              Expanded(
+        body: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 580),
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        color: textColor.withValues(alpha: .6),
+                    AnimatedContainer(
+                      duration: motion,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Color.alphaBlend(
+                          _color.withValues(alpha: dark ? .17 : .11),
+                          panel,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          AnimatedContainer(
+                            duration: motion,
+                            width: 50,
+                            height: 50,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: _color,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: ink.withValues(alpha: .10),
+                              ),
+                            ),
+                            child: FittedBox(
+                              child: Text(
+                                code.isEmpty ? '–' : code,
+                                style: TextStyle(
+                                  color: _color.computeLuminance() > .18
+                                      ? Colors.black
+                                      : Colors.white,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name.isEmpty ? 'Nuevo turno' : name,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: ink,
+                                  ),
+                                ),
+                                Text(
+                                  _inicio.isEmpty && _fin.isEmpty
+                                      ? 'Sin horario'
+                                      : '$_inicio – $_fin',
+                                  style: TextStyle(color: muted, fontSize: 14),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_recordatorioActivado && !kIsWeb)
+                            Icon(
+                              Icons.notifications_active_outlined,
+                              color: ink,
+                              size: 20,
+                            ),
+                        ],
                       ),
                     ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      value,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700,
-                        color: textColor,
+                    section('Tipo de turno', [
+                      field(_tituloController, 'Nombre', 'Ej. Mañana', 12),
+                      line,
+                      field(_abreviaturaController, 'Abreviatura', 'Ej. M', 3),
+                      line,
+                      ListTile(
+                        title: Text(
+                          'Color',
+                          style: TextStyle(color: ink, fontSize: 16),
+                        ),
+                        onTap: _seleccionarColor,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: _color,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: ink.withValues(alpha: .18),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(Icons.chevron_right_rounded, color: muted),
+                          ],
+                        ),
                       ),
-                    ),
+                    ]),
+                    section('Horario', [clock(true), line, clock(false)]),
+                    if (duration.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+                        child: Text(
+                          duration,
+                          style: TextStyle(fontSize: 13, color: muted),
+                        ),
+                      ),
+                    section('Avisos', [
+                      if (kIsWeb)
+                        ListTile(
+                          leading: Icon(
+                            Icons.notifications_off_outlined,
+                            color: muted,
+                          ),
+                          title: Text(
+                            'Los avisos de turno están disponibles en Android.',
+                            style: TextStyle(color: muted, fontSize: 14),
+                          ),
+                        )
+                      else ...[
+                        SwitchListTile.adaptive(
+                          title: Text(
+                            'Recordatorio del turno',
+                            style: TextStyle(fontSize: 16, color: ink),
+                          ),
+                          value: _recordatorioActivado,
+                          activeTrackColor: blue,
+                          onChanged: (value) async {
+                            setState(() => _recordatorioActivado = value);
+                            if (value) {
+                              final avisos = NotificacionesService.instance;
+                              if (!await avisos.pedirPermiso() &&
+                                  mounted &&
+                                  _recordatorioActivado) {
+                                avisos.advertir(
+                                  'Avisos de turno pendientes. Activa las notificaciones.',
+                                );
+                              }
+                            }
+                          },
+                        ),
+                        if (_recordatorioActivado) ...[
+                          line,
+                          _choice<String>('Tipo de aviso', _modoAviso, {
+                            'notificacion': 'Notificación',
+                            'alarma': 'Alarma',
+                          }, (v) => _modoAviso = v),
+                          line,
+                          _choice<int>('Cuándo avisar', _minutosAntes, {
+                            0: 'Al comenzar el turno',
+                            5: '5 minutos antes',
+                            15: '15 minutos antes',
+                            30: '30 minutos antes',
+                            60: '1 hora antes',
+                            if (![0, 5, 15, 30, 60].contains(_minutosAntes))
+                              _minutosAntes: '$_minutosAntes minutos antes',
+                          }, (v) => _minutosAntes = v),
+                        ],
+                      ],
+                    ]),
                   ],
                 ),
               ),
-              Icon(
-                Icons.edit_outlined,
-                size: 16.sp,
-                color: textColor.withValues(alpha: .5),
-              ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _choice<T>(
+    String label,
+    T value,
+    Map<T, String> options,
+    ValueChanged<T> update,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: DropdownButtonFormField<T>(
+        initialValue: value,
+        style: TextStyle(
+          fontFamily: 'Roboto',
+          fontSize: 16,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface
+                .withValues(alpha: .70),
+          ),
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+        ),
+        items: [
+          for (final e in options.entries)
+            DropdownMenuItem(
+              value: e.key,
+              child: Text(e.value, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (v) {
+          if (v != null) setState(() => update(v));
+        },
       ),
     );
   }

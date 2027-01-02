@@ -1,3 +1,6 @@
+import 'reader_panel.dart';
+import '../../../config/theme/calendar_surfaces.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
@@ -92,8 +95,12 @@ class _CropRosterState extends State<CropRoster> {
       return a.dx * b.dy - a.dy * b.dx > .015;
     }).every((v) => v);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ajustar foto'),
+      backgroundColor: CalendarSurfaces.background(
+        Theme.of(context).brightness == Brightness.dark,
+      ),
+      appBar: readerBar(
+        context,
+        'Ajustar foto',
         actions: [
           IconButton(
             tooltip: 'Restablecer zoom',

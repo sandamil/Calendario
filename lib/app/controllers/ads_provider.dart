@@ -55,10 +55,13 @@ class AdsNotifier extends Notifier<AdsState> {
 
   @override
   AdsState build() {
+    // Riverpod no permite leer state durante onDispose.
+    BannerAd? currentBanner;
+    listenSelf((previous, next) => currentBanner = next.homeBanner);
     ref.onDispose(() {
       _release?.cancel();
       _generation++;
-      final ad = state.homeBanner;
+      final ad = currentBanner;
       if (ad != null) {
         unawaited(ad.dispose());
       }

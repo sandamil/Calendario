@@ -1,6 +1,7 @@
+import 'package:calendario2/config/theme/calendar_surfaces.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:calendario2/app/controllers/ads_provider.dart';
-import 'package:calendario2/config/theme/my_colors.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,105 +22,166 @@ class MenuView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const items = <_MenuItemData>[
-      _MenuItemData(
-        'Mis calendarios',
-        'Compartir y gestionar permisos',
-        Icons.calendar_month_outlined,
-        '/sincronizacion',
+    const groups = [
+      (
+        'Organización',
+        [
+          _MenuItemData(
+            'Mis calendarios',
+            'Compartir y gestionar permisos',
+            Icons.calendar_month_outlined,
+            '/sincronizacion',
+            0xff3177d6,
+          ),
+          _MenuItemData(
+            'Planificador',
+            'Buscar y comparar jornadas',
+            Icons.dashboard_outlined,
+            '/planificador',
+            0xff7357c6,
+          ),
+          _MenuItemData(
+            'Notas',
+            'Citas, tareas y recordatorios',
+            Icons.sticky_note_2_outlined,
+            '/notas',
+            0xffb7690a,
+          ),
+        ],
       ),
-      _MenuItemData(
-        'Planificador',
-        'Hoy, buscar, comparar y gestionar la jornada',
-        Icons.dashboard_outlined,
-        '/planificador',
+      (
+        'Turnos y horas',
+        [
+          _MenuItemData(
+            'Cuadrantes',
+            'Crear y repetir patrones',
+            Icons.grid_view_rounded,
+            '/crear-cuadrante',
+            0xff168276,
+          ),
+          _MenuItemData(
+            'Tipos de turno',
+            'Horarios, colores y avisos',
+            Icons.work_history_outlined,
+            '/crear-turno',
+            0xffce553a,
+          ),
+          _MenuItemData(
+            'Informes',
+            'Días y horas trabajadas',
+            Icons.bar_chart_rounded,
+            '/informes',
+            0xff3177d6,
+          ),
+        ],
       ),
-      _MenuItemData(
-        'Notas',
-        'Tareas, citas y recordatorios',
-        Icons.sticky_note_2_outlined,
-        '/notas',
-      ),
-      _MenuItemData(
-        'Cuadrantes',
-        'Crear patrones de turnos',
-        Icons.grid_view_rounded,
-        '/crear-cuadrante',
-      ),
-      _MenuItemData(
-        'Tipos de turno',
-        'Horarios, colores y avisos',
-        Icons.work_history_outlined,
-        '/crear-turno',
-      ),
-      _MenuItemData(
-        'Informes',
-        'Días y horas trabajadas',
-        Icons.bar_chart_rounded,
-        '/informes',
-      ),
-      if (!kIsWeb)
-        _MenuItemData(
-          'Recompensas',
-          'Ver vídeos y acumular puntos',
-          Icons.stars_outlined,
-          '/recompensas',
-        ),
-      _MenuItemData(
-        'Ajustes',
-        'Cuenta, aspecto y copias',
-        Icons.tune_rounded,
-        '/ajustes',
-      ),
-      _MenuItemData(
-        'Ayuda',
-        'Wiki, tutoriales y contacto',
-        Icons.help_outline_rounded,
-        '/ayuda',
+      (
+        'Cuenta y ayuda',
+        [
+          _MenuItemData(
+            'Ajustes',
+            'Cuenta, aspecto y copias',
+            Icons.tune_rounded,
+            '/ajustes',
+            0xff57657a,
+          ),
+          if (!kIsWeb)
+            _MenuItemData(
+              'Recompensas',
+              'Ver vídeos y sumar puntos',
+              Icons.stars_outlined,
+              '/recompensas',
+              0xffb7690a,
+            ),
+          _MenuItemData(
+            'Ayuda',
+            'Guías, tutoriales y contacto',
+            Icons.help_outline_rounded,
+            '/ayuda',
+            0xff7357c6,
+          ),
+        ],
       ),
     ];
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = CalendarSurfaces.background(dark);
     return Scaffold(
+      backgroundColor: background,
       appBar: AppBar(
+        backgroundColor: background,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: scheme.onSurface,
+        centerTitle: true,
         leading: IconButton(
           tooltip: 'Volver al calendario',
-          icon: Icon(Icons.arrow_back_rounded, color: primaryColor, size: 25),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => _open(context, '/home'),
         ),
-        title: const Text('Menú'),
+        title: Text('Menú', style: CalendarSurfaces.title(scheme.onSurface)),
       ),
       body: SafeArea(
         top: false,
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
+            constraints: const BoxConstraints(maxWidth: 580),
             child: LayoutBuilder(
               builder: (context, box) {
-                final height = ((box.maxHeight - 24) / items.length).clamp(
-                  58.0,
-                  80.0,
+                final count = groups.fold<int>(0, (n, g) => n + g.$2.length);
+                final height = ((box.maxHeight - 136) / count).clamp(
+                  54.0,
+                  72.0,
                 );
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 16),
-                  children: [
-                    Material(
-                      color: Theme.of(context).colorScheme.surface,
-                      clipBehavior: Clip.antiAlias,
-                      borderRadius: BorderRadius.circular(18),
-                      child: Column(
-                        children: [
-                          for (final item in items) ...[
-                            if (item != items.first)
-                              const Divider(height: 1, indent: 64),
-                            _MenuCard(
-                              item: item,
-                              height: height - 1,
-                              onTap: () => _open(context, item.route),
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (title, items) in groups) ...[
+                        Semantics(
+                          header: true,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 12, 0, 7),
+                            child: Text(
+                              title,
+                              style: TextStyle(
+                                color: scheme.onSurface.withValues(alpha: .70),
+                                fontSize: 14,
+                                height: 1.25,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+                          ),
+                        ),
+                        Material(
+                          color: CalendarSurfaces.panel(dark),
+                          clipBehavior: Clip.antiAlias,
+                          borderRadius: BorderRadius.circular(16),
+                          child: Column(
+                            children: [
+                              for (final item in items) ...[
+                                if (item != items.first)
+                                  Divider(
+                                    height: 1,
+                                    thickness: 0.6,
+                                    indent: 58,
+                                    color: scheme.onSurface.withValues(
+                                      alpha: .12,
+                                    ),
+                                  ),
+                                _MenuCard(
+                                  item: item,
+                                  height: height,
+                                  onTap: () => _open(context, item.route),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 );
               },
             ),
@@ -131,7 +193,14 @@ class MenuView extends StatelessWidget {
 }
 
 class _MenuItemData {
-  const _MenuItemData(this.title, this.subtitle, this.icon, this.route);
+  const _MenuItemData(
+    this.title,
+    this.subtitle,
+    this.icon,
+    this.route,
+    this.color,
+  );
+  final int color;
   final String title;
   final String subtitle;
   final IconData icon;
@@ -150,25 +219,27 @@ class _MenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = scheme.brightness == Brightness.dark
-        ? primaryColor
-        : const Color(0xff9a4900);
+    final accent = Color.lerp(
+      Color(item.color),
+      Colors.white,
+      Theme.of(context).brightness == Brightness.dark ? 0.36 : 0,
+    )!;
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: primaryColor.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(12),
+                  color: accent.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(item.icon, color: accent, size: 22),
+                child: Icon(item.icon, color: accent, size: 21),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -179,7 +250,7 @@ class _MenuCard extends StatelessWidget {
                       item.title,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
                         height: 1.2,
                       ),
@@ -190,7 +261,7 @@ class _MenuCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.22,
-                        color: scheme.onSurfaceVariant,
+                        color: scheme.onSurface.withValues(alpha: .70),
                       ),
                     ),
                   ],
@@ -200,7 +271,7 @@ class _MenuCard extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: scheme.onSurfaceVariant,
+                color: scheme.onSurface.withValues(alpha: .70),
               ),
             ],
           ),
